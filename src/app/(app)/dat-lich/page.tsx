@@ -5,7 +5,8 @@ import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { LichTabs } from '../lich/tabs';
 import { BookingSettingsForm, CopyLink } from '@/components/BookingForms';
-import { respondBooking, setBookingOpen } from '@/lib/work';
+import { disconnectGoogleCalendar, respondBooking, setBookingOpen } from '@/lib/work';
+import { googleOAuthConfig } from '@/lib/google-calendar/invite';
 import { loadPeople } from '@/lib/people';
 import { computeSlots, durationLabel, toSlug, type Busy } from '@/lib/booking-slots';
 import { fmtDateTime, fmtTime, vnDay, weekdayShort } from '@/lib/format';
@@ -29,15 +30,19 @@ async function origin() {
   return `${h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`;
 }
 
-export default async function BookingOwnerPage({ searchParams }: { searchParams: Promise<{ loi?: string }> }) {
-  const { loi } = await searchParams;
+export default async function BookingOwnerPage({ searchParams }: { searchParams: Promise<{ loi?: string; google?: string }> }) {
+  const { loi, google: googleOk } = await searchParams;
   const { supabase, userId, profile, ctx } = await requireSession();
   const nowIso = new Date().toISOString();
-  const [{ data: page }, { data: toMe }, { data: fromMe }, { data: others }] = await Promise.all([
+  const googleReady = Boolean(googleOAuthConfig());
+  const [{ data: page }, { data: toMe }, { data: fromMe }, { data: others }, { data: gAcc }] = await Promise.all([
     supabase.from('booking_pages').select('*').eq('user_id', userId).maybeSingle<BookingPage>(),
     supabase.from('bookings').select('*').eq('host_id', userId).in('status', ['pending', 'accepted']).gte('ends_at', nowIso).order('starts_at').returns<Booking[]>(),
     supabase.from('bookings').select('*').eq('requester_id', userId).order('starts_at', { ascending: false }).limit(20).returns<Booking[]>(),
     supabase.from('booking_pages').select('user_id, slug, title').eq('is_open', true).neq('user_id', userId).not('slug', 'is', null),
+    googleReady
+      ? supabase.from('google_accounts').select('google_email, last_error').eq('user_id', userId).maybeSingle<{ google_email: string; last_error: string | null }>()
+      : Promise.resolve({ data: null }),
   ]);
   const { name } = await loadPeople(supabase, [...(fromMe ?? []).map((b) => b.host_id), ...(toMe ?? []).map((b) => b.requester_id), ...(others ?? []).map((o) => o.user_id)]);
   const who = (b: Booking) => (b.requester_id ? name(b.requester_id) : `${b.guest_name} (${b.guest_email})`);
@@ -84,6 +89,28 @@ export default async function BookingOwnerPage({ searchParams }: { searchParams:
             )}
           </section>
 
+          <section className="card">
+            <h2 className="font-semibold">Gửi lời mời Google Calendar</h2>
+            {googleOk && <p role="status" className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">Đã kết nối Google.</p>}
+            {!googleReady ? (
+              <p className="text-sm muted">Quản trị hệ thống chưa cấu hình kết nối Google (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET). Khi chưa kết nối, người đặt xem kết quả ở trang trạng thái mở ra sau khi đặt.</p>
+            ) : gAcc ? (
+              <div className="space-y-2 text-sm">
+                <p>Đang kết nối <b>{gAcc.google_email}</b>. Khi bạn bấm Xác nhận, hệ thống tạo sự kiện trên Google Calendar của bạn kèm link Google Meet và mời người đặt qua email; họ bấm Có để nhận lời. Hủy hoặc từ chối sau đó thì Google báo hủy cho họ.</p>
+                {gAcc.last_error && <p role="alert" className="rounded-lg bg-orange-50 px-3 py-2 text-orange-700 dark:bg-orange-950 dark:text-orange-300">{gAcc.last_error}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {gAcc.last_error && <a href="/api/google/ket-noi" className="btn">Kết nối lại</a>}
+                  <form action={disconnectGoogleCalendar}><button className="btn-secondary">Ngắt kết nối</button></form>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 text-sm">
+                <p className="muted">Kết nối Google Calendar để khi bạn xác nhận, người đặt nhận thư mời của Google kèm link Google Meet và bấm Có để nhận lời.</p>
+                <a href="/api/google/ket-noi" className="btn">Kết nối Google Calendar</a>
+              </div>
+            )}
+          </section>
+
           {preview && page && (
             <section className="card">
               <h2 className="font-semibold">Khách đang thấy gì</h2>
@@ -115,7 +142,7 @@ export default async function BookingOwnerPage({ searchParams }: { searchParams:
 
           <section className="card">
             <h2 className="font-semibold">Chờ xác nhận ({pending.length})</h2>
-            <p className="mb-3 text-sm muted">Xác nhận để thêm cuộc họp vào Lịch của tôi.</p>
+            <p className="mb-3 text-sm muted">Xác nhận để thêm cuộc họp vào Lịch của tôi{gAcc ? ' và gửi lời mời Google Calendar kèm link Meet cho người đặt' : ''}.</p>
             {pending.length ? (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {pending.map((b) => (
@@ -146,6 +173,7 @@ export default async function BookingOwnerPage({ searchParams }: { searchParams:
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{b.topic}</div>
                       <div className="text-xs muted">{who(b)} · {slotText(b.starts_at, b.ends_at)}{b.response_note ? ` · ${b.response_note}` : ''}</div>
+                      {b.meet_url && <a href={b.meet_url} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline dark:text-brand-300">{b.google_event_id ? 'Đã mời qua Google · ' : ''}Google Meet</a>}
                     </div>
                     <form action={respondBooking}>
                       <input type="hidden" name="id" value={b.id} />

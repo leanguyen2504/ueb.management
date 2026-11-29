@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { errText, fromLocalInput } from '@/lib/format';
 import { parseJiraInput } from '@/lib/meeting-rules';
+import { disconnectGoogle, syncBookingInvite } from '@/lib/google-calendar/invite';
 import type { FormState } from '@/components/FormMessage';
 import type { BookingStatus, EventKind, RepeatRule, TaskPriority, TaskStatus } from '@/lib/types';
 
@@ -336,6 +337,7 @@ export async function cancelByToken(form: FormData) {
   if (!token) return;
   const supabase = await createClient();
   await supabase.rpc('cancel_by_token', { p_token: token });
+  await syncBookingInvite({ token });
   revalidatePath(`/hen/trang-thai/${token}`);
 }
 
@@ -347,8 +349,18 @@ export async function respondBooking(form: FormData) {
   const patch: { status: BookingStatus; response_note?: string | null } = { status };
   if (form.has('response_note')) patch.response_note = text(form, 'response_note') || null;
   const { error } = await supabase.from('bookings').update(patch).eq('id', id);
+  // Đã xác nhận: gửi lời mời Google (kèm Meet) cho người đặt; hủy/từ chối: Google báo hủy.
+  if (!error) await syncBookingInvite({ id });
   refresh();
   if (error) redirect(`/dat-lich?loi=${encodeURIComponent(errText(error))}`);
+}
+
+export async function disconnectGoogleCalendar() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return;
+  await disconnectGoogle(data.claims.sub);
+  revalidatePath('/dat-lich');
 }
 
 // ---- Thông báo ----
