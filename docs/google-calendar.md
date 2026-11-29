@@ -125,3 +125,9 @@ Cấu hình một lần (quản trị):
 
 - Token làm mới lưu mã hóa trong `google_accounts` (migration `20261129100001_moi_google_khi_xac_nhan.sql`), chỉ máy chủ đọc; người dùng chỉ thấy email đã kết nối và lỗi gần nhất. Kiểm thử: `supabase/tests/99_zzzzzzzzzz_moi_google.sql`.
 - Lỗi khi gửi lời mời không chặn việc xác nhận; lỗi hiện ở thẻ *Gửi lời mời Google Calendar* trên trang Đặt lịch.
+
+## Email báo kết quả cho người đặt lịch
+
+Không cần kết nối Google: hệ thống gửi email cho người đặt (đúng email họ điền) khi gửi yêu cầu (kèm link xem trạng thái), khi chủ trang **Xác nhận** (kèm thời gian, *Địa điểm / link họp* trong Cài đặt trang đặt lịch, lời nhắn, nút *Thêm vào Google Calendar*), khi từ chối hoặc hủy. Trả lời thư sẽ về email của chủ trang.
+
+Cấu hình trên Vercel (ví dụ dùng Gmail): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<địa chỉ Gmail>`, `SMTP_PASSWORD=<mật khẩu ứng dụng 16 ký tự>` (tạo ở https://myaccount.google.com/apppasswords, cần bật xác minh 2 bước), `EMAIL_FROM` để trống hoặc `"Tên hiển thị" <địa chỉ>`. Chưa cấu hình thì bỏ qua, không lỗi. Mã: `src/lib/booking-email.ts`.

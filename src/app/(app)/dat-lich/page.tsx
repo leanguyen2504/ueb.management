@@ -7,6 +7,7 @@ import { LichTabs } from '../lich/tabs';
 import { BookingSettingsForm, CopyLink } from '@/components/BookingForms';
 import { disconnectGoogleCalendar, respondBooking, setBookingOpen } from '@/lib/work';
 import { googleOAuthConfig } from '@/lib/google-calendar/invite';
+import { isBookingEmailEnabled } from '@/lib/booking-email';
 import { loadPeople } from '@/lib/people';
 import { computeSlots, durationLabel, toSlug, type Busy } from '@/lib/booking-slots';
 import { fmtDateTime, fmtTime, vnDay, weekdayShort } from '@/lib/format';
@@ -142,7 +143,7 @@ export default async function BookingOwnerPage({ searchParams }: { searchParams:
 
           <section className="card">
             <h2 className="font-semibold">Chờ xác nhận ({pending.length})</h2>
-            <p className="mb-3 text-sm muted">Xác nhận để thêm cuộc họp vào Lịch của tôi{gAcc ? ' và gửi lời mời Google Calendar kèm link Meet cho người đặt' : ''}.</p>
+            <p className="mb-3 text-sm muted">Xác nhận để thêm cuộc họp vào Lịch của tôi{gAcc ? ' và gửi lời mời Google Calendar kèm link Meet cho người đặt' : ''}.{isBookingEmailEnabled() ? ` Người đặt nhận email báo kết quả${page?.location ? ` kèm địa điểm / link họp (${page.location})` : '; hãy điền Địa điểm hoặc link họp trong Cài đặt để gửi kèm'}.` : ' Email báo người đặt chưa bật (quản trị cần cấu hình SMTP).'}</p>
             {pending.length ? (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {pending.map((b) => (
