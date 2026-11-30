@@ -6,6 +6,9 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { errText } from '@/lib/format';
+import { TABLE_LABEL, type CalTable } from '@/components/calendar/types';
+import { KIND_LABEL, type PersonalKind } from '@/lib/attendance';
+import { EVENT_KIND_LABEL, type EventKind } from '@/lib/types';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_MS = 62 * 86400000;
@@ -33,4 +36,28 @@ export async function moveCalendarItem(editId: string, starts_at: string, ends_a
   if (!data?.length) return { error: 'Bạn không có quyền sửa lịch này.' };
   revalidatePath('/', 'layout');
   return {};
+}
+
+const TABLES: CalTable[] = ['events', 'bookings', 'personal_items'];
+const OPT_KEYS = ['kind', 'role', 'place', 'group_id'];
+
+// Đổi loại lịch (Lịch nhóm, Lịch gặp, Lịch cá nhân). Hàm public.move_calendar_item thêm vào bảng
+// đích, xóa ở bảng nguồn và ghi nhật ký trong một giao dịch; quyền cũng do hàm đó kiểm tra.
+export async function changeCalendarType(src: CalTable, id: string, dst: CalTable, opts: Record<string, string>): Promise<{ error?: string; ok?: string }> {
+  if (!TABLES.includes(src) || !TABLES.includes(dst) || !UUID.test(id ?? '')) return { error: 'Dữ liệu không hợp lệ.' };
+  const clean: Record<string, string> = {};
+  for (const k of OPT_KEYS) {
+    const v = opts?.[k];
+    if (typeof v === 'string' && v.trim()) clean[k] = v.trim().slice(0, 64);
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('move_calendar_item', { src_table: src, src_id: id, dst_table: dst, opts: clean });
+  if (error) {
+    if (error.code === 'PGRST202') return { error: 'Máy chủ chưa hỗ trợ đổi loại lịch (chưa chạy migration).' };
+    return { error: errText(error) };
+  }
+  revalidatePath('/', 'layout');
+  const label = TABLE_LABEL[dst];
+  const kind = dst === 'personal_items' ? KIND_LABEL[clean.kind as PersonalKind] : dst === 'events' ? EVENT_KIND_LABEL[clean.kind as EventKind] : '';
+  return { ok: `Đã chuyển sang ${label}${kind ? ` · ${kind}` : ''}` };
 }
