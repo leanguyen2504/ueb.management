@@ -143,11 +143,18 @@ export function ReviewBox() {
       )}
 
       {!r && (
-        <section className="grid gap-3 md:grid-cols-3">
+        <details className="group rounded-xl border border-slate-200 bg-white/60 text-sm dark:border-slate-700 dark:bg-slate-900/40">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 muted [&::-webkit-details-marker]:hidden">
+            <span aria-hidden>ⓘ</span>
+            <span>Web tự sửa gì, báo gì và lưu ý khi rà soát</span>
+            <span className="ml-auto text-xs font-semibold text-brand-700 dark:text-brand-300"><span className="group-open:hidden">Xem chi tiết</span><span className="hidden group-open:inline">Thu gọn</span></span>
+          </summary>
+          <div className="grid gap-4 border-t border-slate-200 px-4 py-3 md:grid-cols-3 dark:border-slate-700">
           <Info title="Tự sửa trong bản tải về" items={['Khổ A4, lề trên/dưới 20-25 mm, trái 30-35 mm, phải 15-20 mm', 'Phông Times New Roman, chữ đen', 'Cỡ chữ, đậm, nghiêng, canh lề từng thành phần', 'Số ký hiệu, ngày tháng, nơi nhận, số trang', 'Dấu cách, dấu câu, "hoà" → "hòa", lỗi chính tả hay gặp']} />
           <Info title="Báo để sửa tay" items={['Thiếu Quốc hiệu, số ký hiệu, nơi nhận, chữ ký', 'Ký hiệu không khớp tên loại', 'Trích yếu viết hoa toàn bộ', 'Đánh số mục, số điều bị nhảy', 'Bố cục thiếu phần theo loại văn bản']} />
           <Info title="Lưu ý" items={['Chỉ rà soát hình thức, thể thức và chữ; không đánh giá nội dung', 'Văn bản không có Quốc hiệu, số ký hiệu được coi là văn bản nội bộ: chỉ soát chữ và định dạng nội dung', 'Mở bản tải về bằng Word để xem lại trước khi trình ký']} />
-        </section>
+          </div>
+        </details>
       )}
     </div>
   );
@@ -155,7 +162,7 @@ export function ReviewBox() {
 
 function Info({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="card">
+    <div>
       <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm muted">{items.map((t) => <li key={t}>{t}</li>)}</ul>
     </div>
