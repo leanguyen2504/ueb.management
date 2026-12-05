@@ -6,7 +6,7 @@ import { fmtDateTime } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Nhật ký hoạt động' };
 
-const ACTION: Record<string, string> = { insert: 'Thêm', update: 'Sửa', delete: 'Xóa' };
+const ACTION: Record<string, string> = { insert: 'Thêm', update: 'Sửa', delete: 'Xóa', move: 'Đổi loại lịch' };
 const ENTITY: Record<string, string> = {
   profiles: 'Người dùng',
   groups: 'Nhóm',
@@ -17,6 +17,7 @@ const ENTITY: Record<string, string> = {
   tasks: 'Đầu việc',
   events: 'Lịch',
   bookings: 'Đặt lịch',
+  personal_items: 'Lịch cá nhân',
 };
 const PAGE = 50;
 

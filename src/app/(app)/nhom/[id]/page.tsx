@@ -762,7 +762,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
 
 type DeleteRequest = { id: string; item_type: 'group' | 'task' | 'event'; item_id: string; item_title: string; reason: string | null; requester_id: string; created_at: string };
 const DELETE_ITEM_LABEL: Record<DeleteRequest['item_type'], string> = { group: 'không gian', task: 'việc', event: 'lịch' };
-const ACTION: Record<string, string> = { insert: 'thêm', update: 'sửa', delete: 'xóa' };
+const ACTION: Record<string, string> = { insert: 'thêm', update: 'sửa', delete: 'xóa', move: 'đổi loại' };
 const ENTITY: Record<string, string> = { groups: 'thông tin nhóm', group_members: 'thành viên', invitations: 'lời mời', tasks: 'đầu việc', events: 'lịch', group_files: 'tài liệu' };
 const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
