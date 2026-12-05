@@ -7,6 +7,8 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { errText, fromLocalInput } from '@/lib/format';
 import { parseJiraInput } from '@/lib/meeting-rules';
+import { disconnectGoogle, syncBookingInvite } from '@/lib/google-calendar/invite';
+import { sendBookingEmail } from '@/lib/booking-email';
 import type { FormState } from '@/components/FormMessage';
 import type { BookingStatus, EventKind, RepeatRule, TaskPriority, TaskStatus } from '@/lib/types';
 
@@ -328,6 +330,7 @@ export async function bookPublic(_prev: FormState, form: FormData): Promise<Form
     p_note: text(form, 'note') || null,
   });
   if (error) return { error: errText(error) };
+  await sendBookingEmail({ token: String(data) }, 'received');
   redirect(`/hen/trang-thai/${data}`);
 }
 
@@ -336,6 +339,7 @@ export async function cancelByToken(form: FormData) {
   if (!token) return;
   const supabase = await createClient();
   await supabase.rpc('cancel_by_token', { p_token: token });
+  await syncBookingInvite({ token });
   revalidatePath(`/hen/trang-thai/${token}`);
 }
 
@@ -346,9 +350,22 @@ export async function respondBooking(form: FormData) {
   const supabase = await createClient();
   const patch: { status: BookingStatus; response_note?: string | null } = { status };
   if (form.has('response_note')) patch.response_note = text(form, 'response_note') || null;
-  const { error } = await supabase.from('bookings').update(patch).eq('id', id);
+  const { data: claims } = await supabase.auth.getClaims();
+  const { data: changed, error } = await supabase.from('bookings').update(patch).eq('id', id).select('host_id').maybeSingle();
+  // Đã xác nhận: gửi lời mời Google (kèm Meet) cho người đặt; hủy/từ chối: Google báo hủy.
+  if (!error && changed) await syncBookingInvite({ id });
+  // Chủ trang xác nhận/từ chối/hủy: báo người đặt qua email (kèm địa điểm / link họp khi xác nhận).
+  if (!error && changed && changed.host_id === claims?.claims?.sub) await sendBookingEmail({ id }, status as 'accepted' | 'declined' | 'cancelled');
   refresh();
   if (error) redirect(`/dat-lich?loi=${encodeURIComponent(errText(error))}`);
+}
+
+export async function disconnectGoogleCalendar() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return;
+  await disconnectGoogle(data.claims.sub);
+  revalidatePath('/dat-lich');
 }
 
 // ---- Thông báo ----

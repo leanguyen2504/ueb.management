@@ -8,7 +8,7 @@ import { BOOKING_STATUS_LABEL, type BookingStatus } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Trạng thái lịch hẹn', robots: { index: false } };
 
-type Row = { host_name: string; topic: string; starts_at: string; ends_at: string; status: BookingStatus; response_note: string | null; location: string | null };
+type Row = { host_name: string; topic: string; starts_at: string; ends_at: string; status: BookingStatus; response_note: string | null; location: string | null; meet_url: string | null };
 
 export default async function BookingStatusPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -20,6 +20,18 @@ export default async function BookingStatusPage({ params }: { params: Promise<{ 
   const day = vnDay(b.starts_at);
   const active = (b.status === 'pending' || b.status === 'accepted') && new Date(b.ends_at) > new Date();
   const isUrl = b.location && /^https?:\/\//.test(b.location);
+  // Liên kết "Thêm vào Google Calendar" cho người đặt (khi chủ trang chưa gửi lời mời Google).
+  const gcal = (() => {
+    const f = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const q = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `${b.topic} (với ${b.host_name})`,
+      dates: `${f(new Date(b.starts_at).toISOString())}/${f(new Date(b.ends_at).toISOString())}`,
+      details: [b.meet_url && `Google Meet: ${b.meet_url}`, b.location && `Địa điểm / link họp: ${b.location}`].filter(Boolean).join('\n'),
+      ctz: 'Asia/Ho_Chi_Minh',
+    });
+    return `https://calendar.google.com/calendar/render?${q}`;
+  })();
 
   return (
     <main className="mx-auto max-w-xl p-4 md:p-8">
@@ -32,6 +44,15 @@ export default async function BookingStatusPage({ params }: { params: Promise<{ 
         {b.response_note && <p className="text-sm">Lời nhắn: {b.response_note}</p>}
         {b.status === 'accepted' && b.location && (
           <p className="text-sm">Địa điểm / link họp: {isUrl ? <a href={b.location} className="text-brand-600 underline" rel="noopener noreferrer" target="_blank">{b.location}</a> : b.location}</p>
+        )}
+        {b.status === 'accepted' && b.meet_url && (
+          <p className="text-sm">Google Meet: <a href={b.meet_url} className="text-brand-600 underline" rel="noopener noreferrer" target="_blank">{b.meet_url}</a></p>
+        )}
+        {b.status === 'accepted' && active && (
+          <p className="text-sm">
+            {b.meet_url ? 'Lời mời Google Calendar đã được gửi tới email của bạn, hãy bấm Có trong thư để nhận lời. ' : ''}
+            <a href={gcal} className="text-brand-600 underline" rel="noopener noreferrer" target="_blank">Thêm vào Google Calendar</a>
+          </p>
         )}
         {active && (
           <form action={cancelByToken}>
