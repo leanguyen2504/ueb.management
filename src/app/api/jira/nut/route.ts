@@ -19,6 +19,7 @@ export function GET() {
   function say(m, html) { if (html) box.innerHTML = m; else box.textContent = 'UEB · ' + m; }
   if (!KEY) { say('Thiếu mã đồng bộ. Hãy tạo lại nút trên trang Jira của tôi ở web UEB.'); return; }
   if (/chamcong/i.test(location.hostname + location.pathname)) { syncPunches(); return; }
+  if (/(^|\\.)core\\.tradavn\\.com$/i.test(location.hostname)) { syncCore(); return; }
   var collect = (${collectMyJira.toString()});
   var ctx = (window.AJS && typeof window.AJS.contextPath === 'function' && window.AJS.contextPath()) || '';
   // Bấm một lần: đọc ngay, rồi tự đọc lại mỗi 30 phút khi tab Jira còn mở (và đang hiện trên màn hình).
@@ -124,6 +125,66 @@ export function GET() {
     run(3);
     if (window.__uebPunchTimer) clearInterval(window.__uebPunchTimer);
     window.__uebPunchTimer = setInterval(function () { if (!document.hidden) run(1); }, 600000);
+  }
+
+  // Trang đăng ký CORE giảng dạy (core.tradavn.com): đọc "Đăng ký của tôi" bằng phiên đăng nhập CORE của chính bạn
+  // (mã đăng nhập nằm trong trình duyệt, không gửi về web UEB), rồi gửi danh sách đăng ký về web. Không ghi gì lên CORE.
+  function syncCore() {
+    var API = 'https://api-core.tradavn.com';
+    var busyCore = false;
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function me() {
+      try { var u = JSON.parse(localStorage.getItem('user') || 'null') || {}; return { email: u.email || '', name: u.fullName || u.name || '' }; }
+      catch (e) { return { email: '', name: '' }; }
+    }
+    function page(token, n) {
+      return fetch(API + '/registrations/my?page=' + n + '&pageSize=100', { headers: { Authorization: 'Bearer ' + token } }).then(function (r) {
+        if (r.status === 401) throw new Error('Phiên đăng nhập CORE đã hết. Hãy tải lại trang CORE (F5) rồi bấm lại.');
+        if (!r.ok) throw new Error('CORE trả lỗi HTTP ' + r.status + '.');
+        return r.json();
+      });
+    }
+    function run(auto) {
+      if (busyCore) return;
+      var token = localStorage.getItem('accessToken');
+      var who = me();
+      if (!token || !who.email) { say('Hãy đăng nhập trang đăng ký CORE rồi bấm lại.'); return; }
+      busyCore = true;
+      if (!auto) say('Đang đọc đăng ký CORE của ' + (who.name || who.email) + '…');
+      var items = [];
+      function next(n) {
+        return page(token, n).then(function (j) {
+          var got = (j && j.items) || [];
+          items = items.concat(got);
+          var total = (j && typeof j.total === 'number') ? j.total : items.length;
+          if (got.length && items.length < total && n < 20) return next(n + 1);
+        });
+      }
+      next(1).then(function () {
+        if (!auto) say('Đang gửi ' + items.length + ' đăng ký CORE về web UEB…');
+        return fetch(APP + '/api/jira/core', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+          body: JSON.stringify({ me: who, items: items })
+        });
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+          var at = new Date();
+          say('UEB · Đã cập nhật ' + j.registrations + ' đăng ký CORE' + (j.changed ? ', <b>' + j.changed + ' đăng ký đổi trạng thái</b>' : '') +
+            '. Lúc ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ', tự cập nhật mỗi 10 phút khi tab này còn mở. ' +
+            '<a href="' + APP + '/jira/core" target="_blank" style="color:#fde68a;text-decoration:underline">Mở Đăng ký CORE</a>' +
+            ' <a href="#" onclick="this.parentNode.style.display=&quot;none&quot;;return false" style="color:#fff;opacity:.7;margin-left:6px">Ẩn</a>', true);
+          if (!auto || j.changed) box.style.display = '';
+        });
+      }).catch(function (e) {
+        box.style.display = '';
+        say('Lỗi: ' + (e && e.message ? e.message : e));
+      }).then(function () { busyCore = false; });
+    }
+    run(false);
+    if (window.__uebCoreTimer) clearInterval(window.__uebCoreTimer);
+    window.__uebCoreTimer = setInterval(function () { if (!document.hidden) run(true); }, 600000);
   }
 })();
 `;

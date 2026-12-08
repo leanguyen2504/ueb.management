@@ -158,6 +158,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
           { key: 'tat-ca', href: q({ muc: 'tat-ca' }), label: 'Tất cả mã Jira', count: issues.length },
         ] : []),
         { key: 'cay', href: '/jira/cay', label: 'Cây công việc' },
+        { key: 'core', href: '/jira/core', label: 'Đăng ký CORE' },
         { key: 'bao-cao', href: q({ muc: 'bao-cao' }), label: 'Báo cáo Excel' },
         { key: 'ket-noi', href: q({ muc: 'ket-noi' }), label: 'Kết nối Jira' },
       ]} />
