@@ -86,3 +86,14 @@ Hệ thống chấm công (`https://chamcong4lan.ueb.edu.vn/ChamCong/BaoCao`) n�
 - Mỗi lần ai đó đồng bộ Jira, `collectMyJira` đọc thêm việc cha (cha của sub-task, hoặc liên kết Gantt *is child task of*) và các việc con (*is parent task of*, sub-task), tối đa 3 vòng và 800 mã, rồi ghi vào bảng dùng chung `jira_tree` qua `jira_save_tree` (migration `20261114000002_cay_cong_viec_jira.sql`). Lỗi ở bước này không làm hỏng lần đồng bộ.
 - `jira_tree` chỉ có mã, tên, loại, trạng thái, đơn vị, người được giao, hạn, việc cha; không có worklog, comment, mô tả; bỏ đơn nghỉ phép, làm ngoài giờ. Mọi tài khoản đang hoạt động xem được. Mã không ai đồng bộ lại trong 120 ngày tự bị xóa. Kiểm thử: `supabase/tests/99_zzzzzz_cay_cong_viec_jira.sql`.
 - Ô mã Jira trên đầu việc cũng dùng `jira_tree` khi mã không có trong Jira của tôi, và có link **Xem cây**.
+
+## Đăng ký CORE giảng dạy (core.tradavn.com)
+
+Hệ thống Đăng ký & Phê duyệt CORE giảng dạy do Trường quản lý (máy chủ `api-core.tradavn.com`), web không gọi tới được bằng tài khoản của từng người. Vì vậy dùng lại nút "Đồng bộ Jira → UEB":
+
+- Bấm nút khi đang mở trang CORE đã đăng nhập. Mã `/api/jira/nut` nhận ra tên miền `core.tradavn.com`, gọi `GET /registrations/my` của CORE (từng trang 100 dòng) bằng mã đăng nhập CORE có sẵn trong trình duyệt (`localStorage.accessToken`; không gửi về web), rồi gửi danh sách và email đăng nhập CORE về `POST /api/jira/core` kèm mã đồng bộ.
+- Máy chủ chỉ lưu khi email đăng nhập CORE trùng email tài khoản web; chuẩn hoá từng đăng ký bằng `src/lib/core.ts` (tên trường CORE không công bố, nên đọc theo vài tên có thể có, giữ bản gốc ở cột `raw`), lưu bằng `core_save_registrations` (chỉ service role): thay toàn bộ đăng ký của người đó, giữ `status_since` khi trạng thái không đổi, trả về số đăng ký đổi trạng thái.
+- Bảng `core_registrations`, `core_sync` (migration `20261208000001_dang_ky_core.sql`). RLS: chỉ chủ đọc và xoá.
+- Trang `/jira/core` (thẻ **Đăng ký CORE** trên Jira của tôi): bảng đăng ký, trạng thái (Nháp, Chờ bộ môn duyệt, Đã duyệt, Bị trả lại, Đang xin xoá), ý kiến duyệt, thời điểm đổi trạng thái; nút mở trang CORE.
+- Để tab CORE mở thì nút tự đồng bộ lại mỗi 10 phút và hiện khung báo khi có đăng ký đổi trạng thái.
+- Web **không ghi gì lên CORE**: đăng ký mới, sửa, xin xoá làm trên trang CORE (là hồ sơ nộp cho bộ môn, cần người dùng tự bấm).
