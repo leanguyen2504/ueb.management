@@ -37,6 +37,8 @@ export const SOURCES: Source[] = [
   { key: '1140', so: '1140/ĐHKT-TT&PC', date: '21/4/2025', title: 'Tuân thủ lập mã (Jira) dự trù, tạm ứng và thanh quyết toán', href: 'https://drive.google.com/file/d/1eV4v0F-5Zg_SGAP-k_MyVhvUXX2gUO9Q/view' },
   { key: '922', so: '922/HD-ĐHKT', date: '01/4/2025', title: 'Lập dự trù kinh phí theo danh mục dịch vụ và khoản mục thu chi (BM01, PL01, PL02)', href: 'https://drive.google.com/file/d/1iS9zDVqTmRb8NS0fBjRXvmPnyC5iEQEn/view' },
   { key: '3803', so: '3803/HD-ĐHKT', date: '13/10/2025', title: 'Lập, phê duyệt dự trù kinh phí và thanh quyết toán trên phần mềm', href: 'https://drive.google.com/file/d/17Ru1nuJv3MI-D8CCvnDzOSxCr0iC_XGX/view' },
+  { key: '521-hpt', so: '521/QĐ-ĐHKT', date: '13/02/2026', title: 'Danh mục nội dung, tiêu chí ghi nhận điểm hệ số đóng góp cho sự phát triển (Hpt) năm 2026', href: 'https://drive.google.com/file/d/1brIP1QVGtlFIhdnp0A6Vi_VxiwwIOqQI/view' },
+  { key: '2613-hpt', so: '2613/QĐ-ĐHKT', date: '23/7/2026', title: 'Điều chỉnh, bổ sung Danh mục ghi nhận đóng góp (Hpt) năm 2026', href: 'https://drive.google.com/file/d/1vy7g4y1r3p0CDtPJ6DOXu_FVoHSnEJik/view' },
   { key: 'quy-trinh-ho-so', so: 'Ghi chú nội bộ', date: '', title: 'Quy trình trình hồ sơ (4 bước)', href: 'https://drive.google.com/file/d/12LcYfJBuKyTGeei8opL-GRDubq2seXoz/view' },
 ];
 
@@ -236,6 +238,41 @@ export const PROCEDURES: Procedure[] = [
         when: 'Trong 20 ngày sau khi kết thúc',
         detail: ['Làm theo quy trình Thanh toán, quyết toán ở trên.'],
       },
+    ],
+  },
+  {
+    key: 'hpt',
+    title: 'Ghi nhận điểm Hpt',
+    group: 'Nhân sự',
+    summary: 'Điểm hệ số đóng góp cho sự phát triển của Trường (Hpt) năm 2026: khai báo hằng tháng trên Jira, làm căn cứ chi thu nhập tăng thêm.',
+    deadline: 'Khai báo hằng tháng trên Jira',
+    sources: ['521-hpt', '2613-hpt'],
+    steps: [
+      {
+        title: 'Thực hiện hoạt động đóng góp thêm',
+        who: 'Cá nhân',
+        detail: [
+          'Chọn nội dung trong Danh mục (5 nhóm: Tài chính và nguồn lực; Truyền thông và thương hiệu; Đào tạo và hỗ trợ sinh viên; Phát triển tổ chức và đội ngũ; Chuyển đổi số và đổi mới sáng tạo).',
+          'Chỉ tính hoạt động đóng góp thêm, không trùng nhiệm vụ thường xuyên của vị trí việc làm.',
+          'Mỗi mục có cách tính điểm và mức trần riêng (thường tính theo 6 tháng): xem Danh mục kèm QĐ 521 và phần điều chỉnh ở QĐ 2613.',
+        ],
+      },
+      {
+        title: 'Khai báo kèm minh chứng trên Jira',
+        who: 'Cá nhân',
+        when: 'Hằng tháng',
+        detail: ['Tạo mã Jira ghi nhận Hpt, đính kèm minh chứng theo đúng yêu cầu của mục (giấy báo có, biên bản, ảnh chụp, link bài viết…).'],
+      },
+      {
+        title: 'Trưởng đơn vị xác nhận',
+        who: 'Trưởng đơn vị',
+        detail: ['Việc của tập thể: cấp trưởng chia tỷ lệ điểm cho từng cá nhân tham gia.'],
+      },
+    ],
+    rules: [
+      'Áp dụng cho viên chức, người lao động có hợp đồng và đóng BHXH tại Trường.',
+      'QĐ 2613 (áp dụng từ 01/7/2026): mục 1 trần 15 điểm/6 tháng; mục 3 lên 4 điểm/chương trình mới, trần 15; mục 21 lên 10 điểm/trường hợp, trần 15; sửa mục 8, 9, 18; thêm mục 23 (giảng dạy học phần CORE 3).',
+      'Cá nhân chịu trách nhiệm về tính trung thực của nội dung kê khai.',
     ],
   },
 ];
