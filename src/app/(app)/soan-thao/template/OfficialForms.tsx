@@ -14,6 +14,7 @@ export const OFFICIAL: { group: string; items: Item[] }[] = [
     group: 'Hành chính, tổ chức cán bộ',
     items: [
       { label: 'Mẫu 01 - Đơn xin nghỉ phép năm', href: '/mau/Mau_01_Don_xin_nghi_phep_nam.docx', kind: 'Word (.docx)' },
+      { label: 'Đơn xin việc (mẫu 2026)', href: '/mau/Mau_Don_xin_viec_2026.docx', kind: 'Word (.docx)', note: 'Mẫu HR gửi ứng viên: kính gửi Ban Giám hiệu Trường ĐH Kinh tế, ghi vị trí ứng tuyển, cam kết nghĩa vụ và nơi đóng BHXH, BHYT, BHTN.' },
       { label: 'Nghỉ phép, nghỉ không lương (Mẫu 01, 02): thủ tục và nộp trực tuyến', href: `${TT}xin-nghi-phep-nam-5c96b437`, kind: 'Trang thủ tục' },
       { label: 'Nghỉ ốm, thai sản (Mẫu 03, 04): thủ tục và nộp trực tuyến', href: `${TT}xin-nghi-om-thai-san-9f63feae`, kind: 'Trang thủ tục' },
       { label: 'ĐG.01 - Phiếu đánh giá, phân loại công chức', href: '/soan-thao/template?loai=danh-gia-cong-chuc', kind: 'Điền trên web' },
