@@ -18,6 +18,7 @@ export const OFFICIAL: { group: string; items: Item[] }[] = [
       { label: 'Nghỉ ốm, thai sản (Mẫu 03, 04): thủ tục và nộp trực tuyến', href: `${TT}xin-nghi-om-thai-san-9f63feae`, kind: 'Trang thủ tục' },
       { label: 'ĐG.01 - Phiếu đánh giá, phân loại công chức', href: '/soan-thao/template?loai=danh-gia-cong-chuc', kind: 'Điền trên web' },
       { label: 'ĐG.02 - Phiếu đánh giá, phân loại viên chức, người lao động', href: '/soan-thao/template?loai=danh-gia-vien-chuc', kind: 'Điền trên web' },
+      { label: 'Đánh giá, xếp loại giảng viên 6 tháng cuối năm 2026 - Công văn hướng dẫn và biểu mẫu (Phụ lục I-IV)', href: '/mau/Cong_van_huong_dan_va_bieu_mau_DGXL_GV_6T_cuoi_2026.docx', kind: 'Word (.docx)', note: 'Dự thảo v3 của Phòng TCNS (Jira TCNS-12839): bộ tiêu chí 120 điểm, khung quy đổi Nhóm Phát triển, Phiếu tự đánh giá (PL III), Phiếu tổng hợp cấp đơn vị (PL IV). Tự đánh giá đợt 1: 16/12 - 21/12/2026.' },
       { label: 'ĐG.04 - Bảng tổng hợp kết quả đánh giá, phân loại', href: 'https://docs.google.com/spreadsheets/d/1ES5ayd_qumYUaP4YIvN9k3XrMLf6D3xp/edit', kind: 'Google Sheets', note: 'Đăng nhập tài khoản @vnu.edu.vn' },
       { label: 'Đánh giá viên chức cuối năm (ĐG.01-ĐG.04): thủ tục', href: `${TT}danh-gia-cong-chuc-vien-chuc-nguoi-lao-dong-cuoi-nam-a51c85c6`, kind: 'Trang thủ tục' },
       { label: 'Phiếu sơ yếu lý lịch, lý lịch khoa học viên chức', href: 'https://docs.google.com/spreadsheets/d/1FJuwEpIFd5RAqe7FJOt5SMF5fVUvjazt/edit', kind: 'Excel trên Drive' },
