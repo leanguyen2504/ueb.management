@@ -9,7 +9,8 @@ export async function updateSession(request: NextRequest) {
   // Supabase trả người dùng về Site URL kèm ?code=... (hoặc ?error=...) khi
   // địa chỉ chuyển hướng chưa nằm trong danh sách cho phép: chuyển sang /auth/confirm.
   const path0 = request.nextUrl.pathname;
-  if (!path0.startsWith('/auth/')) {
+  // /api/google/goi-lai nhận ?code= của Google (kết nối lịch), không phải mã đăng nhập Supabase.
+  if (!path0.startsWith('/auth/') && path0 !== '/api/google/goi-lai') {
     const sp = request.nextUrl.searchParams;
     if (sp.get('code')) {
       const to = request.nextUrl.clone();

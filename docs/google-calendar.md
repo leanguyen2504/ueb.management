@@ -110,3 +110,24 @@ Quyền: ai xem được lịch thì xem được hồ sơ. Hiệu trưởng, th
 - Mở tệp qua `/hop/tep?p=…`: máy chủ kiểm tra quyền xem buổi họp rồi chuyển tới link ký 5 phút. Ai xem được lịch thì xem được tệp; ai gắn được tài liệu cho lịch thì tải lên và gỡ được.
 - Có thể chọn "Gắn cho: <bên đang chờ>" để tệp điền vào dòng "chờ gửi" có sẵn.
 - Gói Supabase miễn phí có 1 GB lưu trữ; tài liệu nặng hoặc lưu lâu dài nên để trên Google Drive và gắn link.
+
+## Gửi lời mời Google Calendar khi xác nhận lịch hẹn
+
+Khi chủ trang đặt lịch bấm **Xác nhận**, hệ thống tạo sự kiện trên Google Calendar chính của chủ trang, kèm link Google Meet, và mời người đặt (email khách hoặc email tài khoản của đồng nghiệp). Google gửi thư mời có nút Có/Không. Hủy hoặc từ chối sau đó thì sự kiện bị xóa và Google báo hủy cho người đặt. Trang trạng thái của khách (`/hen/trang-thai/<mã>`) hiện link Meet và nút *Thêm vào Google Calendar*.
+
+Cấu hình một lần (quản trị):
+
+1. Google Cloud Console → **APIs & Services** → bật **Google Calendar API**.
+2. **OAuth consent screen**: loại *External*, thêm phạm vi `.../auth/calendar.events`. Để token không hết hạn sau 7 ngày, chuyển trạng thái sang **In production** (Google sẽ báo ứng dụng chưa xác minh khi kết nối, bấm *Nâng cao → Tiếp tục*; đủ dùng cho dưới 100 người).
+3. **Credentials → Create credentials → OAuth client ID**, loại *Web application*, *Authorized redirect URI*: `https://<tên miền>/api/google/goi-lai` (ví dụ `https://uebmanagement.vercel.app/api/google/goi-lai`).
+4. Trên Vercel khai báo `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (cần sẵn `TOKEN_ENCRYPTION_KEY` để mã hóa token) rồi deploy lại.
+5. Mỗi người dùng vào **Lịch → Trang đặt lịch → Kết nối Google Calendar**.
+
+- Token làm mới lưu mã hóa trong `google_accounts` (migration `20261129100001_moi_google_khi_xac_nhan.sql`), chỉ máy chủ đọc; người dùng chỉ thấy email đã kết nối và lỗi gần nhất. Kiểm thử: `supabase/tests/99_zzzzzzzzzz_moi_google.sql`.
+- Lỗi khi gửi lời mời không chặn việc xác nhận; lỗi hiện ở thẻ *Gửi lời mời Google Calendar* trên trang Đặt lịch.
+
+## Email báo kết quả cho người đặt lịch
+
+Không cần kết nối Google: hệ thống gửi email cho người đặt (đúng email họ điền) khi gửi yêu cầu (kèm link xem trạng thái), khi chủ trang **Xác nhận** (kèm thời gian, *Địa điểm / link họp* trong Cài đặt trang đặt lịch, lời nhắn, nút *Thêm vào Google Calendar*), khi từ chối hoặc hủy. Trả lời thư sẽ về email của chủ trang.
+
+Cấu hình trên Vercel (ví dụ dùng Gmail): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<địa chỉ Gmail>`, `SMTP_PASSWORD=<mật khẩu ứng dụng 16 ký tự>` (tạo ở https://myaccount.google.com/apppasswords, cần bật xác minh 2 bước), `EMAIL_FROM` để trống hoặc `"Tên hiển thị" <địa chỉ>`. Chưa cấu hình thì bỏ qua, không lỗi. Mã: `src/lib/booking-email.ts`.

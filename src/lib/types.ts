@@ -179,6 +179,8 @@ export type Booking = {
   status: BookingStatus;
   response_note: string | null;
   created_at: string;
+  google_event_id?: string | null;
+  meet_url?: string | null;
 };
 
 export type AppNotification = {
