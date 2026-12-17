@@ -866,14 +866,14 @@ export const FORMS: FormDef[] = [
   },
   {
     key: 'ds-ho-tro-sv', label: 'Danh sách sinh viên nhận hỗ trợ', group: 'Tài chính',
-    note: 'Theo Danh sách sinh viên nhận hỗ trợ tiền ăn trưa (Kiến tập USI). Có thể dán cả danh sách từ Excel vào bảng (Mã SV, Họ tên, Lớp, Số tiền). Hướng dẫn Phòng KH-TC 17/12/2026: khi Phòng KH-TC chuyển khoản trực tiếp cho sinh viên thì không yêu cầu ký nhận, chọn "Không ký nhận" để bỏ cột này.',
+    note: 'Theo Danh sách sinh viên nhận hỗ trợ tiền ăn trưa (Kiến tập USI). Có thể dán cả danh sách từ Excel vào bảng (Mã SV, Họ tên, Lớp, Số tiền). Tiền hỗ trợ Phòng KH-TC chuyển cho người đề nghị để chi trả. Bỏ cột ký nhận nếu Phòng KH-TC không yêu cầu.',
     original: { href: 'https://drive.google.com/file/d/1WCGoyOdbLjqCpAsgqJAaHSw0jIqq-sQj/view', label: 'Xem danh sách mẫu (Kiến tập USI)' },
     fields: [
       { k: 'boPhan', label: 'Đơn vị', def: 'Khoa Kinh tế Phát triển', me: true },
       { k: 'ngay', label: 'Ngày', type: 'date' },
       { k: 'tieuDe', label: 'Tên danh sách', wide: true, def: 'DANH SÁCH SINH VIÊN NHẬN HỖ TRỢ TIỀN ĂN TRƯA' },
       { k: 'hoatDong', label: 'Hoạt động (dòng dưới tiêu đề)', type: 'textarea', wide: true },
-      { k: 'kyNhan', label: 'Cột ký nhận', type: 'select', options: ['Có cột ký nhận', 'Không ký nhận (Phòng KH-TC chuyển khoản trực tiếp)'], def: 'Có cột ký nhận' },
+      { k: 'kyNhan', label: 'Cột ký nhận', type: 'select', options: ['Có cột ký nhận', 'Không có cột ký nhận'], def: 'Có cột ký nhận' },
       { k: 'ds', label: 'Danh sách sinh viên (dán từ Excel được)', type: 'rows', cols: [{ k: 'ma', label: 'Mã SV', w: 1300 }, { k: 'ten', label: 'Họ và tên', w: 2600 }, { k: 'lop', label: 'Lớp', w: 1300 }, { k: 'stk', label: 'Số tài khoản (nếu cần)', w: 1600 }, { k: 'nh', label: 'Ngân hàng (nếu cần)', w: 1300 }, { k: 'tien', label: 'Số tiền', w: 1200, type: 'money' }], sum: 'tien', def: [['', '', '', '', '', '']] },
       { k: 'hoTen', label: 'Người lập danh sách', me: true },
       { k: 'chucKy', label: 'Chức danh người ký', def: 'TRƯỞNG KHOA' },

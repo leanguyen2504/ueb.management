@@ -202,7 +202,7 @@ export const PROCEDURES: Procedure[] = [
         when: 'Ngay sau khi thực hiện xong',
         detail: [
           'Thu đủ hoá đơn, hợp đồng, biên bản nghiệm thu, danh sách ký nhận, minh chứng (ảnh, danh sách tham dự…).',
-          'Chi cho sinh viên do Phòng KH-TC chuyển khoản trực tiếp: lập danh sách chi trả, không cần sinh viên ký nhận (hướng dẫn Phòng KH-TC 17/12/2026).',
+          'Phòng KH-TC chuyển khoản cho người đề nghị các khoản có danh sách chi trả (công tác phí, thù lao, hỗ trợ sinh viên…); riêng tiền thuê dịch vụ (xe, in ấn…) chuyển thẳng cho nhà cung cấp theo hợp đồng, hóa đơn.',
           'Chứng từ phải khớp với các mục trong dự trù đã duyệt.',
         ],
         forms: [{ label: 'Danh sách chi trả, ký nhận', href: '/soan-thao/template?loai=danh-sach-chi-tra' }],
@@ -338,7 +338,7 @@ export const PROCEDURES: Procedure[] = [
         detail: [
           'Lập giấy đề nghị thanh toán, quyết toán trên phần mềm Dự trù (xem quy trình "Thanh toán, quyết toán").',
           'Hoàn thiện hồ sơ thanh toán dịch vụ (hoá đơn, hợp đồng…).',
-          'Danh sách chi trả cho sinh viên: không yêu cầu ký nhận khi Phòng KH-TC chuyển khoản trực tiếp.',
+          'Tiền chuyển cho người đề nghị, trừ tiền thuê dịch vụ chuyển cho nhà cung cấp (ví dụ nhà xe): ghi rõ từng phần ở mục Hình thức thanh toán của Giấy đề nghị.',
         ],
         docs: ['Giấy đề nghị thanh toán (bản in từ phần mềm)', 'Hồ sơ thanh toán dịch vụ', 'Danh sách chi trả', 'Minh chứng'],
         next: 'Đề nghị thanh toán đã lưu trên phần mềm, có mã Jira "Thanh toán kinh phí".',
