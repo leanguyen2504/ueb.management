@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
+import { ContractChecklist } from './ContractChecklist';
 import { KEY_DEADLINES, PROCEDURES, SOURCES, type FormRef } from './quy-trinh';
 
 export const metadata: Metadata = { title: 'Hành chính' };
@@ -46,6 +47,8 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
           </div>
         ))}
       </div>
+
+      {cur.widget === 'contract' && <div className="mb-5"><ContractChecklist /></div>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="card">
