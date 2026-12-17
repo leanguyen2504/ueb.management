@@ -115,6 +115,15 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
               <FormLinks forms={cur.forms} />
             </section>
           )}
+          {cur.samples?.map((g) => (
+            <section key={g.title} className="card">
+              <h3 className="font-semibold">Bộ hồ sơ mẫu: {g.title}</h3>
+              {g.note && <p className="mb-2 text-xs muted">{g.note}</p>}
+              <ul className="space-y-1.5 text-sm">
+                {g.items.map((f) => <li key={f.href}><a href={f.href} target="_blank" rel="noreferrer" className="link">{f.label} ↗</a></li>)}
+              </ul>
+            </section>
+          ))}
           {sources.length > 0 && (
             <section className="card">
               <h3 className="mb-2 font-semibold">Văn bản căn cứ</h3>
