@@ -32,6 +32,7 @@ export type Procedure = {
   forms?: FormRef[]; // Biểu mẫu dùng chung cho cả quy trình
   sources?: string[]; // key trong SOURCES
   draft?: boolean; // Đang bổ sung
+  widget?: 'contract'; // Hiện bảng tra hồ sơ hợp đồng theo mốc giá trị
   phased?: boolean; // Hiện nhãn Bắt buộc / Khi phát sinh cho từng bước
 };
 
@@ -45,6 +46,8 @@ export const SOURCES: Source[] = [
   { key: '521-hpt', so: '521/QĐ-ĐHKT', date: '13/02/2026', title: 'Danh mục nội dung, tiêu chí ghi nhận điểm hệ số đóng góp cho sự phát triển (Hpt) năm 2026', href: 'https://drive.google.com/file/d/1brIP1QVGtlFIhdnp0A6Vi_VxiwwIOqQI/view' },
   { key: '2613-hpt', so: '2613/QĐ-ĐHKT', date: '23/7/2026', title: 'Điều chỉnh, bổ sung Danh mục ghi nhận đóng góp (Hpt) năm 2026', href: 'https://drive.google.com/file/d/1vy7g4y1r3p0CDtPJ6DOXu_FVoHSnEJik/view' },
   { key: 'khtc-1712', so: 'Hướng dẫn Phòng KH-TC', date: '17/12/2026', title: 'Hồ sơ đi công tác, thuê xe và thanh toán, quyết toán hoạt động (kiến tập USI 18/12/2026)' },
+  { key: 'khtc-hop-dong', so: 'Hướng dẫn Phòng KH-TC', date: '17/12/2026', title: 'Bộ hồ sơ hợp đồng và thanh toán (dưới 100 triệu đồng)', href: '/hanh-chinh/Huong_dan_ho_so_hop_dong_thanh_toan_KHTC.pdf' },
+  { key: '4302', so: '4302/QĐ-ĐHKT', date: '05/11/2026', title: 'Mua sắm, thuê, bảo dưỡng, sửa chữa, cải tạo, nâng cấp tài sản công qua Phòng HCTH' },
   { key: 'quy-trinh-ho-so', so: 'Ghi chú nội bộ', date: '', title: 'Quy trình trình hồ sơ (4 bước)', href: 'https://drive.google.com/file/d/12LcYfJBuKyTGeei8opL-GRDubq2seXoz/view' },
 ];
 
@@ -214,7 +217,7 @@ export const PROCEDURES: Procedure[] = [
     summary: 'Quy trình trọn gói cho một hoạt động có chi kinh phí (kiến tập, hội thảo, sự kiện, đi công tác…): 6 giai đoạn, 10 bước, từ lập kế hoạch đến khi tiền về tài khoản và đóng hồ sơ. Chi tiết thao tác trên phần mềm xem ở các quy trình Lập dự trù, Đề nghị tạm ứng, Thanh toán, quyết toán.',
     deadline: 'Kế hoạch hơn 1 tháng trước · quyết toán ≤ 20 ngày sau',
     phased: true,
-    sources: ['4783', '1140', '922', '3803', 'khtc-1712', 'quy-trinh-ho-so'],
+    sources: ['4783', '1140', '922', '3803', 'khtc-1712', 'khtc-hop-dong', 'quy-trinh-ho-so'],
     steps: [
       {
         phase: '1. Lập và phê duyệt kế hoạch',
@@ -262,8 +265,9 @@ export const PROCEDURES: Procedure[] = [
         title: 'Hồ sơ thuê dịch vụ: báo giá, tờ trình xét chọn, hợp đồng',
         who: 'Đơn vị',
         only: 'Khi phát sinh thuê dịch vụ (thuê xe, in ấn, hội trường…)',
-        detail: ['Lấy 03 báo giá, lập tờ trình xét chọn đơn vị cung cấp, ký hợp đồng.', 'Hồ sơ thanh toán tiền xe (theo hướng dẫn Phòng KH-TC 17/12/2026): dự trù bản cứng được phê duyệt, 03 báo giá, tờ trình xét chọn, hợp đồng.'],
-        docs: ['Dự trù bản cứng đã duyệt', '03 báo giá', 'Tờ trình xét chọn', 'Hợp đồng'],
+        detail: ['Số báo giá, tờ trình, quyết định lựa chọn tùy giá trị hợp đồng: tra bảng ở quy trình "Bộ hồ sơ hợp đồng, thanh toán".', 'Hồ sơ thanh toán tiền xe (theo hướng dẫn Phòng KH-TC 17/12/2026): dự trù bản cứng được phê duyệt, 03 báo giá, tờ trình xét chọn, hợp đồng.'],
+        docs: ['Dự trù bản cứng đã duyệt', 'Báo giá (01 hoặc 03)', 'Tờ trình xét chọn (từ 10 triệu)', 'Quyết định lựa chọn (từ 20 triệu)', 'Hợp đồng', 'Biên bản nghiệm thu (nếu có)', 'Biên bản thanh lý', 'Hóa đơn điện tử'],
+        forms: [{ label: 'Bảng tra hồ sơ hợp đồng theo giá trị', href: '/hanh-chinh?quy_trinh=ho-so-hop-dong' }],
         next: 'Hợp đồng đã ký, đủ bộ hồ sơ lựa chọn nhà cung cấp.',
       },
       {
@@ -339,6 +343,88 @@ export const PROCEDURES: Procedure[] = [
       'Phân biệt 3 mốc: hồ sơ đã duyệt, đã quyết toán, đã thực nhận kinh phí. Còn khoản chờ giải ngân thì chưa đóng hồ sơ.',
       'Mọi bước dự trù, tạm ứng, thanh quyết toán đều phải có mã Jira (CV 1140).',
     ],
+  },
+  {
+    key: 'ho-so-hop-dong',
+    title: 'Bộ hồ sơ hợp đồng, thanh toán (dưới 100 triệu)',
+    group: 'Tài chính',
+    summary: 'Thuê dịch vụ, mua hàng có trả tiền (thuê xe, in ấn, hội trường…): giá trị hợp đồng quyết định cần bao nhiêu báo giá, có tờ trình, quyết định lựa chọn hay không. Nhập giá trị vào ô tra nhanh để ra đúng danh sách giấy tờ.',
+    deadline: 'Hợp đồng dưới 100 triệu đồng',
+    widget: 'contract',
+    sources: ['khtc-hop-dong', '4302', '4783'],
+    steps: [
+      {
+        title: 'Xác định giá trị hợp đồng và hình thức thanh toán',
+        who: 'Đơn vị',
+        detail: ['Lấy giá trị theo dự toán đã duyệt; dưới 5 triệu chọn tiền mặt hoặc chuyển khoản, từ 5 triệu trở lên chuyển khoản.', 'Tra bảng bên dưới để biết mốc và danh sách giấy tờ.'],
+        next: 'Đã biết mốc (1–4) và danh sách giấy tờ cần có.',
+      },
+      {
+        title: 'Lấy báo giá',
+        who: 'Đơn vị',
+        only: 'Thanh toán chuyển khoản',
+        detail: ['Dưới 10 triệu: 01 báo giá. Từ 10 triệu trở lên: 03 báo giá của 03 nhà cung cấp khác nhau.'],
+        docs: ['Báo giá (01 hoặc 03)'],
+        next: 'Đủ số báo giá theo mốc.',
+      },
+      {
+        title: 'Lập tờ trình xét chọn nhà cung cấp',
+        who: 'Đơn vị → lãnh đạo duyệt',
+        only: 'Hợp đồng từ 10 triệu đồng',
+        docs: ['Tờ trình xét chọn nhà cung cấp'],
+        next: 'Tờ trình đã được ký duyệt.',
+      },
+      {
+        title: 'Ra quyết định lựa chọn nhà cung cấp',
+        who: 'Đơn vị → lãnh đạo ký',
+        only: 'Hợp đồng từ 20 triệu đến dưới 100 triệu đồng',
+        docs: ['Quyết định lựa chọn nhà cung cấp'],
+        next: 'Quyết định đã ký.',
+      },
+      {
+        title: 'Ký hợp đồng',
+        who: 'Đơn vị, nhà cung cấp',
+        only: 'Thanh toán chuyển khoản',
+        docs: ['Hợp đồng'],
+        next: 'Hợp đồng có đủ chữ ký hai bên.',
+      },
+      {
+        title: 'Bàn giao, nghiệm thu',
+        who: 'Đơn vị, nhà cung cấp',
+        only: 'Khi có bàn giao hàng hóa hoặc nghiệm thu dịch vụ',
+        docs: ['Biên bản bàn giao / nghiệm thu'],
+        next: 'Biên bản đã ký.',
+      },
+      {
+        title: 'Thanh lý hợp đồng',
+        who: 'Đơn vị, nhà cung cấp',
+        only: 'Thanh toán chuyển khoản',
+        docs: ['Biên bản thanh lý hợp đồng'],
+        next: 'Biên bản thanh lý đã ký.',
+      },
+      {
+        title: 'Lấy hóa đơn điện tử',
+        who: 'Nhà cung cấp xuất, đơn vị kiểm tra',
+        detail: [
+          'Tiền mặt: hóa đơn xuất trước khi mua hoặc đúng ngày sử dụng dịch vụ, mua bán.',
+          'Chuyển khoản: có thể xuất sau ngày mua bán, theo ngày bàn giao hoặc nghiệm thu.',
+          'Kiểm tra tên đơn vị, địa chỉ, mã số thuế của Trường; nội dung khớp hợp đồng, biên bản nghiệm thu và thanh lý.',
+        ],
+        docs: ['Hóa đơn điện tử'],
+        next: 'Hóa đơn đúng thông tin, khớp hợp đồng.',
+      },
+      {
+        title: 'Ghép bộ hồ sơ và nộp Phòng KH-TC',
+        who: 'Đơn vị',
+        when: 'Trong 20 ngày sau khi kết thúc hoạt động',
+        detail: ['Kèm chủ trương/kế hoạch, dự toán đã duyệt và Giấy đề nghị thanh toán (lập trên phần mềm, xem quy trình Thanh toán, quyết toán).'],
+        docs: ['Kế hoạch đã duyệt', 'Dự toán đã duyệt', 'Giấy đề nghị thanh toán', 'Các giấy tờ hợp đồng ở trên'],
+        next: 'Phòng KH-TC nhận đủ hồ sơ.',
+        forms: [{ label: 'Giấy đề nghị thanh toán', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
+      },
+    ],
+    phased: true,
+    rules: ['Mua sắm, sửa chữa, cải tạo tài sản công qua Phòng HCTH: theo quy trình, biểu mẫu riêng của QĐ 4302.'],
   },
   {
     key: 'hpt',
