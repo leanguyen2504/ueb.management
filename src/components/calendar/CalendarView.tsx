@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type MoveAction } from './types';
+import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type ConvertAction, type MoveAction } from './types';
+import { ConvertForm, type GroupOption } from './ConvertForm';
 import { CalDraftContext, type CalDraft } from './draft';
 import { DataTable } from '@/components/table/DataTable';
 import type { Column, Row } from '@/components/table/types';
@@ -39,6 +40,9 @@ type Props = {
   // Biểu mẫu sửa (đọc mục đang sửa qua useCalDraft) và thao tác kéo thả để dời / đổi giờ.
   editForm?: React.ReactNode;
   moveAction?: MoveAction;
+  // Đổi loại lịch (nhóm, gặp, cá nhân) cho các mục có `convert`; nhóm tôi được đưa lịch vào.
+  convertAction?: ConvertAction;
+  convertGroups?: GroupOption[];
 };
 
 // Hộp thoại đang mở: tạo (có thể kèm khung giờ vừa chọn) hoặc sửa một mục.
@@ -110,7 +114,7 @@ function layoutDay(items: CalItem[], day: string): Seg[] {
 }
 
 export function CalendarView(props: Props) {
-  const { view, anchor, today, title, items, sources, extraQuery = '', deleteAction, createForm, sideExtra, basePath = '/lich', createTitle = 'Thêm lịch nhóm', editForm, moveAction } = props;
+  const { view, anchor, today, title, items, sources, extraQuery = '', deleteAction, createForm, sideExtra, basePath = '/lich', createTitle = 'Thêm lịch nhóm', editForm, moveAction, convertAction, convertGroups = [] } = props;
   const router = useRouter();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ it: CalItem; x: number; y: number } | null>(null);
@@ -121,6 +125,14 @@ export function CalendarView(props: Props) {
     setDialog({ ...d, n: ++counter.current });
   };
   const closeDialog = useCallback(() => setDialog(null), []);
+  // Hộp thoại "Đổi loại lịch" và thông báo ngắn sau khi chuyển.
+  const [converting, setConverting] = useState<CalItem | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
   // Mở sẵn hộp thoại thêm lịch khi đến từ nút Tạo mới (/lich?them=1).
   useEffect(() => { if (createForm && new URLSearchParams(window.location.search).get('them') === '1') openDialog({}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -183,6 +195,7 @@ export function CalendarView(props: Props) {
       if (e.key === 'Escape') {
         setSelected(null);
         setDialog(null);
+        setConverting(null);
         return;
       }
       const t = e.target as HTMLElement;
@@ -282,7 +295,8 @@ export function CalendarView(props: Props) {
       {selected && (
         <Detail sel={selected} color={color.get(selected.it.source) ?? '#039be5'} sourceLabel={label.get(selected.it.source) ?? ''}
           onClose={() => setSelected(null)} deleteAction={deleteAction}
-          onEdit={editForm && selected.it.editId ? () => openDialog({ edit: selected.it }) : undefined} />
+          onEdit={editForm && selected.it.editId ? () => openDialog({ edit: selected.it }) : undefined}
+          onConvert={convertAction && selected.it.convert ? () => { setConverting(selected.it); setSelected(null); } : undefined} />
       )}
 
       {dialog && (dialog.edit ? editForm : createForm) && (
@@ -296,6 +310,25 @@ export function CalendarView(props: Props) {
               {dialog.edit ? editForm : createForm}
             </DraftProvider>
           </div>
+        </div>
+      )}
+
+      {converting && convertAction && (
+        <div className="fixed inset-0 z-30 flex items-start justify-center bg-black/30 p-4 pt-16" onClick={() => setConverting(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Đổi loại lịch" className="card max-h-[85dvh] w-full max-w-lg overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 truncate font-semibold">Đổi loại lịch: {converting.title}</h2>
+              <button type="button" onClick={() => setConverting(null)} aria-label="Đóng" className="rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <ConvertForm key={converting.key} item={converting} groups={convertGroups} action={convertAction}
+              onDone={(message) => { setConverting(null); setToast(message); router.refresh(); }} />
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div role="status" className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[calc(100vw-32px)] rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg dark:bg-slate-100 dark:text-slate-900">
+          {toast}
         </div>
       )}
     </div>
@@ -753,8 +786,8 @@ function Agenda({ anchor, today, items, color, href, open }: { anchor: string; t
   );
 }
 
-function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit }: {
-  sel: { it: CalItem; x: number; y: number }; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void;
+function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConvert }: {
+  sel: { it: CalItem; x: number; y: number }; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void; onConvert?: () => void;
 }) {
   const { it } = sel;
   const ref = useRef<HTMLDivElement>(null);
@@ -808,7 +841,16 @@ function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit }: {
         {it.location && <div className="flex gap-3"><Icon d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /><span>{it.location}</span></div>}
         {it.sub && <div className="flex gap-3"><Icon d="M4 6h16M4 12h16M4 18h10" /><span>{it.sub}</span></div>}
         {it.description && <div className="flex gap-3"><Icon d="M4 5h16M4 10h16M4 15h10M4 20h7" /><span className="whitespace-pre-line">{it.description}</span></div>}
-        <div className="flex gap-3"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" /><span>{sourceLabel}</span></div>
+        <div className="flex gap-3">
+          <Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />
+          <span>{sourceLabel}</span>
+          {onConvert && (
+            <button type="button" onClick={onConvert} className="ml-auto inline-flex shrink-0 items-center gap-1 text-brand-600 hover:underline dark:text-brand-300">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+              Đổi loại lịch
+            </button>
+          )}
+        </div>
       </div>
       {it.links && it.links.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">

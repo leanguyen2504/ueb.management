@@ -10,7 +10,7 @@ import { isGoogleCalendarEnabled } from '@/lib/google-calendar';
 import { areasOf, isMyCalendarMeeting, loadAreas, loadMeetings } from '@/lib/meetings';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { EditSwitch } from '@/components/calendar/draft';
-import { moveCalendarItem } from '@/lib/calendar-actions';
+import { changeCalendarType, moveCalendarItem } from '@/lib/calendar-actions';
 import { PersonalItemForm } from './ca-nhan/PersonalForms';
 import { PALETTE, VIEW_LABEL, type CalItem, type CalSource, type CalView } from '@/components/calendar/types';
 import { meetingAnchor } from '@/lib/meeting-anchor';
@@ -92,11 +92,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         deleteId: e.created_by === userId ? e.id : undefined,
         editId: e.created_by === userId ? `event:${e.id}` : undefined,
         edit: e.created_by === userId ? { title: e.title, kind: e.kind } : undefined,
+        convert: e.created_by === userId ? { table: 'events' as const, id: e.id, kind: e.kind } : undefined,
       })),
     ...(bookings ?? []).map((b) => ({
       key: `b-${b.id}`, source: 'gap', title: `Gặp: ${b.topic}`, starts_at: b.starts_at, ends_at: b.ends_at, all_day: false,
       sub: b.host_id === userId ? `Với ${name(b.requester_id)}` : `Với ${name(b.host_id)}`,
       links: [{ href: '/dat-lich', label: 'Mở trang đặt lịch' }],
+      convert: b.host_id === userId ? { table: 'bookings' as const, id: b.id, guest: Boolean(b.guest_name || b.guest_email) } : undefined,
     })),
     ...personalItems(),
     ...google.map((g) => ({
@@ -124,6 +126,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         location: i.location, description: i.description, links: open,
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
         edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, role: i.role, place: i.place },
+        convert: i.assigned_by ? undefined : { table: 'personal_items', id: i.id, kind: i.kind },
       })),
       ...personal.requests.filter((r) => r.state !== 'rejected' && r.to >= from && r.from < to).map((r): CalItem => ({
         key: `r-${r.key}`, source: 'ca_nhan',
@@ -140,6 +143,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   }
 
   const creatable = (groups ?? []).filter((g) => ctx.is_admin || ctx.all_groups_secretary || (mine ?? []).some((m) => m.group_id === g.id && m.can_create));
+  // Đổi loại lịch sang Lịch nhóm: chỉ nhóm tôi là thành viên và được tạo lịch (hàm trong CSDL kiểm tra lại).
+  const convertGroups = creatable.filter((g) => memberOf.has(g.id)).map((g) => ({ id: g.id, label: g.name }));
   const extraQuery = all ? '&tat_ca=1' : '';
 
   return (
@@ -157,6 +162,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       createForm={creatable.length > 0 ? <EventForm groups={creatable.map((g) => ({ id: g.id, label: g.name }))} /> : undefined}
       editForm={<EditSwitch forms={{ event: <EventForm />, personal: <PersonalItemForm people={[]} defaultDay={anchor} /> }} />}
       moveAction={moveCalendarItem}
+      convertAction={changeCalendarType}
+      convertGroups={convertGroups}
       sideExtra={
         <div className="space-y-2 text-sm">
           <Link href={`/lich?xem=${view}&ngay=${anchor}${all ? '' : '&tat_ca=1'}`} className="block text-brand-600 hover:underline dark:text-brand-300">
