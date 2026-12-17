@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: 'Hành chính' };
 export default async function HanhChinhPage({ searchParams }: { searchParams: Promise<{ quy_trinh?: string }> }) {
   await requireSession();
   const { quy_trinh } = await searchParams;
-  const cur = PROCEDURES.find((p) => p.key === quy_trinh) ?? PROCEDURES[0];
+  const key = quy_trinh === 'kien-tap' ? 'hoat-dong-co-kinh-phi' : quy_trinh; // link cũ
+  const cur = PROCEDURES.find((p) => p.key === key) ?? PROCEDURES[0];
   const groups = [...new Set(PROCEDURES.map((p) => p.group))];
   const sources = SOURCES.filter((s) => cur.sources?.includes(s.key));
 
@@ -62,8 +63,17 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
           <ol className="relative space-y-5 border-l-2 border-slate-200 pl-6 dark:border-slate-700">
             {cur.steps.map((s, i) => (
               <li key={i} className="relative">
+                {s.phase && s.phase !== cur.steps[i - 1]?.phase && (
+                  <div className="-ml-6 mb-3 mt-1 text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">{s.phase}</div>
+                )}
                 <span className="absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white ring-4 ring-white dark:ring-slate-900">{i + 1}</span>
-                <div className="font-semibold">{s.title}</div>
+                <div className="font-semibold">
+                  {s.title}
+                  {cur.phased && (s.only
+                    ? <span className="ml-2 rounded-full bg-gold-100 px-2 py-0.5 align-middle text-xs font-medium text-gold-600 dark:bg-gold-600/20 dark:text-gold-500">Khi phát sinh</span>
+                    : <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 align-middle text-xs font-medium text-brand-600 dark:bg-brand-600/20 dark:text-brand-300">Bắt buộc</span>)}
+                </div>
+                {s.only && <div className="mt-0.5 text-xs muted">Áp dụng: {s.only}</div>}
                 {(s.who || s.when) && (
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs muted">
                     {s.who && <span>Người làm: <b className="font-medium text-slate-700 dark:text-slate-300">{s.who}</b></span>}
@@ -74,6 +84,12 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                     {s.detail.map((d, j) => <li key={j}>{d}</li>)}
                   </ul>
+                )}
+                {s.docs && s.docs.length > 0 && (
+                  <div className="mt-2 text-sm"><span className="muted">Hồ sơ cần có: </span>{s.docs.join(' · ')}</div>
+                )}
+                {s.next && (
+                  <div className="mt-1.5 text-sm"><span className="muted">Chuyển bước khi: </span><span className="text-emerald-700 dark:text-emerald-400">{s.next}</span></div>
                 )}
                 {s.forms && s.forms.length > 0 && <FormLinks forms={s.forms} />}
               </li>
