@@ -2,23 +2,42 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
+import { createClient } from '@/lib/supabase/server';
 import { ContractChecklist } from './ContractChecklist';
+import { Library, type LibRow } from './Library';
 import { KEY_DEADLINES, PROCEDURES, SOURCES, type FormRef } from './quy-trinh';
 
 export const metadata: Metadata = { title: 'Hành chính' };
 
-export default async function HanhChinhPage({ searchParams }: { searchParams: Promise<{ quy_trinh?: string }> }) {
+export default async function HanhChinhPage({ searchParams }: { searchParams: Promise<{ quy_trinh?: string; xem?: string }> }) {
   await requireSession();
-  const { quy_trinh } = await searchParams;
+  const { quy_trinh, xem } = await searchParams;
   const key = quy_trinh === 'kien-tap' ? 'hoat-dong-co-kinh-phi' : quy_trinh; // link cũ
   const cur = PROCEDURES.find((p) => p.key === key) ?? PROCEDURES[0];
   const groups = [...new Set(PROCEDURES.map((p) => p.group))];
   const sources = SOURCES.filter((s) => cur.sources?.includes(s.key));
 
+  let libRows: LibRow[] = [];
+  if (xem === 'thu-vien') {
+    const supabase = await createClient();
+    const { data } = await supabase.from('hc_library').select('id,kind,nhom,so,ngay,don_vi,tieu_de,ghi_chu,url,hieu_luc,che_do,nguon,sort').order('sort');
+    libRows = (data ?? []) as LibRow[];
+  }
+
   return (
     <>
       <PageHead title="Hành chính" sub="Quy trình các thủ tục hành chính, tài chính của Trường (dự trù, tạm ứng, thanh toán…): làm gì, ai làm, hạn bao lâu và dùng biểu mẫu nào." />
 
+      <div className="mb-5 flex flex-wrap gap-1.5" aria-label="Phần của trang Hành chính">
+        {[{ k: '', label: 'Quy trình thủ tục', href: '/hanh-chinh' }, { k: 'thu-vien', label: 'Văn bản, biểu mẫu, liên hệ', href: '/hanh-chinh?xem=thu-vien' }].map((t) => (
+          <Link key={t.k} href={t.href} aria-current={(xem ?? '') === t.k ? 'page' : undefined}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${(xem ?? '') === t.k ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 hover:border-brand-300 dark:border-slate-700'}`}>
+            {t.label}
+          </Link>
+        ))}
+      </div>
+
+      {xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {KEY_DEADLINES.map((d) => (
           <div key={d.label} className="card !py-3">
@@ -140,6 +159,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
           )}
         </aside>
       </div>
+      </>)}
     </>
   );
 }
