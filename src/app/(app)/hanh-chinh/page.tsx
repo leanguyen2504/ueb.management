@@ -5,7 +5,9 @@ import { PageHead } from '@/components/PageHead';
 import { createClient } from '@/lib/supabase/server';
 import { ContractChecklist } from './ContractChecklist';
 import { Library, type LibRow } from './Library';
-import { KEY_DEADLINES, PROCEDURES, SOURCES, type FormRef } from './quy-trinh';
+import { KEY_DEADLINES, PROCEDURES as CODE_PROCEDURES, SOURCES, type FormRef, type Procedure, type Source, type Step } from './quy-trinh';
+
+type DbProcedure = { key: string; title: string; nhom: string; summary: string | null; deadline: string | null; steps: Step[] | null; rules: string[] | null; sources: Omit<Source, 'key'>[] | null };
 
 export const metadata: Metadata = { title: 'Hành chính' };
 
@@ -13,20 +15,35 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
   await requireSession();
   const { quy_trinh, xem } = await searchParams;
   const key = quy_trinh === 'kien-tap' ? 'hoat-dong-co-kinh-phi' : quy_trinh; // link cũ
+  const supabase = await createClient();
+
+  // Quy trình nhân sự, đào tạo… tổng hợp từ văn bản nội bộ: lưu trong CSDL (bảng hc_procedures, chỉ người dùng đăng nhập đọc được), không để trong mã nguồn công khai.
+  let PROCEDURES: Procedure[] = CODE_PROCEDURES;
+  if (xem !== 'thu-vien') {
+    const { data } = await supabase.from('hc_procedures').select('key,title,nhom,summary,deadline,steps,rules,sources').order('sort');
+    const fromDb: Procedure[] = ((data ?? []) as DbProcedure[])
+      .filter((p) => !CODE_PROCEDURES.some((c) => c.key === p.key))
+      .map((p) => ({
+        key: p.key, title: p.title, group: p.nhom, summary: p.summary ?? '', deadline: p.deadline ?? undefined,
+        steps: Array.isArray(p.steps) ? p.steps : [], rules: Array.isArray(p.rules) ? p.rules : [],
+        srcList: (Array.isArray(p.sources) ? p.sources : []).map((s, i) => ({ ...s, key: `${p.key}-${i}` })),
+        phased: Array.isArray(p.steps) && p.steps.some((s) => s.only),
+      }));
+    PROCEDURES = [...CODE_PROCEDURES, ...fromDb];
+  }
   const cur = PROCEDURES.find((p) => p.key === key) ?? PROCEDURES[0];
   const groups = [...new Set(PROCEDURES.map((p) => p.group))];
-  const sources = SOURCES.filter((s) => cur.sources?.includes(s.key));
+  const sources = [...SOURCES.filter((s) => cur.sources?.includes(s.key)), ...(cur.srcList ?? [])];
 
   let libRows: LibRow[] = [];
   if (xem === 'thu-vien') {
-    const supabase = await createClient();
     const { data } = await supabase.from('hc_library').select('id,kind,nhom,so,ngay,don_vi,tieu_de,ghi_chu,url,hieu_luc,che_do,nguon,sort').order('sort');
     libRows = (data ?? []) as LibRow[];
   }
 
   return (
     <>
-      <PageHead title="Hành chính" sub="Quy trình các thủ tục hành chính, tài chính của Trường (dự trù, tạm ứng, thanh toán…): làm gì, ai làm, hạn bao lâu và dùng biểu mẫu nào." />
+      <PageHead title="Hành chính" sub="Quy trình các thủ tục hành chính, tài chính, nhân sự của Trường (dự trù, tạm ứng, thanh toán, chấm công, nghỉ phép, công tác, đào tạo…): làm gì, ai làm, hạn bao lâu và dùng biểu mẫu nào." />
 
       <div className="mb-5 flex flex-wrap gap-1.5" aria-label="Phần của trang Hành chính">
         {[{ k: '', label: 'Quy trình thủ tục', href: '/hanh-chinh' }, { k: 'thu-vien', label: 'Văn bản, biểu mẫu, liên hệ', href: '/hanh-chinh?xem=thu-vien' }].map((t) => (

@@ -31,6 +31,7 @@ export type Procedure = {
   rules?: string[]; // Lưu ý, quy định
   forms?: FormRef[]; // Biểu mẫu dùng chung cho cả quy trình
   sources?: string[]; // key trong SOURCES
+  srcList?: Source[]; // Văn bản căn cứ ghi kèm (quy trình lấy từ CSDL)
   draft?: boolean; // Đang bổ sung
   samples?: { title: string; note?: string; items: FormRef[] }[]; // Bộ hồ sơ mẫu đã làm thật
   widget?: 'contract'; // Hiện bảng tra hồ sơ hợp đồng theo mốc giá trị
