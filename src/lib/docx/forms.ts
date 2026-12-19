@@ -615,7 +615,7 @@ export const FORMS: FormDef[] = [
         + P('4. Học hàm, học vị:', { after: 60 }) + kv('4.1. Học vị', S(v, 'hocVi')) + kv('4.2. Học hàm', S(v, 'hocHam'))
         + kv('Năm được bổ nhiệm chức danh Phó Giáo sư, tổ chức bổ nhiệm', [S(v, 'pgsNam'), S(v, 'pgsNoi')].filter(Boolean).join(', ')) + kv('Năm được bổ nhiệm chức danh Giáo sư, tổ chức bổ nhiệm', [S(v, 'gsNam'), S(v, 'gsNoi')].filter(Boolean).join(', '))
         + P('5. Cơ quan công tác:', { after: 60 }) + kv('Tên cơ quan', S(v, 'coQuanCt')) + kv('Phòng TN, Bộ môn, Trung tâm, Khoa, Viện', S(v, 'boMon')) + kv('Địa chỉ Cơ quan', S(v, 'diaChiCq'))
-        + section('6. Quá trình đào tạo') + grid([{ k: 'bac', label: 'Bậc đào tạo', w: 1500 }, { k: 'noi', label: 'Nơi đào tạo', w: 3400 }, { k: 'cm', label: 'Chuyên môn', w: 2600 }, { k: 'nam', label: 'Năm tốt nghiệp', w: 1300 }], RW(v, 'daoTao').length ? RW(v, 'daoTao') : [['Đại học'], ['Thạc sĩ'], ['Tiến sĩ'], ['TSKH']], { stt: false, minRows: 4 })
+        + section('6. Quá trình đào tạo') + grid([{ k: 'bac', label: 'Bậc đào tạo', w: 1500 }, { k: 'noi', label: 'Nơi đào tạo', w: 3400 }, { k: 'cm', label: 'Chuyên môn', w: 2600 }, { k: 'nam', label: 'Năm tốt nghiệp', w: 1300 }], RW(v, 'daoTao').length ? RW(v, 'daoTao') : [['Đại học'], ['Thạc sĩ'], ['Tiến sĩ'], ['TSKH']], { stt: false, minRows: 4, sz: 24 })
         + section('7. Các khoá đào tạo khác (nếu có)') + grid([{ k: 'vb', label: 'Văn bằng', w: 1800 }, { k: 'ten', label: 'Tên khoá đào tạo', w: 3200 }, { k: 'noi', label: 'Nơi đào tạo', w: 2400 }, { k: 'tg', label: 'Thời gian đào tạo', w: 1400 }], RW(v, 'khoaKhac'), { stt: false })
         + section('8. Sách chuyên khảo, giáo trình (Tên tác giả; tên sách, giáo trình; NXB; nơi xuất bản; năm xuất bản)') + list('sach')
         + section('9. Các công trình khoa học đã công bố')
@@ -633,6 +633,301 @@ export const FORMS: FormDef[] = [
         + ncsTable
         + P('NHỮNG THÔNG TIN KHÁC VỀ CÁC HOẠT ĐỘNG KH&CN', { b: true, before: 120 }) + P('Tham gia các tổ chức, hiệp hội ngành nghề; thành viên Ban biên tập các tạp chí khoa học trong và ngoài nước; thành viên các hội đồng khoa học quốc gia, quốc tế; ...', { i: true }) + textBlock(S(v, 'khac'))
         + signs([{ t: 'XÁC NHẬN CỦA\nĐƠN VỊ CHỦ TRÌ', sub: '' }, { t: 'NGƯỜI KHAI', sub: '(Họ tên và chữ ký)', name: S(v, 'hoTen') }], dateLine(S(v, 'diaDanh'), S(v, 'ngay')));
+    },
+  },
+  // ===== Bộ hồ sơ thanh toán hoạt động (dựng theo bộ hồ sơ Kiến tập USI 18/12/2026 của Khoa KTPT) =====
+  {
+    key: 'de-nghi-tt-001', label: 'Giấy đề nghị thanh toán (Mẫu 001-HD) và Bảng tổng hợp', group: 'Tài chính',
+    note: 'Theo bộ hồ sơ Kiến tập USI: trang 1 là Giấy đề nghị thanh toán Mẫu 001-HD (TT 107/2017/TT-BTC), trang 2 là Bảng tổng hợp thanh toán theo dự trù. Cột "Người nhận" ghi đúng "Người đề nghị" cho các khoản chi qua danh sách ký nhận; khoản trả thẳng cho nhà cung cấp ghi tên nhà cung cấp. Phần "Hình thức thanh toán" tự chia tiền theo người nhận.',
+    fields: [
+      { k: 'boPhan', label: 'Bộ phận', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'maQHNS', label: 'Mã QHNS', ph: 'Để trống nếu chưa có' },
+      { k: 'ngay', label: 'Ngày', type: 'date' },
+      { k: 'hoTen', label: 'Người đề nghị thanh toán', me: true },
+      { k: 'hoatDong', label: 'Tên hoạt động', type: 'textarea', wide: true, ph: 'Kiến tập cho sinh viên chuyên ngành … tại …, ngày …' },
+      { k: 'maDuTru', label: 'Mã dự trù', ph: '20261123111315496.440' },
+      { k: 'maJira', label: 'Mã Jira', ph: 'KKTPT-7439' },
+      { k: 'nguon', label: 'Nguồn kinh phí', def: 'Ngân sách nhà nước (TBS)' },
+      { k: 'stk', label: 'Số tài khoản người đề nghị', me: true },
+      { k: 'nganHang', label: 'Ngân hàng', me: true },
+      { k: 'kemTheo', label: 'Số chứng từ gốc kèm theo', type: 'number' },
+      { k: 'lanhDao', label: 'Lãnh đạo ký Bảng tổng hợp', def: 'TRƯỞNG KHOA' },
+      { k: 'chi', label: 'Các khoản chi (theo dự trù đã duyệt)', type: 'rows', cols: [
+        { k: 'nd', label: 'Nội dung chi', w: 2300 }, { k: 'dg', label: 'Số lượng × đơn giá', w: 1500 }, { k: 'dt', label: 'Dự trù đã duyệt', w: 1300, type: 'money' },
+        { k: 'dn', label: 'Đề nghị thanh toán', w: 1300, type: 'money' }, { k: 'nn', label: 'Người nhận', w: 1300 }, { k: 'ct', label: 'Chứng từ kèm theo', w: 1800 }], sum: 'dn',
+        def: [['Công tác phí giảng viên đi cùng', '2 người × 200.000', '', '', 'Người đề nghị', 'Giấy cử; Giấy đi đường; Bảng kê'], ['Thuê xe (có hóa đơn)', '', '', '', 'Nhà xe', 'Hợp đồng; BB nghiệm thu, thanh lý; hóa đơn']] },
+    ],
+    file: (v) => `De_nghi_thanh_toan_001HD_${slugFile(S(v, 'hoatDong'))}`,
+    body: (v) => {
+      const rows = RW(v, 'chi').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const total = rows.reduce((a, r) => a + parseMoney(r[3] ?? ''), 0);
+      const totalDt = rows.reduce((a, r) => a + parseMoney(r[2] ?? ''), 0);
+      const groups = new Map<string, number>();
+      for (const r of rows) { const k = (r[4] ?? '').trim() || 'Người đề nghị'; groups.set(k, (groups.get(k) ?? 0) + parseMoney(r[3] ?? '')); }
+      const isMe = (k: string) => /người đề nghị/i.test(k);
+      const htLines = [...groups].map(([k, n]) => isMe(k)
+        ? `- ${vnd(n)} đồng chuyển cho người đề nghị để chi trả các khoản có danh sách ký nhận: ${S(v, 'hoTen') || dots}, số tài khoản ${S(v, 'stk') || dots}, tại Ngân hàng ${S(v, 'nganHang') || dots};`
+        : `- ${vnd(n)} đồng thanh toán cho ${k} (chuyển khoản theo hợp đồng, hóa đơn);`);
+      const ma = [S(v, 'maDuTru') && `mã dự trù ${S(v, 'maDuTru')}`, S(v, 'maJira') && `mã Jira ${S(v, 'maJira')}`].filter(Boolean).join(', ');
+      const noiDung = `Thanh toán kinh phí tổ chức ${S(v, 'hoatDong') || dots}${ma ? ` (${ma})` : ''}, chi tiết theo Bảng tổng hợp thanh toán kèm theo.`;
+      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, b: true, jc: 'left', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……………').toUpperCase(), { sz: 26, b: true, jc: 'left', after: 0 }) + P(`Mã QHNS: ${S(v, 'maQHNS') || '…………………………'}`, { sz: 26, jc: 'left', after: 0 });
+      const right = P('Mẫu số 001-HD', { sz: 26, b: true, jc: 'center', after: 0 }) + P('(Ban hành kèm theo Thông tư 107/2017/TT-BTC ngày 24/11/2017 của Bộ Tài chính)', { sz: 22, i: true, jc: 'center', after: 0 });
+      const d = S(v, 'ngay').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const page1 = layout([[5000, left], [4460, right]]) + title('GIẤY ĐỀ NGHỊ THANH TOÁN') + P(d ? `Ngày ${d[3]} tháng ${d[2]} năm ${d[1]}` : 'Ngày …… tháng …… năm ……', { i: true, jc: 'center', after: 200 })
+        + kv('Họ và tên người đề nghị thanh toán', S(v, 'hoTen')) + kv('Bộ phận', S(v, 'boPhan')) + kv('Nội dung thanh toán', noiDung)
+        + money('Số tiền', total).replace('Bằng chữ: ', 'Viết bằng chữ: ')
+        + P('Hình thức thanh toán: chuyển khoản, cụ thể:', { after: 60 }) + htLines.map((t) => P(t, { first: 567, after: 40 })).join('')
+        + P(`(Kèm theo ${S(v, 'kemTheo') || '………'} chứng từ gốc)`, { i: true, after: 60 })
+        + signs([{ t: 'Người kí duyệt' }, { t: 'Kế toán trưởng' }, { t: 'Người đề nghị', name: S(v, 'hoTen') }]);
+      const sub = `${S(v, 'hoatDong')}\n(Mã dự trù: ${S(v, 'maDuTru') || '……'} · Mã Jira: ${S(v, 'maJira') || '……'} · Nguồn: ${S(v, 'nguon') || '……'} · Hình thức: chuyển khoản)`;
+      const tbl = rowsTable([TT, { k: 'nd', label: 'Nội dung chi', w: 1900 }, { k: 'dg', label: 'Số lượng × đơn giá (đồng)', w: 1400 }, { k: 'dt', label: 'Dự trù đã duyệt (đồng)', w: 1650, type: 'money' }, { k: 'dn', label: 'Đề nghị thanh toán (đồng)', w: 1650, type: 'money' }, { k: 'nn', label: 'Người nhận', w: 1000 }, { k: 'ct', label: 'Chứng từ kèm theo', w: 1500 }],
+        rows.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', parseMoney(r[2] ?? '') ? vnd(parseMoney(r[2] ?? '')) : '', parseMoney(r[3] ?? '') ? vnd(parseMoney(r[3] ?? '')) : '', r[4] ?? '', r[5] ?? ''], no: String(i + 1) })),
+        ['', 'Tổng cộng', '', totalDt ? vnd(totalDt) : '', total ? vnd(total) : '', '', '']);
+      const note = [...groups].map(([k, n]) => `${isMe(k) ? 'chuyển cho người đề nghị' : `chuyển cho ${k}`}: ${vnd(n)} đồng`).join('; ');
+      const page2 = PAGE + P('BẢNG TỔNG HỢP THANH TOÁN THEO DỰ TRÙ KINH PHÍ', { b: true, jc: 'center', after: 0 }) + lines(sub).map((t) => P(t, { i: true, jc: 'center', sz: 26, after: 0 })).join('') + P('', { after: 120 })
+        + tbl + (note ? P(`Ghi chú: ${note}.`, { i: true, sz: 26 }) : '')
+        + signs([{ t: 'NGƯỜI LẬP BẢNG', name: S(v, 'hoTen') }, { t: (S(v, 'lanhDao') || 'TRƯỞNG KHOA').toUpperCase() }]);
+      return page1 + page2;
+    },
+  },
+  {
+    key: 'hop-dong-thue', label: 'Hợp đồng thuê dịch vụ, Biên bản nghiệm thu và thanh lý', group: 'Tài chính',
+    note: 'Theo Hợp đồng thuê xe của bộ hồ sơ Kiến tập USI (Điều 1–6) và Biên bản nghiệm thu, thanh lý đi kèm. Các điều khoản đã điền sẵn câu chữ của bản mẫu; sửa lại nếu thuê dịch vụ khác. Giá trị hợp đồng, bằng chữ và giá trị thanh lý tự tính từ bảng.',
+    original: { href: 'https://drive.google.com/file/d/1gUle0YFE6DyrvLUd4ZykSBvF-KBVP8ah/view', label: 'Xem hợp đồng mẫu (Kiến tập USI)' },
+    fields: [
+      { k: 'tieuDe', label: 'Tên hợp đồng', def: 'HỢP ĐỒNG THUÊ XE' },
+      { k: 'soHD', label: 'Số hợp đồng', def: '……/2026/HĐTX' },
+      { k: 'veViec', label: 'Về việc', wide: true, ph: 'thuê xe đưa đón đoàn kiến tập tại Công ty …' },
+      { k: 'ngay', label: 'Ngày ký', type: 'date' },
+      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 3, def: 'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;\nCăn cứ Kế hoạch triển khai và Phiếu dự trù kinh phí đã được Ban Giám hiệu Trường Đại học Kinh tế phê duyệt (mã dự trù ……);\nCăn cứ nhu cầu và khả năng của hai bên.' },
+      { k: 'noiKy', label: 'Địa điểm ký', def: 'Trường Đại học Kinh tế – Đại học Quốc gia Hà Nội', wide: true },
+      { k: 'benA', label: 'Bên A (bên thuê)', def: 'TRƯỜNG ĐẠI HỌC KINH TẾ – ĐẠI HỌC QUỐC GIA HÀ NỘI', wide: true },
+      { k: 'diaChiA', label: 'Địa chỉ Bên A', def: '144 Xuân Thủy, phường Cầu Giấy, thành phố Hà Nội', wide: true },
+      { k: 'mstA', label: 'Mã số thuế Bên A' }, { k: 'dtA', label: 'Điện thoại Bên A' }, { k: 'tkA', label: 'Tài khoản Bên A' }, { k: 'nhA', label: 'Tại (ngân hàng, KBNN)' },
+      { k: 'daiDienA', label: 'Đại diện Bên A' }, { k: 'chucVuA', label: 'Chức vụ đại diện Bên A' },
+      { k: 'benB', label: 'Bên B (bên cho thuê, cung cấp)', wide: true, ph: 'CÔNG TY …' },
+      { k: 'diaChiB', label: 'Địa chỉ Bên B', wide: true }, { k: 'tkB', label: 'Tài khoản Bên B', ph: 'Số tài khoản – Ngân hàng, chi nhánh', wide: true },
+      { k: 'mstB', label: 'Mã số thuế Bên B' }, { k: 'dtB', label: 'Điện thoại Bên B' }, { k: 'daiDienB', label: 'Đại diện Bên B' }, { k: 'chucVuB', label: 'Chức vụ đại diện Bên B', def: 'Giám đốc' },
+      { k: 'dieu1', label: 'Điều 1. Nội dung công việc', type: 'textarea', wide: true, rows: 3, ph: 'Bên B cung cấp cho Bên A 03 xe ô tô chở khách …' },
+      { k: 'thoiGian', label: 'Thời gian', wide: true, ph: 'Thứ Sáu, ngày 18/12/2026, đi về trong ngày.' },
+      { k: 'loTrinh', label: 'Lộ trình', wide: true },
+      { k: 'gioDon', label: 'Giờ đón, giờ về', wide: true, def: 'Giờ đón: ……… giờ ……… tại Trường Đại học Kinh tế; giờ về dự kiến: ……… giờ ………' },
+      { k: 'dieu1Them', label: 'Điều 1: ghi chú thêm', wide: true, def: 'Biển số xe và lái xe: Bên B thông báo cho Bên A chậm nhất 01 ngày trước ngày khởi hành.' },
+      { k: 'hang', label: 'Điều 2. Bảng giá trị hợp đồng', type: 'rows', cols: [{ k: 'loai', label: 'Loại xe / hạng mục', w: 3000 }, { k: 'sl', label: 'Số lượng', w: 1200, type: 'number' }, { k: 'dg', label: 'Đơn giá (đồng)', w: 1800, type: 'money' }], def: [['Xe 45 chỗ', '', ''], ['Xe 29 chỗ', '', '']] },
+      { k: 'giaGom', label: 'Điều 2: giá đã bao gồm', type: 'textarea', wide: true, def: 'Giá trên đã bao gồm thuế giá trị gia tăng, nhiên liệu, phí cầu đường, bến bãi, chi phí lái xe và các chi phí khác để thực hiện hợp đồng. Bên A không phải trả thêm bất kỳ khoản nào ngoài giá trị hợp đồng.' },
+      { k: 'dieu3', label: 'Điều 3. Phương thức thanh toán (mỗi dòng một ý)', type: 'textarea', wide: true, rows: 3, def: 'Hình thức: chuyển khoản vào tài khoản của Bên B ghi tại hợp đồng này.\nThời hạn: Bên A thanh toán 100% giá trị hợp đồng sau khi hai bên ký Biên bản nghiệm thu và thanh lý hợp đồng và Bên B xuất hóa đơn giá trị gia tăng (hóa đơn điện tử) hợp lệ cho Bên A.\nHồ sơ thanh toán: hợp đồng, biên bản nghiệm thu và thanh lý hợp đồng, hóa đơn giá trị gia tăng, giấy đề nghị thanh toán của Bên B.' },
+      { k: 'dieu4', label: 'Điều 4. Trách nhiệm của Bên A (mỗi dòng một ý)', type: 'textarea', wide: true, rows: 3, def: 'Thông báo chính xác số lượng người, giờ đón, địa điểm đón và lộ trình cho Bên B.\nQuản lý đoàn, nhắc nhở hành khách giữ gìn vệ sinh, tài sản trên xe.\nThanh toán đầy đủ, đúng hạn theo Điều 3.' },
+      { k: 'dieu5', label: 'Điều 5. Trách nhiệm của Bên B (mỗi dòng một ý)', type: 'textarea', wide: true, rows: 4, def: 'Bố trí xe đúng loại, đúng số lượng, đúng giờ; xe đời mới, có điều hòa, đủ điều kiện kỹ thuật, có đầy đủ giấy tờ và bảo hiểm hành khách theo quy định.\nBố trí lái xe có giấy phép phù hợp, có kinh nghiệm, không sử dụng rượu bia, chấp hành đúng Luật Trật tự, an toàn giao thông đường bộ.\nTrường hợp xe hỏng hoặc sự cố trên đường, Bên B có trách nhiệm điều xe khác thay thế kịp thời, không làm ảnh hưởng đến lịch trình của Bên A và tự chịu mọi chi phí phát sinh.\nChịu trách nhiệm trước pháp luật về an toàn của hành khách trong quá trình vận chuyển; xuất hóa đơn giá trị gia tăng cho Bên A.' },
+      { k: 'soBan', label: 'Số bản, mỗi bên giữ', wide: true, def: 'lập thành 04 bản có giá trị pháp lý như nhau, Bên A giữ 03 bản, Bên B giữ 01 bản' },
+      { k: 'ngayNT', label: 'Ngày nghiệm thu, thanh lý', type: 'date' },
+      { k: 'khoiLuong', label: 'Biên bản: khối lượng, chất lượng công việc', type: 'textarea', wide: true, rows: 3, ph: 'Bên B đã cung cấp đủ 03 xe ô tô … đúng loại xe, đúng thời gian, lộ trình và bảo đảm an toàn theo hợp đồng.' },
+      { k: 'tamUng', label: 'Số tiền Bên A đã tạm ứng (đồng)', type: 'money', def: '0' },
+    ],
+    file: (v) => `Hop_dong_va_BB_thanh_ly_${slugFile(S(v, 'benB'))}`,
+    body: (v) => {
+      const items = RW(v, 'hang').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const amt = (r: string[]) => num(r[1] ?? '') * parseMoney(r[2] ?? '');
+      const total = items.reduce((a, r) => a + amt(r), 0);
+      const qty = items.reduce((a, r) => a + num(r[1] ?? ''), 0);
+      const tu = parseMoney(S(v, 'tamUng'));
+      const dmy = (iso: string) => { const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `ngày ${m[3]} tháng ${m[2]} năm ${m[1]}` : 'ngày …… tháng …… năm ……'; };
+      const nh = nationHeader();
+      const party = (lbl: string, name: string, rows: [string, string][]) => PR([[`${lbl}: `, { b: true }], [name || dots, { b: true }]], { before: 120, after: 60 }) + rows.map(([a, b]) => kv(a, b, { jc: 'left' })).join('');
+      const parties = party('BÊN THUÊ (Bên A)', S(v, 'benA'), [['Địa chỉ', S(v, 'diaChiA')], ['Mã số thuế', S(v, 'mstA')], ['Điện thoại', S(v, 'dtA')], ['Tài khoản số', `${S(v, 'tkA') || dots} tại: ${S(v, 'nhA') || dots}`], ['Đại diện', `${S(v, 'daiDienA') || dots}    Chức vụ: ${S(v, 'chucVuA') || dots}`]])
+        + party('BÊN CHO THUÊ (Bên B)', S(v, 'benB'), [['Địa chỉ', S(v, 'diaChiB')], ['Tài khoản', S(v, 'tkB')], ['Mã số thuế', S(v, 'mstB')], ['Điện thoại', S(v, 'dtB')], ['Người đại diện', `${S(v, 'daiDienB') || dots}    Chức vụ: ${S(v, 'chucVuB') || dots}`]]);
+      const bullets = (s: string) => lines(s).map((t) => P(t, { first: 567, after: 40 })).join('');
+      const tbl = rowsTable([TT, { k: 'l', label: 'Loại xe / hạng mục', w: 3000 }, { k: 's', label: 'Số lượng', w: 1100, type: 'number' }, { k: 'd', label: 'Đơn giá (đồng)', w: 1800, type: 'money' }, { k: 't', label: 'Thành tiền (đồng)', w: 2000, type: 'money' }],
+        items.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', parseMoney(r[2] ?? '') ? vnd(parseMoney(r[2] ?? '')) : '', amt(r) ? vnd(amt(r)) : ''], no: String(i + 1) })),
+        ['', 'Tổng cộng', qty ? String(qty).padStart(2, '0') : '', '', total ? vnd(total) : '']);
+      const signAB = signs([{ t: 'ĐẠI DIỆN BÊN A', sub: '(Ký, họ tên, đóng dấu)', name: S(v, 'daiDienA') }, { t: 'ĐẠI DIỆN BÊN B', sub: '(Ký, họ tên, đóng dấu)', name: S(v, 'daiDienB') }]);
+      const hd = nh + title(S(v, 'tieuDe').toUpperCase() || 'HỢP ĐỒNG') + P(`Số: ${S(v, 'soHD') || '……'}`, { jc: 'center', after: 0 }) + (S(v, 'veViec') ? P(`(V/v ${S(v, 'veViec')})`, { i: true, jc: 'center', after: 160 }) : '')
+        + lines(S(v, 'canCu')).map((t) => P(t, { i: true, first: 567, after: 40 })).join('')
+        + P(`Hôm nay, ${dmy(S(v, 'ngay'))}, tại ${S(v, 'noiKy') || dots}, chúng tôi gồm:`, { first: 567, before: 60 }) + parties
+        + P('Hai bên thống nhất ký kết hợp đồng với các điều khoản sau:', { first: 567, before: 60 })
+        + section('Điều 1. Nội dung công việc') + bullets(S(v, 'dieu1')) + (S(v, 'thoiGian') ? P(`Thời gian: ${S(v, 'thoiGian')}`, { first: 567, after: 40 }) : '') + (S(v, 'loTrinh') ? P(`Lộ trình: ${S(v, 'loTrinh')}`, { first: 567, after: 40 }) : '') + bullets(S(v, 'gioDon')) + bullets(S(v, 'dieu1Them'))
+        + section('Điều 2. Giá trị hợp đồng') + tbl + PR([['Bằng chữ: ', {}], [total ? `${numberToWords(total)} chẵn./.` : dots, { i: true }]], { first: 567 }) + bullets(S(v, 'giaGom'))
+        + section('Điều 3. Phương thức thanh toán') + bullets(S(v, 'dieu3'))
+        + section('Điều 4. Trách nhiệm của Bên A') + bullets(S(v, 'dieu4'))
+        + section('Điều 5. Trách nhiệm của Bên B') + bullets(S(v, 'dieu5'))
+        + section('Điều 6. Điều khoản chung')
+        + P('Hai bên cam kết thực hiện đúng các điều khoản của hợp đồng. Trong quá trình thực hiện nếu có vướng mắc, hai bên cùng bàn bạc giải quyết trên tinh thần hợp tác; trường hợp không thống nhất được thì đưa ra Tòa án có thẩm quyền giải quyết.', { first: 567, after: 40 })
+        + P(`Hợp đồng có hiệu lực từ ngày ký và tự thanh lý khi hai bên hoàn thành nghĩa vụ. Hợp đồng được ${S(v, 'soBan') || dots}.`, { first: 567 })
+        + signAB;
+      const bb = PAGE + nh + title('BIÊN BẢN NGHIỆM THU VÀ THANH LÝ HỢP ĐỒNG') + P(`(${S(v, 'tieuDe') ? S(v, 'tieuDe').charAt(0) + S(v, 'tieuDe').slice(1).toLowerCase() : 'Hợp đồng'} số ${S(v, 'soHD') || '……'} ${dmy(S(v, 'ngay'))})`, { i: true, jc: 'center', after: 160 })
+        + P(`Hôm nay, ${dmy(S(v, 'ngayNT'))}, tại ${S(v, 'noiKy') || dots}, chúng tôi gồm:`, { first: 567 }) + parties
+        + P('Hai bên cùng nghiệm thu và thống nhất thanh lý hợp đồng như sau:', { first: 567, before: 60 })
+        + section('1. Khối lượng, chất lượng công việc') + textBlock(S(v, 'khoiLuong'))
+        + section('2. Giá trị thanh lý')
+        + P(`Giá trị hợp đồng: ${total ? vnd(total) : dots} đồng. Giá trị nghiệm thu, thanh lý: ${total ? vnd(total) : dots} đồng (Bằng chữ: ${total ? `${numberToWords(total)} chẵn./.` : dots}). Số tiền Bên A đã tạm ứng: ${vnd(tu)} đồng. Số tiền Bên A còn phải thanh toán cho Bên B: ${total ? vnd(total - tu) : dots} đồng.`, { first: 567 })
+        + P('Bên A thanh toán bằng chuyển khoản vào tài khoản của Bên B sau khi nhận được hóa đơn giá trị gia tăng hợp lệ.', { first: 567 })
+        + section('3. Kết luận')
+        + P(`Hai bên thống nhất thanh lý hợp đồng. Sau khi Bên A thanh toán đủ số tiền trên, hai bên không còn nghĩa vụ nào đối với nhau theo hợp đồng. Biên bản được ${S(v, 'soBan') || dots}.`, { first: 567 })
+        + signAB;
+      return hd + bb;
+    },
+  },
+  {
+    key: 'cu-di-cong-tac', label: 'Giấy cử đi công tác, Giấy đi đường, Bảng kê công tác phí', group: 'Tài chính',
+    note: 'Theo bộ hồ sơ Kiến tập USI: một file gồm Giấy cử đi công tác, một Giấy đi đường cho mỗi người và Bảng kê thanh toán công tác phí. Họ tên có thể kèm học vị (TS., ThS.); Giấy đi đường tự bỏ học vị. Lưu ý: ngày ký Giấy cử phải trước ngày đi.',
+    original: { href: 'https://drive.google.com/file/d/1Es7Mhjv0qdVQoqzRx2veArgc7mc7HDS4/view', label: 'Xem bộ mẫu (Kiến tập USI)' },
+    fields: [
+      { k: 'boPhan', label: 'Đơn vị cử', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'soGCT', label: 'Số Giấy cử', def: '……/GCT-KTPT' },
+      { k: 'ngay', label: 'Ngày ký Giấy cử', type: 'date' },
+      { k: 'canCu', label: 'Căn cứ', type: 'textarea', wide: true, ph: 'Căn cứ Kế hoạch triển khai … đã được Ban Giám hiệu Trường Đại học Kinh tế phê duyệt;' },
+      { k: 'canBo', label: 'Cán bộ được cử', type: 'rows', cols: [{ k: 'ten', label: 'Họ và tên (kèm học vị)', w: 2400 }, { k: 'cd', label: 'Chức danh', w: 1800 }, { k: 'dv', label: 'Đơn vị', w: 2000 }, { k: 'ng', label: 'Số ngày', w: 800, type: 'number' }, { k: 'pc', label: 'Phụ cấp lưu trú (đồng/ngày)', w: 1400, type: 'money' }], def: [['', 'Giảng viên', 'Khoa Kinh tế Phát triển', '1', '200000']] },
+      { k: 'noiDen', label: 'Đi công tác tại', wide: true, ph: 'Công ty …, Khu công nghiệp …, thành phố …' },
+      { k: 'noiDenNgan', label: 'Nơi đến (ghi ngắn trên Giấy đi đường)', ph: 'Công ty USI Việt Nam, Hải Phòng' },
+      { k: 'noiDi', label: 'Nơi đi', def: 'Hà Nội' },
+      { k: 'noiVe', label: 'Nơi về', def: 'Hà Nội' },
+      { k: 'noiDung', label: 'Nội dung công tác', wide: true, ph: 'Phụ trách đoàn sinh viên đi kiến tập học phần …' },
+      { k: 'tuNgay', label: 'Từ ngày', type: 'date' }, { k: 'denNgay', label: 'Đến ngày', type: 'date' },
+      { k: 'thoiGianGhi', label: 'Thời gian (ghi trên Giấy cử)', wide: true, ph: '01 ngày, Thứ Sáu, ngày 18/12/2026 (đi về trong ngày)' },
+      { k: 'phuongTien', label: 'Phương tiện', def: 'Ô tô do Nhà trường thuê' },
+      { k: 'ptNgan', label: 'Phương tiện (ghi ngắn)', def: 'Ô tô thuê' },
+      { k: 'kinhPhi', label: 'Kinh phí', wide: true, def: 'Chi theo Phiếu dự trù kinh phí đã được phê duyệt (mã dự trù ……)' },
+      { k: 'noiNhan', label: 'Nơi nhận (mỗi dòng một nơi)', type: 'textarea', def: 'Như trên;\nPhòng Kế hoạch – Tài chính (để thanh toán);\nLưu: VT, KTPT.' },
+      { k: 'chucKy', label: 'Chức danh người ký', def: 'LÃNH ĐẠO KHOA' },
+      { k: 'nguoiKy', label: 'Người ký', ph: 'PGS.TS. Lưu Quốc Đạt' },
+      { k: 'hoTen', label: 'Người lập Bảng kê', me: true },
+      { k: 'tieuDeBK', label: 'Dòng phụ đề Bảng kê', wide: true, ph: 'Kiến tập tại Công ty USI Việt Nam, Hải Phòng, ngày 18/12/2026' },
+    ],
+    file: (v) => `Giay_cu_di_cong_tac_${slugFile(S(v, 'noiDenNgan') || S(v, 'noiDen'))}`,
+    body: (v) => {
+      const cb = RW(v, 'canBo').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const plain = (s: string) => s.replace(/^((GS|PGS)\.\s*)?(TS|ThS|CN|KS|BS)\.\s*/i, '').trim();
+      const head = (so: string) => {
+        const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……').toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150) + (so ? P(`Số: ${so}`, { sz: 26, jc: 'center', after: 0 }) : '');
+        const right = P('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { sz: 24, b: true, jc: 'center', after: 0 }) + P('Độc lập - Tự do - Hạnh phúc', { sz: 26, b: true, jc: 'center', after: 0 }) + rule(950) + P(dateLine('Hà Nội', S(v, 'ngay')), { sz: 26, i: true, jc: 'center', after: 0 });
+        return layout([[3900, left], [5560, right]]);
+      };
+      const ky = S(v, 'chucKy') || 'LÃNH ĐẠO KHOA';
+      const gct = head(S(v, 'soGCT')) + title('GIẤY CỬ ĐI CÔNG TÁC') + P(ky, { b: true, jc: 'center', after: 120 })
+        + textBlock(S(v, 'canCu'), { i: true }) + P('Cử các cán bộ có tên sau:', { first: 567 })
+        + rowsTable([TT, { k: 't', label: 'Họ và tên', w: 3000 }, { k: 'c', label: 'Chức danh', w: 2400 }, { k: 'd', label: 'Đơn vị', w: 3000 }], cb.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', r[2] ?? ''], no: String(i + 1) })))
+        + kv('Đi công tác tại', S(v, 'noiDen')) + kv('Nội dung công tác', S(v, 'noiDung')) + kv('Thời gian', S(v, 'thoiGianGhi')) + kv('Phương tiện', S(v, 'phuongTien')) + kv('Kinh phí', S(v, 'kinhPhi'))
+        + P('Các cán bộ có tên trên có trách nhiệm thực hiện nhiệm vụ được giao và thanh toán công tác phí theo quy định hiện hành./.', { first: 567 })
+        + layout([[4200, P('Nơi nhận:', { b: true, i: true, sz: 24, after: 0, jc: 'left' }) + lines(S(v, 'noiNhan')).map((t) => P(`- ${t}`, { sz: 22, after: 0, jc: 'left' })).join('')], [5260, P(ky, { b: true, jc: 'center', after: 0 }) + P('', { after: 0 }).repeat(4) + P(S(v, 'nguoiKy'), { b: true, jc: 'center', after: 0 })]], true);
+      const gdd = cb.map((r) => {
+        const ng = num(r[3] ?? '') || 1; const pc = parseMoney(r[4] ?? ''); const t = ng * pc;
+        const row = (a: string, d: string, pt: string, n: string, cn: string) => [a, d, pt, n, '', cn];
+        return PAGE + head('………') + title('GIẤY ĐI ĐƯỜNG')
+          + ([['Cấp cho', `${plain(r[0] ?? '')}        Chức vụ: ${r[1] ?? ''}`], ['Được cử đi công tác tại', S(v, 'noiDen')], ['Theo Giấy cử đi công tác số', `${S(v, 'soGCT') || '……'} ${dateLine('', S(v, 'ngay')).replace(/^.*?, /, '')}`],
+            ['Từ ngày', `${vnDate(S(v, 'tuNgay'))} đến ngày ${vnDate(S(v, 'denNgay'))}`]] as [string, string][]).map(([a, b]) => PR([[`${a}: `, {}], [b || dots, {}]], { sz: 26, after: 20 })).join('')
+          + layout([[4200, P('Tiền ứng trước: Không', { after: 0, jc: 'left' })], [5260, P(`${dateLine('', S(v, 'ngay')).replace(/^.*?, /, 'Ngày ').replace('Ngày ngày', 'Ngày')}`, { i: true, sz: 26, jc: 'center', after: 0 }) + P(ky, { b: true, jc: 'center', after: 0 }) + P('(Ký, họ tên, đóng dấu)', { i: true, sz: 24, jc: 'center', after: 0 }) + P('', { after: 0 }).repeat(2) + P(S(v, 'nguoiKy'), { b: true, jc: 'center', after: 0 })]], true)
+          + P('', { after: 0, line: 200 }) + grid([{ k: 'a', label: 'Nơi đi, nơi đến', w: 2350 }, { k: 'b', label: 'Ngày', w: 1450 }, { k: 'c', label: 'Phương tiện', w: 1250 }, { k: 'd', label: 'Số ngày công tác', w: 900 }, { k: 'e', label: 'Lý do lưu trú', w: 850 }, { k: 'f', label: 'Chứng nhận của cơ quan nơi đến (ký, đóng dấu)', w: 2200 }],
+            [row(`Nơi đi: ${S(v, 'noiDi')}`, vnDate(S(v, 'tuNgay')), S(v, 'ptNgan'), '', ''), row(`Nơi đến: ${S(v, 'noiDenNgan')}`, vnDate(S(v, 'tuNgay')), '', String(ng).padStart(2, '0'), ''), row(`Nơi đi: ${S(v, 'noiDenNgan')}`, vnDate(S(v, 'denNgay')), S(v, 'ptNgan'), '', ''), row(`Nơi đến: ${S(v, 'noiVe')}`, vnDate(S(v, 'denNgay')), '', '', '')], { stt: false, minRows: 4 })
+          + P('- Vé người: …… vé × …… đồng = …… đồng', { after: 0, sz: 26 }) + P(`- Phụ cấp lưu trú: ${String(ng).padStart(2, '0')} ngày × ${pc ? vnd(pc) : '……'} đồng = ${t ? vnd(t) : '……'} đồng`, { after: 0, sz: 26 })
+          + PR([['Tổng cộng: ', { b: true }], [t ? `${vnd(t)} đồng (Bằng chữ: ${numberToWords(t)} chẵn./.)` : dots, {}]], { after: 60, sz: 26 })
+          + layout([['Người đi công tác', plain(r[0] ?? '')], ['Phụ trách bộ phận', ''], ['Kế toán trưởng', ''], ['Duyệt', '']].map(([t, n]) => [2365, P(t, { b: true, sz: 24, jc: 'center', after: 0 }) + P('(Ký, họ tên)', { i: true, sz: 22, jc: 'center', after: 0 }) + P('', { after: 0, sz: 22 }).repeat(2) + P(n, { b: true, sz: 24, jc: 'center', after: 0 })] as [number, string]), true);
+      }).join('');
+      const total = cb.reduce((a, r) => a + (num(r[3] ?? '') || 1) * parseMoney(r[4] ?? ''), 0);
+      const bk = PAGE + head('') + title('BẢNG KÊ THANH TOÁN CÔNG TÁC PHÍ', S(v, 'tieuDeBK'))
+        + rowsTable([TT, { k: 't', label: 'Họ và tên', w: 2800 }, { k: 'n', label: 'Số ngày', w: 900, type: 'number' }, { k: 'p', label: 'Mức phụ cấp (đồng/ngày)', w: 1600, type: 'money' }, { k: 'tt', label: 'Thành tiền (đồng)', w: 1600, type: 'money' }, { k: 'k', label: 'Ký nhận', w: 1500 }],
+          cb.map((r, i) => { const ng = num(r[3] ?? '') || 1; const pc = parseMoney(r[4] ?? ''); return { cells: [plain(r[0] ?? ''), String(ng).padStart(2, '0'), pc ? vnd(pc) : '', pc ? vnd(ng * pc) : '', ''], no: String(i + 1) }; }),
+          ['', 'Tổng cộng', '', '', total ? vnd(total) : '', ''])
+        + PR([['Số tiền bằng chữ: ', {}], [total ? `${numberToWords(total)} chẵn./.` : dots, { i: true }]])
+        + signs([{ t: 'NGƯỜI LẬP BẢNG', name: S(v, 'hoTen') }, { t: ky, name: S(v, 'nguoiKy') }]);
+      return gct + gdd + bk;
+    },
+  },
+  {
+    key: 'bang-ke-thu-lao', label: 'Bảng kê thanh toán thù lao (giảng viên, báo cáo viên)', group: 'Tài chính',
+    note: 'Theo bộ hồ sơ Kiến tập USI. Bảng giảng viên: Nội dung | Họ tên | Số lượng | Đơn giá | Thành tiền | Ký nhận. Bảng báo cáo viên: Họ tên | Đơn vị | Nội dung | Thành tiền | Ký nhận. Thành tiền tự tính = số lượng × đơn giá nếu để trống. Số lượng phải khớp dự trù và Bảng tổng hợp.',
+    original: { href: 'https://drive.google.com/file/d/1_h1H3ASIzf3pj2g0izcMJH9mAjZvMzJN/view', label: 'Xem bảng kê đã ký (Kiến tập USI)' },
+    fields: [
+      { k: 'boPhan', label: 'Đơn vị', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'ngay', label: 'Ngày', type: 'date' },
+      { k: 'loai', label: 'Loại bảng kê', type: 'select', options: ['Thù lao giảng viên', 'Thù lao báo cáo viên'], def: 'Thù lao giảng viên' },
+      { k: 'hoatDong', label: 'Hoạt động (dòng dưới tiêu đề)', type: 'textarea', wide: true, ph: 'Kiến tập cho sinh viên chuyên ngành … tại …, ngày …' },
+      { k: 'ds', label: 'Danh sách', type: 'rows', cols: [{ k: 'nd', label: 'Nội dung', w: 2200 }, { k: 'ten', label: 'Họ và tên', w: 2000 }, { k: 'dv', label: 'Đơn vị (bảng BCV)', w: 1600 }, { k: 'sl', label: 'Số lượng', w: 1000 }, { k: 'dg', label: 'Đơn giá', w: 1200, type: 'money' }, { k: 'tt', label: 'Thành tiền', w: 1300, type: 'money' }], def: [['', '', '', '', '', '']] },
+      { k: 'hoTen', label: 'Người lập bảng', me: true },
+      { k: 'chucKy', label: 'Chức danh người ký', def: 'ĐẠI DIỆN KHOA' },
+      { k: 'nguoiKy', label: 'Người ký', ph: 'PGS.TS. Lưu Quốc Đạt' },
+    ],
+    file: (v) => `Bang_ke_${slugFile(S(v, 'loai'))}`,
+    body: (v) => {
+      const rs = RW(v, 'ds').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const tt = (r: string[]) => parseMoney(r[5] ?? '') || Math.round(num(String(r[3] ?? '').replace(/[^\d.,]/g, '')) * parseMoney(r[4] ?? ''));
+      const total = rs.reduce((a, r) => a + tt(r), 0);
+      const gv = S(v, 'loai') !== 'Thù lao báo cáo viên';
+      const m = (n: number) => (n ? vnd(n) : '');
+      const tbl = gv
+        ? rowsTable([TT, { k: 'nd', label: 'Nội dung', w: 2200 }, { k: 't', label: 'Họ và tên người nhận', w: 2100 }, { k: 's', label: 'Số lượng', w: 1000 }, { k: 'd', label: 'Đơn giá (đồng)', w: 1300, type: 'money' }, { k: 'tt', label: 'Thành tiền (đồng)', w: 1400, type: 'money' }, { k: 'k', label: 'Ký nhận', w: 1300 }],
+          rs.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', r[3] ?? '', m(parseMoney(r[4] ?? '')), m(tt(r)), ''], no: String(i + 1) })), ['', 'Tổng cộng', '', '', '', m(total), ''])
+        : rowsTable([TT, { k: 't', label: 'Họ và tên', w: 2300 }, { k: 'dv', label: 'Đơn vị', w: 1900 }, { k: 'nd', label: 'Nội dung', w: 2300 }, { k: 'tt', label: 'Thành tiền (đồng)', w: 1400, type: 'money' }, { k: 'k', label: 'Ký nhận', w: 1300 }],
+          rs.map((r, i) => ({ cells: [r[1] ?? '', r[2] ?? '', r[0] ?? '', m(tt(r)), ''], no: String(i + 1) })), ['', 'Tổng cộng', '', '', m(total), '']);
+      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……').toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150);
+      const right = P('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { sz: 24, b: true, jc: 'center', after: 0 }) + P('Độc lập - Tự do - Hạnh phúc', { sz: 26, b: true, jc: 'center', after: 0 }) + rule(950) + P(dateLine('Hà Nội', S(v, 'ngay')), { sz: 26, i: true, jc: 'center', after: 0 });
+      return layout([[3900, left], [5560, right]]) + title(gv ? 'BẢNG KÊ THANH TOÁN THÙ LAO GIẢNG VIÊN' : 'BẢNG KÊ THANH TOÁN THÙ LAO BÁO CÁO VIÊN', S(v, 'hoatDong')) + tbl
+        + PR([['Số tiền bằng chữ: ', {}], [total ? `${numberToWords(total)} chẵn./.` : dots, { i: true }]])
+        + signs([{ t: 'NGƯỜI LẬP BẢNG', name: S(v, 'hoTen') }, { t: S(v, 'chucKy') || 'ĐẠI DIỆN KHOA', name: S(v, 'nguoiKy') }]);
+    },
+  },
+  {
+    key: 'ds-ho-tro-sv', label: 'Danh sách sinh viên nhận hỗ trợ', group: 'Tài chính',
+    note: 'Theo Danh sách sinh viên nhận hỗ trợ tiền ăn trưa (Kiến tập USI). Có thể dán cả danh sách từ Excel vào bảng (Mã SV, Họ tên, Lớp, Số tiền). Tiền hỗ trợ Phòng KH-TC chuyển cho người đề nghị để chi trả. Bỏ cột ký nhận nếu Phòng KH-TC không yêu cầu.',
+    original: { href: 'https://drive.google.com/file/d/1WCGoyOdbLjqCpAsgqJAaHSw0jIqq-sQj/view', label: 'Xem danh sách mẫu (Kiến tập USI)' },
+    fields: [
+      { k: 'boPhan', label: 'Đơn vị', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'ngay', label: 'Ngày', type: 'date' },
+      { k: 'tieuDe', label: 'Tên danh sách', wide: true, def: 'DANH SÁCH SINH VIÊN NHẬN HỖ TRỢ TIỀN ĂN TRƯA' },
+      { k: 'hoatDong', label: 'Hoạt động (dòng dưới tiêu đề)', type: 'textarea', wide: true },
+      { k: 'kyNhan', label: 'Cột ký nhận', type: 'select', options: ['Có cột ký nhận', 'Không có cột ký nhận'], def: 'Có cột ký nhận' },
+      { k: 'ds', label: 'Danh sách sinh viên (dán từ Excel được)', type: 'rows', cols: [{ k: 'ma', label: 'Mã SV', w: 1300 }, { k: 'ten', label: 'Họ và tên', w: 2600 }, { k: 'lop', label: 'Lớp', w: 1300 }, { k: 'stk', label: 'Số tài khoản (nếu cần)', w: 1600 }, { k: 'nh', label: 'Ngân hàng (nếu cần)', w: 1300 }, { k: 'tien', label: 'Số tiền', w: 1200, type: 'money' }], sum: 'tien', def: [['', '', '', '', '', '']] },
+      { k: 'hoTen', label: 'Người lập danh sách', me: true },
+      { k: 'chucKy', label: 'Chức danh người ký', def: 'TRƯỞNG KHOA' },
+      { k: 'nguoiKy', label: 'Người ký' },
+    ],
+    file: (v) => `Danh_sach_SV_${slugFile(S(v, 'tieuDe'))}`,
+    body: (v) => {
+      const rs = RW(v, 'ds').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const total = rs.reduce((a, r) => a + parseMoney(r[5] ?? ''), 0);
+      const ky = !/^Không/.test(S(v, 'kyNhan'));
+      const bank = rs.some((r) => String(r[3] ?? '').trim() || String(r[4] ?? '').trim());
+      const cols: Col[] = [TT, { k: 'ma', label: 'Mã SV', w: 1300 }, { k: 'ten', label: 'Họ và tên', w: 2600 }, { k: 'lop', label: 'Lớp', w: 1200 }, ...(bank ? [{ k: 'stk', label: 'Số tài khoản', w: 1600 }, { k: 'nh', label: 'Ngân hàng', w: 1300 }] : []), { k: 'tien', label: 'Số tiền (đồng)', w: 1300, type: 'money' }, ...(ky ? [{ k: 'ky', label: 'Ký nhận', w: 1300 }] : [])];
+      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……').toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150);
+      const right = P('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { sz: 24, b: true, jc: 'center', after: 0 }) + P('Độc lập - Tự do - Hạnh phúc', { sz: 26, b: true, jc: 'center', after: 0 }) + rule(950) + P(dateLine('Hà Nội', S(v, 'ngay')), { sz: 26, i: true, jc: 'center', after: 0 });
+      const body = rs.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', r[2] ?? '', ...(bank ? [r[3] ?? '', r[4] ?? ''] : []), parseMoney(r[5] ?? '') ? vnd(parseMoney(r[5] ?? '')) : '', ...(ky ? [''] : [])], no: String(i + 1) }));
+      const foot = ['', '', `Tổng cộng: ${rs.length} sinh viên`, '', ...(bank ? ['', ''] : []), total ? vnd(total) : '', ...(ky ? [''] : [])];
+      return layout([[3900, left], [5560, right]]) + title((S(v, 'tieuDe') || 'DANH SÁCH SINH VIÊN NHẬN HỖ TRỢ').toUpperCase(), S(v, 'hoatDong')) + rowsTable(cols, body, foot)
+        + PR([['Số tiền bằng chữ: ', {}], [total ? `${numberToWords(total)} chẵn./.` : dots, { i: true }]])
+        + signs([{ t: 'NGƯỜI LẬP DANH SÁCH', name: S(v, 'hoTen') }, { t: S(v, 'chucKy') || 'TRƯỞNG KHOA', name: S(v, 'nguoiKy') }]);
+    },
+  },
+  {
+    key: 'to-trinh-xet-chon', label: 'Tờ trình xét chọn nhà cung cấp', group: 'Tài chính',
+    note: 'Bắt buộc với hợp đồng từ 10 triệu đồng (Hướng dẫn Phòng KH-TC). Chưa có bản đã duyệt để đối chiếu: đây là khung tham khảo theo thể thức tờ trình, hỏi Phòng KH-TC nếu cần mẫu riêng. Bảng so sánh tự đánh dấu báo giá thấp nhất.',
+    fields: [
+      { k: 'boPhan', label: 'Đơn vị trình', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'so', label: 'Số tờ trình', def: '……/TTr-KTPT' },
+      { k: 'ngay', label: 'Ngày', type: 'date' },
+      { k: 'dichVu', label: 'Dịch vụ, hàng hóa cần thuê, mua', wide: true, ph: 'thuê 02 xe 45 chỗ và 01 xe 29 chỗ đưa đón đoàn kiến tập ngày …' },
+      { k: 'kinhGui', label: 'Kính gửi', def: 'Ban Giám hiệu Trường Đại học Kinh tế', wide: true },
+      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, def: 'Căn cứ Kế hoạch và Dự trù kinh phí đã được phê duyệt (mã dự trù ……);\nCăn cứ Hướng dẫn bộ hồ sơ hợp đồng và thanh toán của Phòng Kế hoạch - Tài chính;\nCăn cứ các báo giá nhận được.' },
+      { k: 'baoGia', label: 'Các báo giá (ít nhất 03)', type: 'rows', cols: [{ k: 'ncc', label: 'Nhà cung cấp', w: 3000 }, { k: 'mst', label: 'Mã số thuế', w: 1400 }, { k: 'gia', label: 'Giá chào (đã gồm VAT)', w: 1800, type: 'money' }, { k: 'gc', label: 'Ghi chú', w: 1800 }], def: [['', '', '', ''], ['', '', '', ''], ['', '', '', '']] },
+      { k: 'lyDo', label: 'Lý do đề xuất chọn', type: 'textarea', wide: true, def: 'Báo giá thấp nhất, đáp ứng đầy đủ yêu cầu về chủng loại, số lượng, thời gian và điều kiện thực hiện; giá đã bao gồm thuế GTGT và các chi phí liên quan, nằm trong dự trù kinh phí được duyệt.' },
+      { k: 'hoTen', label: 'Người lập', me: true },
+      { k: 'chucKy', label: 'Chức danh người ký', def: 'LÃNH ĐẠO KHOA' },
+      { k: 'nguoiKy', label: 'Người ký' },
+    ],
+    file: (v) => `To_trinh_xet_chon_NCC_${slugFile(S(v, 'dichVu'))}`,
+    body: (v) => {
+      const rs = RW(v, 'baoGia').filter((r) => r.some((x) => String(x ?? '').trim()));
+      const priced = rs.filter((r) => parseMoney(r[2] ?? ''));
+      const best = priced.length ? priced.reduce((a, r) => (parseMoney(r[2] ?? '') < parseMoney(a[2] ?? '') ? r : a)) : undefined;
+      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……').toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150) + P(`Số: ${S(v, 'so') || '……'}`, { sz: 26, jc: 'center', after: 0 });
+      const right = P('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { sz: 24, b: true, jc: 'center', after: 0 }) + P('Độc lập - Tự do - Hạnh phúc', { sz: 26, b: true, jc: 'center', after: 0 }) + rule(950) + P(dateLine('Hà Nội', S(v, 'ngay')), { sz: 26, i: true, jc: 'center', after: 0 });
+      const g = best ? parseMoney(best[2] ?? '') : 0;
+      return layout([[3900, left], [5560, right]]) + title('TỜ TRÌNH', `V/v xét chọn nhà cung cấp ${S(v, 'dichVu') || dots}`) + kinhGui(S(v, 'kinhGui'))
+        + lines(S(v, 'canCu')).map((t) => P(t, { i: true, first: 567, after: 40 })).join('')
+        + P(`${S(v, 'boPhan') || 'Đơn vị'} đã gửi yêu cầu báo giá và nhận được ${String(rs.length).padStart(2, '0')} báo giá như sau:`, { first: 567, before: 60 })
+        + rowsTable([TT, { k: 'n', label: 'Nhà cung cấp', w: 2800 }, { k: 'm', label: 'Mã số thuế', w: 1700 }, { k: 'g', label: 'Giá chào (đồng)', w: 1700, type: 'money' }, { k: 'c', label: 'Ghi chú', w: 2200 }],
+          rs.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', parseMoney(r[2] ?? '') ? vnd(parseMoney(r[2] ?? '')) : '', [r[3] ?? '', r === best ? 'Giá thấp nhất' : ''].filter(Boolean).join('; ')], no: String(i + 1), b: r === best })))
+        + PR([['Đề xuất: ', { b: true }], [`lựa chọn ${best?.[0] || dots} cung cấp ${S(v, 'dichVu') || dots}, giá trị ${g ? `${vnd(g)} đồng (Bằng chữ: ${numberToWords(g)} chẵn./.)` : dots}.`, {}]], { first: 567, before: 60 })
+        + PR([['Lý do: ', { b: true }], [S(v, 'lyDo') || dots, {}]], { first: 567 })
+        + P(`Kính trình ${S(v, 'kinhGui') || 'Ban Giám hiệu'} xem xét, phê duyệt./.`, { first: 567 })
+        + signs([{ t: 'PHÊ DUYỆT CỦA BAN GIÁM HIỆU', sub: '' }, { t: 'NGƯỜI LẬP', name: S(v, 'hoTen') }, { t: S(v, 'chucKy') || 'LÃNH ĐẠO KHOA', name: S(v, 'nguoiKy') }]);
     },
   },
 ];

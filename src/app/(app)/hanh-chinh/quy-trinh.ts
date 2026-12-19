@@ -32,6 +32,7 @@ export type Procedure = {
   forms?: FormRef[]; // Biểu mẫu dùng chung cho cả quy trình
   sources?: string[]; // key trong SOURCES
   draft?: boolean; // Đang bổ sung
+  samples?: { title: string; note?: string; items: FormRef[] }[]; // Bộ hồ sơ mẫu đã làm thật
   widget?: 'contract'; // Hiện bảng tra hồ sơ hợp đồng theo mốc giá trị
   phased?: boolean; // Hiện nhãn Bắt buộc / Khi phát sinh cho từng bước
 };
@@ -55,6 +56,36 @@ export const SOURCES: Source[] = [
 export const PHAN_MEM_DU_TRU = 'http://112.137.137.119/default.aspx';
 
 const JIRA_PTTC = 'Khi tạo mã Jira bắt buộc chọn trường "Phương thức tài chính", rồi chọn';
+
+const USI_SAMPLES: Procedure['samples'] = [
+  {
+    title: 'Hồ sơ trước chuyến đi (đã nộp)',
+    note: 'Kiến tập USI 18/12/2026 – Khoa KTPT',
+    items: [
+      { label: 'Kế hoạch triển khai kiến tập', href: 'https://drive.google.com/file/d/1g_kfFpkK5vtamVbpvkeASUS1w_NVdQ93/view' },
+      { label: 'Quyết định ban hành Đề cương kiến tập', href: 'https://drive.google.com/file/d/1Cu-QlWGqIkPVQ3SxBIuvJWkEd_LgYE4Z/view' },
+      { label: 'Dự trù kinh phí', href: 'https://drive.google.com/file/d/1SUj8wFz6C_e8de10C92hSt47cW8nm2Wy/view' },
+      { label: 'Phiếu trình dự trù (in từ phần mềm, đã duyệt)', href: 'https://drive.google.com/file/d/1u5cRiU235FfiCRPLff2nBagRYraxRUXV/view' },
+      { label: 'Phiếu trình giải quyết công việc (bản cứng)', href: 'https://drive.google.com/file/d/11d695-cnWcg0d1Uvwg3L8e09kD46NgTK/view' },
+      { label: 'NDA đã ký với doanh nghiệp', href: 'https://drive.google.com/file/d/1nVvDgts_N-4qgU7XjSB1R4f4iYGbF78L/view' },
+      { label: 'Giấy đi đường', href: 'https://drive.google.com/file/d/1Jwzefe9Vb15DRqXFEc37J28PlbyOuztW/view' },
+    ],
+  },
+  {
+    title: 'Hồ sơ thanh toán, quyết toán (đang trình ký)',
+    note: 'Bản chưa có chữ ký đủ: dùng để xem bố cục, câu chữ',
+    items: [
+      { label: '03 báo giá thuê xe', href: 'https://drive.google.com/file/d/18iDpvwfxGOAV-rqUPr4Xj9ZwDcdSxpxN/view' },
+      { label: 'Hợp đồng thuê xe, BB nghiệm thu và thanh lý', href: 'https://drive.google.com/file/d/1gUle0YFE6DyrvLUd4ZykSBvF-KBVP8ah/view' },
+      { label: 'Giấy đề nghị thanh toán và Bảng tổng hợp', href: 'https://drive.google.com/file/d/1YLRPx1IbcHK_thW8WVyaleqnzoAQqaVF/view' },
+      { label: 'Giấy cử đi công tác, Giấy đi đường, Bảng kê', href: 'https://drive.google.com/file/d/1Es7Mhjv0qdVQoqzRx2veArgc7mc7HDS4/view' },
+      { label: 'Bảng kê công tác phí (đã ký)', href: 'https://drive.google.com/file/d/1CqaIdO9X_GOwRHF8IAILJvF0TegPBm_C/view' },
+      { label: 'Bảng kê thù lao giảng viên, báo cáo viên (đã ký)', href: 'https://drive.google.com/file/d/1_h1H3ASIzf3pj2g0izcMJH9mAjZvMzJN/view' },
+      { label: 'Danh sách sinh viên nhận hỗ trợ ăn trưa', href: 'https://drive.google.com/file/d/1WCGoyOdbLjqCpAsgqJAaHSw0jIqq-sQj/view' },
+      { label: 'Cả thư mục hồ sơ', href: 'https://drive.google.com/drive/folders/1x5aYL_1tPowKkyfdT4IARhKsYGJ9x0FK' },
+    ],
+  },
+];
 
 export const PROCEDURES: Procedure[] = [
   {
@@ -171,7 +202,7 @@ export const PROCEDURES: Procedure[] = [
         when: 'Ngay sau khi thực hiện xong',
         detail: [
           'Thu đủ hoá đơn, hợp đồng, biên bản nghiệm thu, danh sách ký nhận, minh chứng (ảnh, danh sách tham dự…).',
-          'Chi cho sinh viên do Phòng KH-TC chuyển khoản trực tiếp: lập danh sách chi trả, không cần sinh viên ký nhận (hướng dẫn Phòng KH-TC 17/12/2026).',
+          'Phòng KH-TC chuyển khoản cho người đề nghị các khoản có danh sách chi trả (công tác phí, thù lao, hỗ trợ sinh viên…); riêng tiền thuê dịch vụ (xe, in ấn…) chuyển thẳng cho nhà cung cấp theo hợp đồng, hóa đơn.',
           'Chứng từ phải khớp với các mục trong dự trù đã duyệt.',
         ],
         forms: [{ label: 'Danh sách chi trả, ký nhận', href: '/soan-thao/template?loai=danh-sach-chi-tra' }],
@@ -217,6 +248,7 @@ export const PROCEDURES: Procedure[] = [
     summary: 'Quy trình trọn gói cho một hoạt động có chi kinh phí (kiến tập, hội thảo, sự kiện, đi công tác…): 6 giai đoạn, 10 bước, từ lập kế hoạch đến khi tiền về tài khoản và đóng hồ sơ. Chi tiết thao tác trên phần mềm xem ở các quy trình Lập dự trù, Đề nghị tạm ứng, Thanh toán, quyết toán.',
     deadline: 'Kế hoạch hơn 1 tháng trước · quyết toán ≤ 20 ngày sau',
     phased: true,
+    samples: USI_SAMPLES,
     sources: ['4783', '1140', '922', '3803', 'khtc-1712', 'khtc-hop-dong', 'quy-trinh-ho-so'],
     steps: [
       {
@@ -267,7 +299,7 @@ export const PROCEDURES: Procedure[] = [
         only: 'Khi phát sinh thuê dịch vụ (thuê xe, in ấn, hội trường…)',
         detail: ['Số báo giá, tờ trình, quyết định lựa chọn tùy giá trị hợp đồng: tra bảng ở quy trình "Bộ hồ sơ hợp đồng, thanh toán".', 'Hồ sơ thanh toán tiền xe (theo hướng dẫn Phòng KH-TC 17/12/2026): dự trù bản cứng được phê duyệt, 03 báo giá, tờ trình xét chọn, hợp đồng.'],
         docs: ['Dự trù bản cứng đã duyệt', 'Báo giá (01 hoặc 03)', 'Tờ trình xét chọn (từ 10 triệu)', 'Quyết định lựa chọn (từ 20 triệu)', 'Hợp đồng', 'Biên bản nghiệm thu (nếu có)', 'Biên bản thanh lý', 'Hóa đơn điện tử'],
-        forms: [{ label: 'Bảng tra hồ sơ hợp đồng theo giá trị', href: '/hanh-chinh?quy_trinh=ho-so-hop-dong' }],
+        forms: [{ label: 'Bảng tra hồ sơ hợp đồng theo giá trị', href: '/hanh-chinh?quy_trinh=ho-so-hop-dong' }, { label: 'Mẫu Tờ trình xét chọn', href: '/soan-thao/template?loai=to-trinh-xet-chon' }, { label: 'Mẫu Hợp đồng, BB nghiệm thu, thanh lý', href: '/soan-thao/template?loai=hop-dong-thue' }],
         next: 'Hợp đồng đã ký, đủ bộ hồ sơ lựa chọn nhà cung cấp.',
       },
       {
@@ -283,6 +315,7 @@ export const PROCEDURES: Procedure[] = [
           'Xin dấu giấy đi đường tại Phòng Hành chính.',
         ],
         docs: ['Quyết định cử đi công tác', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
+        forms: [{ label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
         next: 'Có quyết định cử đi công tác (ngày ban hành trước ngày đi) và giấy đi đường đã đóng dấu.',
       },
       {
@@ -305,13 +338,15 @@ export const PROCEDURES: Procedure[] = [
         detail: [
           'Lập giấy đề nghị thanh toán, quyết toán trên phần mềm Dự trù (xem quy trình "Thanh toán, quyết toán").',
           'Hoàn thiện hồ sơ thanh toán dịch vụ (hoá đơn, hợp đồng…).',
-          'Danh sách chi trả cho sinh viên: không yêu cầu ký nhận khi Phòng KH-TC chuyển khoản trực tiếp.',
+          'Tiền chuyển cho người đề nghị, trừ tiền thuê dịch vụ chuyển cho nhà cung cấp (ví dụ nhà xe): ghi rõ từng phần ở mục Hình thức thanh toán của Giấy đề nghị.',
         ],
         docs: ['Giấy đề nghị thanh toán (bản in từ phần mềm)', 'Hồ sơ thanh toán dịch vụ', 'Danh sách chi trả', 'Minh chứng'],
         next: 'Đề nghị thanh toán đã lưu trên phần mềm, có mã Jira "Thanh toán kinh phí".',
         forms: [
-          { label: 'Giấy đề nghị thanh toán', href: '/soan-thao/template?loai=de-nghi-thanh-toan' },
-          { label: 'Danh sách chi trả', href: '/soan-thao/template?loai=danh-sach-chi-tra' },
+          { label: 'Mẫu Đề nghị thanh toán 001-HD + Bảng tổng hợp', href: '/soan-thao/template?loai=de-nghi-tt-001' },
+          { label: 'Mẫu Bảng kê thù lao', href: '/soan-thao/template?loai=bang-ke-thu-lao' },
+          { label: 'Mẫu Danh sách SV nhận hỗ trợ', href: '/soan-thao/template?loai=ds-ho-tro-sv' },
+          { label: 'Mẫu Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' },
         ],
       },
       {
@@ -351,6 +386,7 @@ export const PROCEDURES: Procedure[] = [
     summary: 'Thuê dịch vụ, mua hàng có trả tiền (thuê xe, in ấn, hội trường…): giá trị hợp đồng quyết định cần bao nhiêu báo giá, có tờ trình, quyết định lựa chọn hay không. Nhập giá trị vào ô tra nhanh để ra đúng danh sách giấy tờ.',
     deadline: 'Hợp đồng dưới 100 triệu đồng',
     widget: 'contract',
+    samples: [USI_SAMPLES[1]],
     sources: ['khtc-hop-dong', '4302', '4783'],
     steps: [
       {
@@ -372,6 +408,7 @@ export const PROCEDURES: Procedure[] = [
         who: 'Đơn vị → lãnh đạo duyệt',
         only: 'Hợp đồng từ 10 triệu đồng',
         docs: ['Tờ trình xét chọn nhà cung cấp'],
+        forms: [{ label: 'Mẫu Tờ trình xét chọn', href: '/soan-thao/template?loai=to-trinh-xet-chon' }],
         next: 'Tờ trình đã được ký duyệt.',
       },
       {
@@ -386,6 +423,7 @@ export const PROCEDURES: Procedure[] = [
         who: 'Đơn vị, nhà cung cấp',
         only: 'Thanh toán chuyển khoản',
         docs: ['Hợp đồng'],
+        forms: [{ label: 'Mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }],
         next: 'Hợp đồng có đủ chữ ký hai bên.',
       },
       {
@@ -400,6 +438,7 @@ export const PROCEDURES: Procedure[] = [
         who: 'Đơn vị, nhà cung cấp',
         only: 'Thanh toán chuyển khoản',
         docs: ['Biên bản thanh lý hợp đồng'],
+        forms: [{ label: 'Biên bản in kèm mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }],
         next: 'Biên bản thanh lý đã ký.',
       },
       {
@@ -420,7 +459,7 @@ export const PROCEDURES: Procedure[] = [
         detail: ['Kèm chủ trương/kế hoạch, dự toán đã duyệt và Giấy đề nghị thanh toán (lập trên phần mềm, xem quy trình Thanh toán, quyết toán).'],
         docs: ['Kế hoạch đã duyệt', 'Dự toán đã duyệt', 'Giấy đề nghị thanh toán', 'Các giấy tờ hợp đồng ở trên'],
         next: 'Phòng KH-TC nhận đủ hồ sơ.',
-        forms: [{ label: 'Giấy đề nghị thanh toán', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
+        forms: [{ label: 'Mẫu Đề nghị thanh toán 001-HD + Bảng tổng hợp', href: '/soan-thao/template?loai=de-nghi-tt-001' }],
       },
     ],
     phased: true,

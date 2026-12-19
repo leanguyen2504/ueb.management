@@ -161,10 +161,23 @@ export function FormMaker({ formKey }: { formKey: string }) {
         const rows = rowsOf(f.k);
         const setCell = (ri: number, ci: number, val: string) => set(f.k, rows.map((r, x) => (x !== ri ? r : r.map((c, y) => (y === ci ? val : c)))));
         const sumIdx = f.sum ? f.cols.findIndex((c) => c.k === f.sum) : -1;
+        // Dán nhiều ô từ Excel/Google Sheets (tab, xuống dòng): điền từ ô đang đứng, tự thêm dòng.
+        const pasteCells = (ri: number, ci: number, text: string) => {
+          const grid = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((l) => l.split('\t'));
+          const next = rows.map((r) => [...r]);
+          grid.forEach((cells, dr) => {
+            while (next.length <= ri + dr) next.push(f.cols.map(() => ''));
+            cells.forEach((val, dc) => {
+              const c = f.cols[ci + dc];
+              if (c) next[ri + dr][ci + dc] = c.type === 'money' ? String(money(val)) : val.trim();
+            });
+          });
+          set(f.k, next);
+        };
         return (
           <section key={f.k} className="card space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{f.label}</h3>
+              <h3 className="text-sm font-semibold">{f.label} <span className="font-normal text-xs muted">· dán được nhiều dòng từ Excel</span></h3>
               <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => set(f.k, [...rows, f.cols.map(() => '')])}>Thêm dòng</button>
             </div>
             <div className="-mx-4 overflow-x-auto md:-mx-5">
@@ -182,6 +195,10 @@ export function FormMaker({ formKey }: { formKey: string }) {
                             inputMode={c.type === 'money' ? 'numeric' : undefined}
                             value={c.type === 'money' ? (money(r[ci] ?? '') ? vnd(money(r[ci] ?? '')) : '') : (r[ci] ?? '')}
                             onChange={(e) => setCell(ri, ci, c.type === 'money' ? String(money(e.target.value)) : e.target.value)}
+                            onPaste={(e) => {
+                              const t = e.clipboardData.getData('text/plain');
+                              if (/[\t\n]/.test(t.replace(/\n$/, ''))) { e.preventDefault(); pasteCells(ri, ci, t); }
+                            }}
                           />
                         </td>
                       ))}
