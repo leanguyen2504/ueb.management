@@ -29,7 +29,7 @@ function splitRoles(description: string | null) {
     else if (m && /phối hợp/i.test(m[1]) && !support) support = m[2];
     else if (seg.trim()) rest.push(seg.trim());
   }
-  return { lead, support, rest: rest.join(' · ') };
+  return { lead, support, rest };
 }
 
 // Danh sách việc; nút đổi trạng thái chỉ là giao diện, cơ sở dữ liệu kiểm tra quyền.
@@ -85,24 +85,55 @@ export function TaskList({
         const overdue = t.due_date && t.status !== 'done' && t.due_date < today;
         const roles = splitRoles(t.description);
         return (
-          <li key={`${t.id}:${t.status}:${t.progress}`} className="flex flex-wrap items-start gap-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <div className={`font-medium ${t.status === 'done' ? 'line-through muted' : ''}`}>{t.title}</div>
-              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs muted">
-                {groupName && <Link href={`/nhom/${t.group_id}`} className="hover:underline">{groupName(t.group_id)}</Link>}
-                {(roles.lead || t.assignee_id) && <span>Bên phụ trách: {roles.lead || name(t.assignee_id)}</span>}
-                {roles.support && <span>Bên phối hợp: {roles.support}</span>}
-                {t.start_date && <span>Bắt đầu {fmtDate(t.start_date)}</span>}
-                {t.due_date && <span className={overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>Hạn {t.due_time ? `${t.due_time.slice(0, 5)} ` : ''}{fmtDate(t.due_date)}{overdue ? ' (quá hạn)' : ''}</span>}
-                {t.priority !== 'normal' && <span className={`chip ${PRIORITY_CLASS[t.priority]}`}>{TASK_PRIORITY_LABEL[t.priority]}</span>}
-                {t.repeat_rule && <span className="chip" title="Hoàn thành thì tự tạo lần kế tiếp">↻ {repeatText(t, fmtDate)}</span>}
+          <li key={`${t.id}:${t.status}:${t.progress}`} className="py-3">
+            <div className="flex items-start gap-2">
+              <div className={`min-w-0 flex-1 font-medium ${t.status === 'done' ? 'line-through muted' : ''}`}>{t.title}</div>
+              <div className="flex shrink-0 items-center gap-1">
+                {deleteState && (() => {
+                  const st = deleteState(t);
+                  if (st === 'pending') return <span className="chip px-2 py-1 text-xs" title="Đã gửi đề nghị xóa, chờ Trưởng nhóm duyệt">Chờ duyệt xóa</span>;
+                  if (!st) return null;
+                  return (
+                    <form action={deleteOrRequestTask}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <input type="hidden" name="group_id" value={t.group_id} />
+                      {back && <input type="hidden" name="back" value={back} />}
+                      <ConfirmButton
+                        className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400"
+                        title={st === 'delete' ? 'Xóa hẳn việc này' : 'Gửi Trưởng nhóm duyệt xóa việc này'}
+                        message={st === 'delete' ? `Xóa hẳn việc “${t.title}”? Không hoàn tác được.` : `Gửi Trưởng nhóm đề nghị xóa việc “${t.title}”?`}
+                      >
+                        {st === 'delete' ? 'Xóa' : 'Đề nghị xóa'}
+                      </ConfirmButton>
+                    </form>
+                  );
+                })()}
+                {!deleteState && canDelete && (
+                  <form action={deleteTask}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <button className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400">Xóa</button>
+                  </form>
+                )}
               </div>
-              {t.progress != null && t.status !== 'done' && (
-                <div className="mt-1.5 flex items-center gap-2 text-xs muted">
-                  <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600" style={{ width: `${t.progress}%` }} /></div>
-                  <span className="tabular-nums">{t.progress}%</span>
-                </div>
-              )}
+            </div>
+            <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs muted">
+              {groupName && <Link href={`/nhom/${t.group_id}`} className="hover:underline">{groupName(t.group_id)}</Link>}
+              {(roles.lead || t.assignee_id) && <span>Bên phụ trách: {roles.lead || name(t.assignee_id)}</span>}
+              {roles.support && <span>Bên phối hợp: {roles.support}</span>}
+              {t.start_date && <span>Bắt đầu {fmtDate(t.start_date)}</span>}
+              {t.due_date && <span className={overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>Hạn {t.due_time ? `${t.due_time.slice(0, 5)} ` : ''}{fmtDate(t.due_date)}{overdue ? ' (quá hạn)' : ''}</span>}
+              {t.priority !== 'normal' && <span className={`chip ${PRIORITY_CLASS[t.priority]}`}>{TASK_PRIORITY_LABEL[t.priority]}</span>}
+              {t.repeat_rule && <span className="chip" title="Hoàn thành thì tự tạo lần kế tiếp">↻ {repeatText(t, fmtDate)}</span>}
+            </div>
+            {t.progress != null && t.status !== 'done' && (
+              <div className="mt-1.5 flex items-center gap-2 text-xs muted">
+                <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600" style={{ width: `${t.progress}%` }} /></div>
+                <span className="tabular-nums">{t.progress}%</span>
+              </div>
+            )}
+            {roles.rest.length > 0 && <TaskNote lines={roles.rest} />}
+            {links && <TaskLinks task={t} links={links.get(t.id) ?? []} canAttach={canAttach || t.assignee_id === me} me={me} />}
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {jira && (t.jira_key || jira.canSet(t)) && (
                 <TaskJiraBox
                   taskId={t.id}
@@ -113,58 +144,48 @@ export function TaskList({
                   base={jira.base}
                 />
               )}
-              {roles.rest && <p className="mt-1 text-sm">{roles.rest}</p>}
-              {links && <TaskLinks task={t} links={links.get(t.id) ?? []} canAttach={canAttach || t.assignee_id === me} me={me} />}
-            </div>
-            {canNudge && t.assignee_id && t.status !== 'done' && t.assignee_id !== me && (
-              <form action={nudgeTask}>
-                <input type="hidden" name="id" value={t.id} />
-                <input type="hidden" name="group_id" value={t.group_id} />
-                <button className={`btn-secondary px-2 py-1 text-xs ${overdue ? 'border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300' : ''}`} title="Gửi thông báo nhắc người được giao">Đôn đốc</button>
-              </form>
-            )}
-            <form action={setTaskStatus} className="flex items-center gap-1">
-              <input type="hidden" name="id" value={t.id} />
-              {showProgress && (
-                <input name="progress" type="number" min={0} max={100} step={5} defaultValue={t.progress ?? ''} placeholder="%" className="input w-16 py-1 text-xs" aria-label="Tiến độ (%)" />
-              )}
-              <select name="status" defaultValue={t.status} className="input w-auto py-1 text-xs" aria-label="Trạng thái">
-                {Object.entries(TASK_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-              <button className="btn-secondary px-2 py-1 text-xs">Lưu</button>
-            </form>
-            {(typeof canEdit === 'function' ? canEdit(t) : canEdit) && (
-              <TaskEditButton task={t} people={typeof people === 'function' ? people(t) : people} projects={projects?.(t)} />
-            )}
-            {deleteState && (() => {
-              const st = deleteState(t);
-              if (st === 'pending') return <span className="chip px-2 py-1 text-xs" title="Đã gửi đề nghị xóa, chờ Trưởng nhóm duyệt">Chờ duyệt xóa</span>;
-              if (!st) return null;
-              return (
-                <form action={deleteOrRequestTask}>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {canNudge && t.assignee_id && t.status !== 'done' && t.assignee_id !== me && (
+                  <form action={nudgeTask}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <input type="hidden" name="group_id" value={t.group_id} />
+                    <button className={`btn-secondary px-2 py-1 text-xs ${overdue ? 'border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300' : ''}`} title="Gửi thông báo nhắc người được giao">Đôn đốc</button>
+                  </form>
+                )}
+                <form action={setTaskStatus} className="flex items-center gap-1">
                   <input type="hidden" name="id" value={t.id} />
-                  <input type="hidden" name="group_id" value={t.group_id} />
-                  {back && <input type="hidden" name="back" value={back} />}
-                  <ConfirmButton
-                    className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400"
-                    title={st === 'delete' ? 'Xóa hẳn việc này' : 'Gửi Trưởng nhóm duyệt xóa việc này'}
-                    message={st === 'delete' ? `Xóa hẳn việc “${t.title}”? Không hoàn tác được.` : `Gửi Trưởng nhóm đề nghị xóa việc “${t.title}”?`}
-                  >
-                    {st === 'delete' ? 'Xóa' : 'Đề nghị xóa'}
-                  </ConfirmButton>
+                  {showProgress && (
+                    <input name="progress" type="number" min={0} max={100} step={5} defaultValue={t.progress ?? ''} placeholder="%" className="input w-16 py-1 text-xs" aria-label="Tiến độ (%)" />
+                  )}
+                  <select name="status" defaultValue={t.status} className="input w-auto py-1 text-xs" aria-label="Trạng thái">
+                    {Object.entries(TASK_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  <button className="btn-secondary px-2 py-1 text-xs">Lưu</button>
                 </form>
-              );
-            })()}
-            {!deleteState && canDelete && (
-              <form action={deleteTask}>
-                <input type="hidden" name="id" value={t.id} />
-                <button className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400">Xóa</button>
-              </form>
-            )}
+              </div>
+              {(typeof canEdit === 'function' ? canEdit(t) : canEdit) && (
+                <TaskEditButton task={t} people={typeof people === 'function' ? people(t) : people} projects={projects?.(t)} />
+              )}
+            </div>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+// Mô tả dài thu gọn còn 2 dòng, bấm để xem đủ, mỗi ý một dòng.
+function TaskNote({ lines }: { lines: string[] }) {
+  const text = lines.join(' · ');
+  if (text.length <= 160) return <p className="mt-1 text-sm">{text}</p>;
+  return (
+    <details className="group mt-1 text-sm">
+      <summary className="list-none cursor-pointer">
+        <span className="line-clamp-2 group-open:hidden">{text}</span>
+        <span className="text-xs text-brand-600 hover:underline dark:text-brand-300"><span className="group-open:hidden">Xem thêm</span><span className="hidden group-open:inline">Thu gọn</span></span>
+      </summary>
+      <div className="mt-1 space-y-1">{lines.map((l, i) => <p key={i}>{l}</p>)}</div>
+    </details>
   );
 }
 
