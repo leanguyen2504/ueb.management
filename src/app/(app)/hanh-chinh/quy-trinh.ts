@@ -316,8 +316,8 @@ export const PROCEDURES: Procedure[] = [
           'Trình lãnh đạo lĩnh vực chuyên môn rà soát hồ sơ.',
           'Xin dấu giấy đi đường tại Phòng Hành chính.',
         ],
-        docs: ['Công văn hoặc tờ trình đề nghị cử', 'Quyết định cử đi công tác', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
-        forms: [{ label: 'Quy trình và mẫu Cử đi công tác trong nước', href: '/hanh-chinh?quy_trinh=cu-di-cong-tac' }, { label: 'Mẫu Quyết định cử đi công tác', href: '/soan-thao/template?loai=quyet-dinh-cu-cong-tac' }, { label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
+        docs: ['Công văn hoặc tờ trình đề nghị cử', 'Quyết định cử đi công tác (kèm danh sách cán bộ)', 'Giấy giao nhiệm vụ', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
+        forms: [{ label: 'Quy trình và mẫu Cử đi công tác trong nước', href: '/hanh-chinh?quy_trinh=cu-di-cong-tac' }, { label: 'Mẫu Quyết định cử đi công tác, Giấy giao nhiệm vụ', href: '/soan-thao/template?loai=quyet-dinh-cu-cong-tac' }, { label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
         next: 'Có quyết định cử đi công tác (ngày ban hành trước ngày đi) và giấy đi đường đã đóng dấu.',
       },
       {
