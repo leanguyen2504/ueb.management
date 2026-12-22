@@ -86,14 +86,14 @@ export function ProfileCard({ profile, isAdmin, groups, bookingSlug, isMe, avata
         </div>
       )}
       <div className="mt-4">
-        <h3 className="mb-2 text-sm font-semibold">Nhóm và dự án{groups.length ? ` (${groups.length})` : ''}</h3>
+        <h3 className="mb-2 text-sm font-semibold">Nhóm và dự án đang hoạt động{groups.length ? ` (${groups.length})` : ''}</h3>
         {groups.length ? (
           <ul className="flex flex-wrap gap-2">
             {groups.map((g) => (
               <li key={g.id}><Link href={`/nhom/${g.id}`} className="chip hover:border-brand-600">{g.name}{g.role ? ` · ${g.role}` : ''}</Link></li>
             ))}
           </ul>
-        ) : <p className="text-sm muted">{isMe ? 'Bạn chưa tham gia nhóm nào.' : 'Không có nhóm nào bạn cùng xem được.'}</p>}
+        ) : <p className="text-sm muted">{isMe ? 'Bạn chưa có nhóm, dự án nào đang hoạt động.' : 'Không có nhóm, dự án đang hoạt động nào bạn cùng xem được.'}</p>}
       </div>
     </section>
   );
