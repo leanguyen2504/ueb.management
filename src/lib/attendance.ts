@@ -17,11 +17,22 @@ export type PersonalPlace = 'truong' | 'khoa' | 'ngoai_truong' | 'truc_tuyen';
 export type PersonalStatus = 'pending' | 'accepted' | 'declined' | 'done';
 export type CheckinPlace = 'truong' | 'khoa' | 'giang' | 'cong_tac' | 'tu_xa';
 
+// Loại giờ của lịch dạy: tự cộng vào Giờ giảng dạy ở Common Workspace. Nghe giảng không phải giờ dạy.
+export type TeachKind = 'dai_hoc' | 'tro_giang' | 'tieng_anh' | 'khac' | 'nghe_giang';
+export const TEACH_LABEL: Record<TeachKind, string> = {
+  dai_hoc: 'Giảng dạy đại học',
+  tro_giang: 'Trợ giảng đại học',
+  tieng_anh: 'Dạy tiếng Anh',
+  khac: 'Dạy kèm khác',
+  nghe_giang: 'Đi nghe giảng (không tính giờ)',
+};
+
 export type PersonalItem = {
   id: string;
   owner_id: string;
   assigned_by: string | null;
   kind: PersonalKind;
+  teach_kind?: TeachKind | null;
   role: PersonalRole | null;
   place: PersonalPlace | null;
   title: string;
@@ -270,7 +281,7 @@ export function buildDays(input: {
     const leave = input.requests.filter((r) => r.kind === 'leave' && r.state !== 'rejected' && r.from <= day && day <= r.to);
     const overtime = input.requests.filter((r) => r.kind === 'overtime' && r.state !== 'rejected' && r.from <= day && day <= r.to);
     const ci = checkin.get(day) ?? null;
-    const teachHours = round2(items.filter((i) => i.kind === 'giang_day').reduce((s, i) => s + hoursOf(i), 0));
+    const teachHours = round2(items.filter((i) => i.kind === 'giang_day' && i.teach_kind !== 'nghe_giang').reduce((s, i) => s + hoursOf(i), 0));
     const worklogHours = round2((wl.get(day) ?? 0) / 3600);
     const overtimeHours = round2(overtime.reduce((s, r) => s + (r.hours ?? 0), 0));
     const products = prodBy.get(day) ?? [];
@@ -290,7 +301,7 @@ export function buildDays(input: {
     } else if (tripBy.has(day)) {
       place = `Công tác: ${tripBy.get(day)!.summary}`;
       placeFrom = 'jira';
-    } else if (items.some((i) => i.kind === 'giang_day')) {
+    } else if (items.some((i) => i.kind === 'giang_day' && i.teach_kind !== 'nghe_giang')) {
       place = 'Đi giảng';
       placeFrom = 'lich';
     } else {

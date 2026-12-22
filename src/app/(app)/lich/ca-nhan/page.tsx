@@ -6,7 +6,7 @@ import { serverEnv } from '@/lib/env';
 import { fmtDate } from '@/lib/format';
 import { loadPeople } from '@/lib/people';
 import { loadColleagues, loadPersonal } from '@/lib/personal-data';
-import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, type PersonalItem } from '@/lib/attendance';
+import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, type PersonalItem } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { VIEW_LABEL, type CalItem, type CalSource, type CalView } from '@/components/calendar/types';
@@ -22,7 +22,9 @@ export const metadata: Metadata = { title: 'Lịch cá nhân' };
 const VIEWS = Object.keys(VIEW_LABEL) as CalView[];
 
 const SOURCES: CalSource[] = [
-  { key: 'giang_day', label: 'Lịch dạy / giảng', color: '#8e24aa' },
+  { key: 'day_dai_hoc', label: 'Giảng dạy đại học', color: '#8b1c24' },
+  { key: 'giang_day', label: 'Lịch dạy khác', color: '#8e24aa' },
+  { key: 'nghe_giang', label: 'Đi nghe giảng', color: '#7986cb' },
   { key: 'su_kien', label: 'Sự kiện', color: '#f4511e' },
   { key: 'cong_viec', label: 'Việc của tôi', color: '#039be5' },
   { key: 'duoc_giao', label: 'Việc được phân công', color: '#e67c73' },
@@ -63,11 +65,13 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
       .filter((i) => i.status !== 'declined')
       .map((i): CalItem => ({
         key: `p-${i.id}`,
-        source: i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec' : i.kind,
+        source: i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec'
+          : i.kind === 'giang_day' && (i.teach_kind === 'dai_hoc' || i.teach_kind === 'tro_giang') ? 'day_dai_hoc'
+          : i.kind === 'giang_day' && i.teach_kind === 'nghe_giang' ? 'nghe_giang' : i.kind,
         title: `${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
         sub: [
-          KIND_LABEL[i.kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
+          KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${data.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`,
         ].filter(Boolean).join(' · '),
         location: i.location, description: i.description,
@@ -75,7 +79,7 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
         deleteId: i.assigned_by ? undefined : i.id,
         // Việc người khác giao cho mình thì không sửa được (chỉ nhận / từ chối / báo xong).
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
-        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, role: i.role, place: i.place },
+        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place },
       })),
     ...data.checkins.map((c): CalItem => ({
       key: `c-${c.day}`, source: 'diem_danh', title: `Điểm danh: ${CHECKIN_LABEL[c.place]}`,

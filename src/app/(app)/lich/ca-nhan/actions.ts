@@ -7,6 +7,7 @@ import { errText, fromLocalInput, dayStartIso, addDays, vnDay } from '@/lib/form
 import type { FormState } from '@/components/FormMessage';
 
 const KINDS = ['giang_day', 'su_kien', 'cong_viec', 'khac'];
+const TEACH = ['dai_hoc', 'tro_giang', 'tieng_anh', 'khac', 'nghe_giang'];
 const ROLES = ['giang_vien_chinh', 'tro_giang', 'bao_cao_vien', 'to_chuc', 'tham_du', 'thuc_hien'];
 const PLACES = ['truong', 'khoa', 'ngoai_truong', 'truc_tuyen'];
 const CHECKIN = ['truong', 'khoa', 'giang', 'cong_tac', 'tu_xa'];
@@ -26,6 +27,8 @@ function itemFields(form: FormData) {
   const place = text(form, 'place') || null;
   if (!title) return { error: 'Hãy nhập tiêu đề.' } as const;
   if (!KINDS.includes(kind)) return { error: 'Loại lịch không hợp lệ.' } as const;
+  const teach = kind === 'giang_day' ? text(form, 'teach_kind') || null : null;
+  if (teach && !TEACH.includes(teach)) return { error: 'Loại giờ dạy không hợp lệ.' } as const;
   if (role && !ROLES.includes(role)) return { error: 'Vai trò không hợp lệ.' } as const;
   if (place && !PLACES.includes(place)) return { error: 'Nơi làm việc không hợp lệ.' } as const;
 
@@ -48,7 +51,7 @@ function itemFields(form: FormData) {
   }
   return {
     row: {
-      kind, role, place, title, all_day: allDay, starts_at, ends_at,
+      kind, teach_kind: teach, role, place, title, all_day: allDay, starts_at, ends_at,
       location: text(form, 'location') || null,
       description: text(form, 'description') || null,
     },

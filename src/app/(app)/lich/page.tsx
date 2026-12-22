@@ -125,7 +125,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           i.assigned_by && `Giao bởi ${personal.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`].filter(Boolean).join(' · '),
         location: i.location, description: i.description, links: open,
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
-        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, role: i.role, place: i.place },
+        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place },
         convert: i.assigned_by ? undefined : { table: 'personal_items', id: i.id, kind: i.kind },
       })),
       ...personal.requests.filter((r) => r.state !== 'rejected' && r.to >= from && r.from < to).map((r): CalItem => ({
