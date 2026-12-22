@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/session';
 import { Icon, NavLinks, type NavItem } from '@/components/NavLinks';
 import { ThemeMenuItem, TopMenu } from '@/components/TopMenu';
 import { OnlineCount } from '@/components/OnlineCount';
+import { ReportLink } from '@/components/ReportLink';
 import { Avatar } from '@/components/Avatar';
 import { avatarUrls } from '@/lib/avatars';
 import { publicEnv } from '@/lib/env';
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Điều hướng chính"><NavLinks items={items} variant="side" /></nav>
         <div className="mt-auto space-y-2">
+          <ReportLink className="btn-secondary w-full whitespace-nowrap px-2"><Icon name="flag" className="h-4 w-4" />Báo cáo lỗi / Đề xuất</ReportLink>
           <div className="rounded-xl bg-slate-100 py-2.5 dark:bg-slate-800">
             <OnlineCount url={publicEnv.supabaseUrl()} anonKey={publicEnv.supabaseAnonKey()} userId={profile.id} />
           </div>
@@ -100,6 +102,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link role="menuitem" href="/soan-thao" className="menu-item md:hidden">Soạn thảo văn bản</Link>
             <Link role="menuitem" href="/hanh-chinh" className="menu-item md:hidden">Thủ tục hành chính</Link>
             <Link role="menuitem" href="/moi" className="menu-item">Mời đồng nghiệp</Link>
+            <ReportLink role="menuitem" className="menu-item">Báo cáo lỗi / Đề xuất</ReportLink>
             {canAdmin && <Link role="menuitem" href="/quan-tri" className="menu-item">Quản trị danh mục</Link>}
             <hr className="my-1 border-slate-200 dark:border-slate-700" />
             <ThemeMenuItem />
