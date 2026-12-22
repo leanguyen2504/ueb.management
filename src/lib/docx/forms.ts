@@ -767,6 +767,50 @@ export const FORMS: FormDef[] = [
     },
   },
   {
+    key: 'quyet-dinh-cu-cong-tac', label: 'Quyết định cử cán bộ đi công tác', group: 'Hành chính',
+    note: 'Theo Mẫu 03, Hướng dẫn 2825/HD-ĐHKT. Quyết định do Phòng TCNS soạn, trình Ban Giám hiệu ký; đơn vị điền sẵn để Phòng TCNS rà soát. Để trống số và ngày ban hành: Phòng TCNS cấp. Gửi kèm công văn hoặc tờ trình đề nghị cử, kế hoạch đã duyệt và bản photo dự trù, ít nhất 04 ngày làm việc trước chuyến đi. Quyết định phải ban hành trước ngày đi.',
+    original: { href: 'https://drive.google.com/file/d/15C1-WaSzYGjxxcUgDl_F0DXxKvWixiY9/view', label: 'Xem Mẫu 03 gốc (HD 2825, trang 6)' },
+    fields: [
+      { k: 'so', label: 'Số quyết định (Phòng TCNS cấp)', def: '……/QĐ-ĐHKT' },
+      { k: 'ngay', label: 'Ngày ban hành (để trống, Phòng TCNS điền)', type: 'date' },
+      { k: 'boPhan', label: 'Đơn vị đề nghị', def: 'Khoa Kinh tế Phát triển', me: true },
+      { k: 'canCu', label: 'Căn cứ chung (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 6, def: 'Căn cứ Quyết định số 290/QĐ-TTg ngày 06/3/2007 của Thủ tướng Chính phủ về việc thành lập Trường Đại học Kinh tế thuộc Đại học Quốc gia Hà Nội;\nCăn cứ Quyết định số 3568/QĐ-ĐHQGHN ngày 08/10/2014 của Giám đốc Đại học Quốc gia Hà Nội về việc ban hành Quy định về Tổ chức và hoạt động của các đơn vị thành viên và đơn vị trực thuộc Đại học Quốc gia Hà Nội;\nCăn cứ Quyết định số 3438/QĐ-ĐHKT ngày 15/09/2026 của Hiệu trưởng Trường Đại học Kinh tế về việc ban hành Quy chế về tổ chức và hoạt động của Trường Đại học Kinh tế, Đại học Quốc gia Hà Nội;\nCăn cứ Hướng dẫn số 2825/HD-ĐHKT ngày 23/10/2017 của Hiệu trưởng Trường Đại học Kinh tế về quy trình cử công chức, viên chức, người lao động đi công tác trong nước;' },
+      { k: 'canCuKH', label: 'Căn cứ kế hoạch, thư mời', type: 'textarea', wide: true, ph: 'Căn cứ Kế hoạch số …/KH-ĐHKT ngày … về việc …;' },
+      { k: 'canCuCV', label: 'Căn cứ công văn, tờ trình của đơn vị', type: 'textarea', wide: true, ph: 'Căn cứ Tờ trình số …/TTr-KTPT ngày … của Khoa Kinh tế Phát triển về việc cử cán bộ đi công tác;' },
+      { k: 'canBo', label: 'Cán bộ được cử (tên khớp kế hoạch và giấy đi đường)', type: 'rows', cols: [{ k: 'ten', label: 'Họ và tên (kèm học vị)', w: 2600 }, { k: 'cd', label: 'Chức danh', w: 2400 }, { k: 'dv', label: 'Đơn vị', w: 2400 }, { k: 'vt', label: 'Nhiệm vụ (Trưởng đoàn, thành viên)', w: 1800 }], def: [['', 'Giảng viên', 'Khoa Kinh tế Phát triển', 'Trưởng đoàn'], ['', 'Giảng viên', 'Khoa Kinh tế Phát triển', 'Thành viên']] },
+      { k: 'noiDung', label: 'Nội dung công tác', wide: true, ph: 'phụ trách đoàn sinh viên đi kiến tập học phần …' },
+      { k: 'toChuc', label: 'Đơn vị tổ chức', def: 'Khoa Kinh tế Phát triển' },
+      { k: 'thoiGian', label: 'Thời gian', wide: true, ph: '01 ngày, ngày …/…/…… (đi và về trong ngày)' },
+      { k: 'diaDiem', label: 'Địa điểm', wide: true, ph: 'Công ty …, Khu công nghiệp …, thành phố …' },
+      { k: 'phuongTien', label: 'Phương tiện, ăn, ở, công tác phí', type: 'textarea', wide: true, def: 'Phương tiện đi lại, ăn, ở, công tác phí thực hiện theo quy định hiện hành và dự trù kinh phí đã được phê duyệt (mã dự trù ……).' },
+      { k: 'noiNhan', label: 'Nơi nhận (mỗi dòng một nơi)', type: 'textarea', def: 'Như Điều 3;\nPhòng KH-TC;\nLưu: VT, TCNS.' },
+      { k: 'thamQuyen', label: 'Người ký', type: 'select', options: ['Hiệu trưởng', 'Phó Hiệu trưởng ký thay'], def: 'Phó Hiệu trưởng ký thay' },
+      { k: 'nguoiKy', label: 'Họ tên người ký (để trống nếu chưa rõ)' },
+    ],
+    file: (v) => `Du_thao_QD_cu_di_cong_tac_${slugFile(S(v, 'diaDiem'))}`,
+    body: (v) => {
+      const cb = RW(v, 'canBo').filter((r) => String(r[0] ?? '').trim());
+      const rs = cb.length ? cb : [['', '', '', ''], ['', '', '', '']];
+      const ph = (s: string, alt: string) => (s ? `${s.replace(/[;.,\s]+$/, '')};` : alt);
+      const canCu = [...lines(S(v, 'canCu')).map((t) => ph(t, '')), ph(S(v, 'canCuKH'), 'Căn cứ Kế hoạch số ……/KH-ĐHKT ngày …/…/…… về việc ……;'), ph(S(v, 'canCuCV'), `Căn cứ Tờ trình số ……/…… ngày …/…/…… của ${S(v, 'boPhan') || '……'} về việc cử cán bộ đi công tác;`), 'Xét đề nghị của Trưởng phòng Tổ chức Nhân sự.'];
+      const end = (s: string) => `${s.replace(/[.;\s]+$/, '')}.`;
+      const ky = S(v, 'thamQuyen') === 'Hiệu trưởng' ? ['HIỆU TRƯỞNG'] : ['KT. HIỆU TRƯỞNG', 'PHÓ HIỆU TRƯỞNG'];
+      const nn = lines(S(v, 'noiNhan'));
+      return orgHeader({ ngay: S(v, 'ngay') }, P(`Số: ${S(v, 'so') || '……/QĐ-ĐHKT'}`, { sz: 26, jc: 'center', after: 0 }))
+        + P('QUYẾT ĐỊNH', { b: true, jc: 'center', before: 200, after: 0, keep: true }) + P('Về việc cử cán bộ đi công tác', { b: true, jc: 'center', after: 0, keep: true }) + rule(3700)
+        + P('HIỆU TRƯỞNG TRƯỜNG ĐẠI HỌC KINH TẾ', { b: true, jc: 'center', before: 60, after: 80, keep: true })
+        + canCu.map((t) => P(t, { i: true, first: 567, after: 40, line: 252 })).join('')
+        + P('QUYẾT ĐỊNH:', { b: true, jc: 'center', before: 100, after: 80, keep: true })
+        + PR([['Điều 1. ', { b: true }], [`Cử các cán bộ có tên sau đi công tác ${S(v, 'noiDung') || dots}, do ${S(v, 'toChuc') || dots} tổ chức:`, {}]], { first: 567, keep: true })
+        + rowsTable([TT, { k: 't', label: 'Họ và tên', w: 2700 }, { k: 'c', label: 'Chức danh', w: 2300 }, { k: 'd', label: 'Đơn vị', w: 2300 }, { k: 'v', label: 'Nhiệm vụ', w: 1500 }], rs.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', r[2] ?? '', r[3] ?? ''], no: String(i + 1) })))
+        + P(`Thời gian: ${S(v, 'thoiGian') ? end(S(v, 'thoiGian')) : dots}`, { first: 567 }) + P(`Địa điểm: ${S(v, 'diaDiem') ? end(S(v, 'diaDiem')) : dots}`, { first: 567 })
+        + PR([['Điều 2. ', { b: true }], [`${end(S(v, 'phuongTien') || 'Phương tiện đi lại, ăn, ở, công tác phí thực hiện theo quy định hiện hành')} Các cán bộ có tên tại Điều 1 có trách nhiệm nộp báo cáo kết quả chuyến đi công tác theo Hướng dẫn số 2825/HD-ĐHKT ngày 23/10/2017 của Hiệu trưởng Trường Đại học Kinh tế.`, {}]], { first: 567 })
+        + PR([['Điều 3. ', { b: true }], ['Quyết định có hiệu lực kể từ ngày ký. Trưởng phòng Tổ chức Nhân sự, Trưởng phòng Nghiên cứu Khoa học và Hợp tác Phát triển, Trưởng các đơn vị có liên quan và các cán bộ có tên tại Điều 1 chịu trách nhiệm thi hành Quyết định này./.', {}]], { first: 567, after: 120 })
+        + layout([[4300, P('Nơi nhận:', { b: true, i: true, sz: 24, after: 0, jc: 'left' }) + nn.map((t) => P(`- ${t}`, { sz: 22, after: 0, jc: 'left' })).join('')],
+          [5160, ky.map((t) => P(t, { b: true, jc: 'center', after: 0 })).join('') + P('', { after: 0 }).repeat(4) + P(S(v, 'nguoiKy'), { b: true, jc: 'center', after: 0 })]], true);
+    },
+  },
+  {
     key: 'cu-di-cong-tac', label: 'Giấy cử đi công tác, Giấy đi đường, Bảng kê công tác phí', group: 'Tài chính',
     note: 'Theo bộ hồ sơ Kiến tập USI: một file gồm Giấy cử đi công tác, một Giấy đi đường cho mỗi người và Bảng kê thanh toán công tác phí. Họ tên có thể kèm học vị (TS., ThS.); Giấy đi đường tự bỏ học vị. Lưu ý: ngày ký Giấy cử phải trước ngày đi.',
     original: { href: 'https://drive.google.com/file/d/1Es7Mhjv0qdVQoqzRx2veArgc7mc7HDS4/view', label: 'Xem bộ mẫu (Kiến tập USI)' },

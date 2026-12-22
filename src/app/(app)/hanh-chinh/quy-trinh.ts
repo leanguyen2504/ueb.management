@@ -257,8 +257,8 @@ export const PROCEDURES: Procedure[] = [
         title: 'Xây dựng kế hoạch tổ chức hoạt động',
         who: 'Đơn vị (người phụ trách hoạt động)',
         when: 'Hơn 1 tháng trước khi tổ chức',
-        detail: ['Họp thống nhất mục đích, thời gian, địa điểm, quy mô, người tham gia, phân công; lập biên bản họp nếu có.'],
-        docs: ['Kế hoạch tổ chức', 'Biên bản họp (nếu có)', 'Đề cương học phần (với kiến tập)'],
+        detail: ['Họp thống nhất mục đích, thời gian, địa điểm, quy mô, người tham gia, phân công; lập biên bản họp nếu có.', 'Với kiến tập: phải có quyết định ban hành đề cương học phần trước, ghi vào phần căn cứ của kế hoạch. Đây không phải quyết định cử đi công tác (làm ở bước 6, sau khi kế hoạch được duyệt).'],
+        docs: ['Kế hoạch tổ chức', 'Biên bản họp (nếu có)', 'Quyết định ban hành đề cương học phần (với kiến tập, có trước kế hoạch)'],
         next: 'Kế hoạch đã được lãnh đạo đơn vị thống nhất.',
         forms: [
           { label: 'Khung văn bản hành chính (Kế hoạch, Tờ trình)', href: '/soan-thao/template?loai=van-ban' },
@@ -311,13 +311,13 @@ export const PROCEDURES: Procedure[] = [
         only: 'Khi có cán bộ đi công tác ngoài Trường',
         detail: [
           'Làm ngay khi kế hoạch được duyệt: gửi công văn hoặc tờ trình đề nghị cử tới Phòng TCNS ít nhất 04 ngày làm việc trước chuyến đi (HD 2825), kèm kế hoạch đã phê duyệt và bản photo dự trù kinh phí.',
-          'Phòng TCNS soạn, trình Ban Giám hiệu ký quyết định cử đi công tác. Ngày ban hành phải trước ngày đi.',
+          'Quyết định cử đi công tác do Phòng TCNS soạn, trình Ban Giám hiệu ký; đơn vị có thể điền sẵn dự thảo theo mẫu để Phòng TCNS rà soát. Ngày ban hành phải trước ngày đi.',
           'Hỏi Phòng TCNS số, ngày quyết định và ghi vào giấy đi đường. Tên người đi phải khớp giữa kế hoạch, quyết định, giấy đi đường và bảng kê công tác phí.',
           'Trình lãnh đạo lĩnh vực chuyên môn rà soát hồ sơ.',
           'Xin dấu giấy đi đường tại Phòng Hành chính.',
         ],
         docs: ['Công văn hoặc tờ trình đề nghị cử', 'Quyết định cử đi công tác', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
-        forms: [{ label: 'Quy trình và mẫu Cử đi công tác trong nước', href: '/hanh-chinh?quy_trinh=cu-di-cong-tac' }, { label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
+        forms: [{ label: 'Quy trình và mẫu Cử đi công tác trong nước', href: '/hanh-chinh?quy_trinh=cu-di-cong-tac' }, { label: 'Mẫu Quyết định cử đi công tác', href: '/soan-thao/template?loai=quyet-dinh-cu-cong-tac' }, { label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
         next: 'Có quyết định cử đi công tác (ngày ban hành trước ngày đi) và giấy đi đường đã đóng dấu.',
       },
       {
