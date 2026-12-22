@@ -103,7 +103,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
             {cur.steps.map((s, i) => (
               <li key={i} className="relative">
                 {s.phase && s.phase !== cur.steps[i - 1]?.phase && (
-                  <div className="-ml-6 mb-3 mt-1 text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">{s.phase}</div>
+                  <div className="mb-3 mt-1 text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">{s.phase}</div>
                 )}
                 <span className="absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white ring-4 ring-white dark:ring-slate-900">{i + 1}</span>
                 <div className="font-semibold">
