@@ -14,6 +14,7 @@ export const OFFICIAL: { group: string; items: Item[] }[] = [
     group: 'Hành chính, tổ chức cán bộ',
     items: [
       { label: 'Mẫu 01 - Đơn xin nghỉ phép năm', href: '/mau/Mau_01_Don_xin_nghi_phep_nam.docx', kind: 'Word (.docx)' },
+      { label: 'Quyết định cử đi công tác, Danh sách cán bộ, Giấy giao nhiệm vụ (bản trống)', href: '/mau/Mau_Quyet_dinh_cu_di_cong_tac_va_Giay_giao_nhiem_vu.docx', kind: 'Word (.docx)', note: 'Theo Quyết định 4968/QĐ-ĐHKT. Phòng TCNS soạn, đơn vị điền sẵn dự thảo; để trống số và ngày. Muốn điền trên web: chọn mẫu Quyết định cử đi công tác ở nhóm Hành chính.' },
       { label: 'Đơn xin việc (mẫu 2026)', href: '/mau/Mau_Don_xin_viec_2026.docx', kind: 'Word (.docx)', note: 'Mẫu HR gửi ứng viên: kính gửi Ban Giám hiệu Trường ĐH Kinh tế, ghi vị trí ứng tuyển, cam kết nghĩa vụ và nơi đóng BHXH, BHYT, BHTN.' },
       { label: 'Nghỉ phép, nghỉ không lương (Mẫu 01, 02): thủ tục và nộp trực tuyến', href: `${TT}xin-nghi-phep-nam-5c96b437`, kind: 'Trang thủ tục' },
       { label: 'Nghỉ ốm, thai sản (Mẫu 03, 04): thủ tục và nộp trực tuyến', href: `${TT}xin-nghi-om-thai-san-9f63feae`, kind: 'Trang thủ tục' },

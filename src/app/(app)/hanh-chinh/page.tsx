@@ -185,7 +185,7 @@ function FormLinks({ forms }: { forms: FormRef[] }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {forms.map((f) => {
-        const inside = f.href.startsWith('/');
+        const inside = f.href.startsWith('/') && !f.href.startsWith('/mau/');
         const cls = 'inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:border-brand-300 hover:text-brand-600 dark:border-slate-700';
         const body = <>{f.label}{f.note && <span className="muted">({f.note})</span>}{!inside && <span aria-hidden="true">↗</span>}</>;
         return inside
