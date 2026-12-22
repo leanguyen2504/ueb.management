@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { FormMessage } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
-import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, type CheckinPlace, type PersonalKind } from '@/lib/attendance';
+import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, TEACH_LABEL, type CheckinPlace, type PersonalKind } from '@/lib/attendance';
 import { useCalDraft, vnDateInput, vnLastDay, vnLocalInput } from '@/components/calendar/draft';
 import { checkIn, createPersonalItem, updatePersonalItem } from './actions';
 
@@ -60,6 +60,16 @@ export function PersonalItemForm({ people, defaultDay, assign }: { people: Perso
           </select>
         </div>
       </div>
+      {kind === 'giang_day' && (
+        <div>
+          <label className="label" htmlFor="pi-teach">Loại giờ dạy</label>
+          <select id="pi-teach" name="teach_kind" className="input" defaultValue={str('teach_kind')}>
+            <option value="">Chưa chọn (chưa tính giờ)</option>
+            {Object.entries(TEACH_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <p className="mt-1 text-xs muted">Giờ đã dạy tự cộng vào Common Workspace → Học vị, học hàm.</p>
+        </div>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="all_day" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Cả ngày
       </label>
