@@ -694,6 +694,12 @@ export const FORMS: FormDef[] = [
   {
     key: 'hop-dong-thue', label: 'Hợp đồng thuê dịch vụ, Biên bản nghiệm thu và thanh lý', group: 'Tài chính',
     note: 'Theo Hợp đồng thuê xe của bộ hồ sơ Kiến tập USI (Điều 1–6) và Biên bản nghiệm thu, thanh lý đi kèm. Các điều khoản đã điền sẵn câu chữ của bản mẫu; sửa lại nếu thuê dịch vụ khác. Giá trị hợp đồng, bằng chữ và giá trị thanh lý tự tính từ bảng.',
+    guide: [
+      'Soạn theo báo giá của đơn vị được chọn trong 03 báo giá: tên công ty, mã số thuế, loại xe, số lượng, đơn giá, tổng tiền phải khớp báo giá và Tờ trình xét chọn.',
+      'Trình file mẫu hợp đồng và biên bản lên Jira, kèm 03 báo giá và Tờ trình, để Ban Giám hiệu duyệt trước khi in ký.',
+      'Đại diện Bên A là Phó Hiệu trưởng, không ghi tên cán bộ Khoa. Hồ sơ kiến tập USI 12/2026: PGS.TS. Hoàng Khắc Lịch.',
+      'Được duyệt trên Jira thì nộp bản cứng cho Phòng KH-TC; Phòng (kế toán) trình Ban Giám hiệu ký, đóng dấu Trường.',
+    ],
     original: { href: 'https://drive.google.com/file/d/1gUle0YFE6DyrvLUd4ZykSBvF-KBVP8ah/view', label: 'Xem hợp đồng mẫu (Kiến tập USI)' },
     fields: [
       { k: 'tieuDe', label: 'Tên hợp đồng', def: 'HỢP ĐỒNG THUÊ XE' },
@@ -966,52 +972,66 @@ export const FORMS: FormDef[] = [
     },
   },
   {
-    key: 'to-trinh-xet-chon', label: 'Tờ trình xét chọn nhà cung cấp', group: 'Tài chính',
-    note: 'Bắt buộc với hợp đồng từ 10 triệu đồng (Hướng dẫn Phòng KH-TC). Bố cục tờ trình theo Nghị định 30/2020: sự cần thiết, kết quả báo giá, đề xuất, kiến nghị. Ngày tờ trình phải trước ngày ký hợp đồng. Bảng so sánh tự đánh dấu báo giá thấp nhất.',
+    key: 'to-trinh-xet-chon', label: 'Tờ trình (biên bản) xét chọn nhà cung cấp', group: 'Tài chính',
+    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, ba ô ký (Ban Giám hiệu, Phòng KHTC, Khoa). Bắt buộc với hợp đồng từ 10 triệu đồng.',
+    guide: [
+      'Ngày tờ trình sau ngày của 03 báo giá và trước ngày ký hợp đồng.',
+      'Tên công ty, đơn giá, số lượng chép đúng theo từng báo giá; ô giá nhập thành tiền của cả dòng.',
+      'Tổng cộng và đơn vị có giá thấp nhất tự tính. Chọn đơn vị khác thì phải ghi rõ lý do.',
+    ],
+    original: { href: '/mau/Mau_To_trinh_xet_chon_nha_cung_cap.docx', label: 'Tải bản trống (Word)' },
     fields: [
       { k: 'boPhan', label: 'Đơn vị trình', def: 'Khoa Kinh tế Phát triển', me: true },
-      { k: 'so', label: 'Số tờ trình', def: '……/TTr-KTPT' },
       { k: 'ngay', label: 'Ngày', type: 'date' },
-      { k: 'dichVu', label: 'Dịch vụ, hàng hóa cần thuê, mua (trích yếu)', wide: true, ph: 'dịch vụ thuê xe đưa đón đoàn kiến tập ngày …' },
-      { k: 'kinhGui', label: 'Kính gửi', def: 'Ban Giám hiệu Trường Đại học Kinh tế', wide: true },
-      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, def: 'Căn cứ Kế hoạch và Dự trù kinh phí đã được phê duyệt (mã dự trù ……);\nCăn cứ Hướng dẫn bộ hồ sơ hợp đồng và thanh toán của Phòng Kế hoạch - Tài chính;\nCăn cứ các báo giá nhận được.' },
-      { k: 'canThiet', label: '1. Sự cần thiết', type: 'textarea', wide: true, rows: 3, ph: 'Để tổ chức …, đơn vị cần thuê …' },
-      { k: 'baoGia', label: 'Các báo giá (ít nhất 03)', type: 'rows', cols: [{ k: 'ncc', label: 'Nhà cung cấp', w: 3000 }, { k: 'mst', label: 'Mã số thuế', w: 1400 }, { k: 'gia', label: 'Giá chào (đã gồm VAT)', w: 1800, type: 'money' }, { k: 'gc', label: 'Ghi chú', w: 1800 }], def: [['', '', '', ''], ['', '', '', ''], ['', '', '', '']] },
-      { k: 'lyDo', label: 'Lý do đề xuất chọn', type: 'textarea', wide: true, def: 'Báo giá thấp nhất, đáp ứng đầy đủ yêu cầu về chủng loại, số lượng, thời gian và điều kiện thực hiện; giá đã bao gồm thuế giá trị gia tăng và các chi phí liên quan, nằm trong dự trù kinh phí được duyệt.' },
-      { k: 'noiNhan', label: 'Nơi nhận (mỗi dòng một nơi)', type: 'textarea', def: 'Như trên;\nPhòng Kế hoạch - Tài chính;\nLưu: VT, KTPT.' },
-      { k: 'chucKy', label: 'Chức danh người ký', def: 'LÃNH ĐẠO KHOA' },
-      { k: 'nguoiKy', label: 'Người ký' },
-      { k: 'pheDuyet', label: 'Ô phê duyệt của lãnh đạo Trường', type: 'select', options: ['Có', 'Không'], def: 'Có' },
+      { k: 'dichVu', label: 'Dịch vụ cần thuê, mua', def: 'dịch vụ thuê xe', wide: true },
+      { k: 'phucVu', label: 'Phục vụ hoạt động', wide: true, ph: 'đoàn kiến tập tại Công ty … ngày …' },
+      { k: 'kinhGui', label: 'Kính gửi (mỗi dòng một nơi)', type: 'textarea', def: 'Ban Giám hiệu\nPhòng Kế hoạch - Tài chính', wide: true },
+      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 3, def: 'Căn cứ Kế hoạch số ……/KH-…… ngày …… về việc ……;\nCăn cứ dự trù kinh phí …… (số phiếu ……, mã Jira ……) đã được Ban Giám hiệu phê duyệt;\nCăn cứ 03 báo giá của nhà cung cấp;' },
+      { k: 'ncc1', label: 'Nhà cung cấp 1', wide: true }, { k: 'ncc2', label: 'Nhà cung cấp 2', wide: true }, { k: 'ncc3', label: 'Nhà cung cấp 3', wide: true },
+      { k: 'hang', label: 'Bảng so sánh giá (thành tiền từng dòng, đã gồm VAT)', type: 'rows', cols: [{ k: 'nd', label: 'Nội dung', w: 2600 }, { k: 'dvt', label: 'Đơn vị tính', w: 1000 }, { k: 'sl', label: 'Số lượng', w: 900 }, { k: 'g1', label: 'Nhà cung cấp 1', w: 1500, type: 'money' }, { k: 'g2', label: 'Nhà cung cấp 2', w: 1500, type: 'money' }, { k: 'g3', label: 'Nhà cung cấp 3', w: 1500, type: 'money' }], def: [['Thuê xe 45 chỗ', 'Xe', '', '', '', ''], ['Thuê xe 29 chỗ', 'Xe', '', '', '', '']] },
+      { k: 'vat', label: 'Ghi chú thuế ở dòng tổng cộng', def: 'đã bao gồm VAT 8%' },
+      { k: 'chon', label: 'Đơn vị đề nghị chọn', type: 'select', options: ['Giá thấp nhất', 'Nhà cung cấp 1', 'Nhà cung cấp 2', 'Nhà cung cấp 3'], def: 'Giá thấp nhất' },
+      { k: 'lyDo', label: 'Lý do chọn', type: 'textarea', wide: true, def: 'có giá thấp nhất trong 03 báo giá, đáp ứng đủ số lượng, chủng loại, thời gian theo kế hoạch và nằm trong mức dự trù được duyệt' },
+      { k: 'nguoiKy', label: 'Người ký của đơn vị trình' },
     ],
     file: (v) => `To_trinh_xet_chon_NCC_${slugFile(S(v, 'dichVu'))}`,
     body: (v) => {
-      const rs = RW(v, 'baoGia').filter((r) => r.some((x) => String(x ?? '').trim()));
-      const priced = rs.filter((r) => parseMoney(r[2] ?? ''));
-      const best = priced.length ? priced.reduce((a, r) => (parseMoney(r[2] ?? '') < parseMoney(a[2] ?? '') ? r : a)) : undefined;
-      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P((S(v, 'boPhan') || 'KHOA ……').toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150) + P(`Số: ${S(v, 'so') || '……'}`, { sz: 26, jc: 'center', after: 0 });
+      const dv = S(v, 'boPhan') || 'Đơn vị';
+      const rs = RW(v, 'hang').filter((r) => r.slice(2).some((x) => String(x ?? '').trim()));
+      const names = [1, 2, 3].map((n) => S(v, `ncc${n}`));
+      const totals = [3, 4, 5].map((c) => rs.reduce((a, r) => a + parseMoney(r[c] ?? ''), 0));
+      const priced = totals.filter(Boolean);
+      const picked = Number(S(v, 'chon').match(/^Nhà cung cấp (\d)$/)?.[1] ?? 0);
+      const at = picked ? picked - 1 : priced.length ? totals.indexOf(Math.min(...priced)) : -1;
+      const ncc = names[at] || dots;
+      const g = totals[at] || 0;
+      const left = P('TRƯỜNG ĐẠI HỌC KINH TẾ', { sz: 26, jc: 'center', after: 0 }) + P(dv.toUpperCase(), { sz: 26, b: true, jc: 'center', after: 0 }) + rule(1150);
       const right = P('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { sz: 24, b: true, jc: 'center', after: 0 }) + P('Độc lập - Tự do - Hạnh phúc', { sz: 26, b: true, jc: 'center', after: 0 }) + rule(950) + P(dateLine('Hà Nội', S(v, 'ngay')), { sz: 26, i: true, jc: 'center', after: 0 });
-      const g = best ? parseMoney(best[2] ?? '') : 0;
-      const ky = S(v, 'chucKy') || 'LÃNH ĐẠO KHOA';
-      const sign = layout([
-        [4300, P('Nơi nhận:', { b: true, i: true, sz: 24, after: 0, jc: 'left' }) + lines(S(v, 'noiNhan')).map((t, i, a) => P(`- ${t.replace(/[;.]$/, '')}${i === a.length - 1 ? '.' : ';'}`, { sz: 22, after: 0, jc: 'left' })).join('')],
-        [5160, P(ky.toUpperCase(), { b: true, jc: 'center', after: 0 }) + P('', { after: 0 }).repeat(4) + P(S(v, 'nguoiKy'), { b: true, jc: 'center', after: 0 })],
-      ], true);
-      const approve = S(v, 'pheDuyet') === 'Không' ? '' : P('', { after: 120, keep: true }) + layout([[9460, P('Ý KIẾN PHÊ DUYỆT CỦA LÃNH ĐẠO NHÀ TRƯỜNG', { b: true, jc: 'center', after: 0 }) + P('', { after: 0 }).repeat(5)]], true);
+      // Bảng so sánh: 4 cột đầu gộp dọc hai dòng tiêu đề, "Giá thành" gộp ngang 3 nhà cung cấp.
+      const w = [540, 2214, 850, 850, 1650, 1600, 1650];
+      const T = (t: string, o: P = {}) => P(t, { sz: 24, jc: 'center', after: 0, line: 240, ...o });
+      const row = (cells: string) => `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="400"/></w:trPr>${cells}</w:tr>`;
+      const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+      const heads = ['TT', 'Nội dung', 'Đơn vị tính', 'Số lượng'];
+      const table = `<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${B1}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${w.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>`
+        + row(heads.map((h, i) => tc(w[i], T(h, { b: true }), '<w:vMerge w:val="restart"/>')).join('') + tc(sum(w.slice(4)), T('Giá thành (VNĐ)', { b: true }), '<w:gridSpan w:val="3"/>'))
+        + row(heads.map((_, i) => tc(w[i], '', '<w:vMerge/>')).join('') + names.map((n, i) => tc(w[4 + i], T(n || '………', { b: true }))).join(''))
+        + (rs.length ? rs : [['', '', '', '', '', '']]).map((r, i) => row([String(i + 1), r[0], r[1], r[2]].map((x, c) => tc(w[c], T(x ?? ''))).join('') + [3, 4, 5].map((c) => tc(w[c + 1], T(parseMoney(r[c] ?? '') ? vnd(parseMoney(r[c] ?? '')) : '', { jc: 'right' }))).join(''))).join('')
+        + row(tc(sum(w.slice(0, 4)), PR([['Tổng cộng', { b: true }], [S(v, 'vat') ? ` (${S(v, 'vat')})` : '', {}]], { sz: 24, jc: 'center', after: 0, line: 240 }), '<w:gridSpan w:val="4"/>') + totals.map((t, i) => tc(w[4 + i], T(t ? vnd(t) : '', { b: true, jc: 'right' }))).join(''))
+        + '</w:tbl>';
+      const B: P = { sz: 26, after: 60, line: 252 };
       return layout([[3900, left], [5560, right]])
-        + P('TỜ TRÌNH', { b: true, sz: 28, jc: 'center', before: 240, after: 0, keep: true })
-        + P(`Về việc xét chọn nhà cung cấp ${S(v, 'dichVu') || dots}`, { b: true, jc: 'center', after: 0, keep: true }) + rule(2000) + P('', { after: 60 })
-        + kinhGui(S(v, 'kinhGui'))
-        + lines(S(v, 'canCu')).map((t, i, a) => P(t.replace(/[;.,]$/, '') + (i === a.length - 1 ? '.' : ';'), { i: true, first: 567, after: 40 })).join('')
-        + section('1. Sự cần thiết') + textBlock(S(v, 'canThiet'))
-        + section('2. Kết quả báo giá')
-        + P(`${S(v, 'boPhan') || 'Đơn vị'} đã gửi yêu cầu báo giá và nhận được ${String(rs.length).padStart(2, '0')} báo giá như sau:`, { first: 567 })
-        + rowsTable([TT, { k: 'n', label: 'Nhà cung cấp', w: 2800 }, { k: 'm', label: 'Mã số thuế', w: 1700 }, { k: 'g', label: 'Giá chào (đồng)', w: 1700, type: 'money' }, { k: 'c', label: 'Ghi chú', w: 2200 }],
-          rs.map((r, i) => ({ cells: [r[0] ?? '', r[1] ?? '', parseMoney(r[2] ?? '') ? vnd(parseMoney(r[2] ?? '')) : '', [r[3] ?? '', r === best ? 'Giá thấp nhất' : ''].filter(Boolean).join('; ')], no: String(i + 1), b: r === best })))
-        + section('3. Đề xuất')
-        + P(`${S(v, 'boPhan') || 'Đơn vị'} đề xuất lựa chọn ${best?.[0] || dots} cung cấp ${S(v, 'dichVu') || dots}, giá trị ${g ? `${vnd(g)} đồng (bằng chữ: ${numberToWords(g).charAt(0).toLowerCase() + numberToWords(g).slice(1)} chẵn)` : dots}.`, { first: 567 })
-        + PR([['Lý do: ', {}], [S(v, 'lyDo') || dots, {}]], { first: 567 })
-        + P(`Kính trình ${S(v, 'kinhGui') || 'Ban Giám hiệu'} xem xét, phê duyệt./.`, { first: 567, keep: true })
-        + P('', { after: 0, keep: true }) + sign + approve;
+        + P('TỜ TRÌNH', { b: true, sz: 28, jc: 'center', before: 200, after: 0, keep: true })
+        + P(`Về việc đề nghị lựa chọn đơn vị cung cấp ${S(v, 'dichVu') || dots}`, { b: true, sz: 26, jc: 'center', after: 0, keep: true })
+        + P(`Phục vụ ${S(v, 'phucVu') || dots}`, { b: true, sz: 26, jc: 'center', after: 120, keep: true })
+        + PR([['Kính gửi:', {}]], { ...B, left: 1701, jc: 'left', after: 0 }) + lines(S(v, 'kinhGui')).map((t) => P(`-  ${t}`, { ...B, left: 2835, jc: 'left', after: 0 })).join('') + P('', { after: 0, line: 160 })
+        + lines(S(v, 'canCu')).map((t) => P(t.replace(/[;.,]$/, '') + ';', { ...B, i: true, first: 567 })).join('')
+        + P(`${dv} đã tìm hiểu, so sánh và phân tích 03 nhà cung cấp cụ thể như sau:`, { ...B, first: 567, keep: true })
+        + table
+        + P(`${ncc} ${S(v, 'lyDo').replace(/[.;]$/, '') || dots}.`, { ...B, first: 567, before: 120 })
+        + P(`${dv} kính đề nghị Ban Giám hiệu xem xét phê duyệt sử dụng dịch vụ của ${ncc} để cung cấp ${S(v, 'dichVu') || dots} phục vụ ${S(v, 'phucVu') || dots}, giá trị ${g ? `${vnd(g)} đồng (Bằng chữ: ${numberToWords(g)} chẵn)` : dots}.`, { ...B, first: 567 })
+        + P('Xin trân trọng cảm ơn!', { ...B, first: 567, keep: true })
+        + layout([[3100, 'PHÊ DUYỆT BGH', ''], [2900, 'PHÒNG KHTC', ''], [3460, dv.toUpperCase(), S(v, 'nguoiKy')]].map(([cw, t, name]) => [cw as number, P(t as string, { b: true, sz: 26, jc: 'center', after: 0, line: 240, keep: true }) + P('', { after: 0, line: 240, keep: true }).repeat(4) + P(name as string, { b: true, sz: 26, jc: 'center', after: 0, line: 240 })] as [number, string]), true).replaceAll('<w:vAlign w:val="center"/>', '<w:vAlign w:val="top"/>');
     },
   },
 ];
