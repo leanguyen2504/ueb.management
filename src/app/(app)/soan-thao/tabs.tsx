@@ -17,7 +17,7 @@ export const TEMPLATES = [
   { key: 'phieu-trinh', label: 'Phiếu trình', group: 'Hành chính' },
   { key: 'bao-cao-cong-viec', label: 'Báo cáo tuần, tháng', group: 'Hành chính' },
   { key: 'don-cong-tac', label: 'Đơn xin đi công tác', group: 'Hành chính' },
-  { key: 'quyet-dinh-cu-cong-tac', label: 'Quyết định cử đi công tác', group: 'Hành chính' },
+  { key: 'quyet-dinh-cu-cong-tac', label: 'Quyết định cử đi công tác, Giấy giao nhiệm vụ', group: 'Hành chính' },
   { key: 'danh-gia-cong-chuc', label: 'Phiếu đánh giá công chức (ĐG.01)', group: 'Hành chính' },
   { key: 'danh-gia-vien-chuc', label: 'Phiếu đánh giá viên chức, NLĐ (ĐG.02)', group: 'Hành chính' },
   { key: 'du-toan', label: 'Dự toán, quyết toán kinh phí', group: 'Tài chính' },
