@@ -237,9 +237,10 @@ export const PROCEDURES: Procedure[] = [
           'Bấm Chọn dự trù để lấy từng mục, nhập Số lượng và Thành tiền thực chi.',
           'Bấm Lưu. Chưa lưu thì chưa có phiếu để in.',
           'Bấm In phiếu, ở ô Chọn phiếu chọn "Đề nghị thanh toán", bấm Tiếp tục. Muốn in phiếu trình của lần thanh toán này thì chọn "Phiếu trình giải quyết công việc".',
+          'Không cần soạn Giấy đề nghị thanh toán riêng bằng Word: phiếu in từ phần mềm đã có sẵn mẫu này.',
           'Đọc lại bản in: tổng tiền, số tài khoản, người nhận. Đúng hết mới bấm Gửi đi, ghi ý kiến và chọn người nhận.',
         ],
-        forms: [{ label: 'Giấy đề nghị thanh toán', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
+        forms: [{ label: 'Giấy đề nghị thanh toán (chỉ dùng khi không in được từ phần mềm)', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
       },
       {
         title: 'Quyết toán dự trù',
