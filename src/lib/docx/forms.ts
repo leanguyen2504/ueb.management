@@ -254,7 +254,7 @@ function phuLuc(tong: number[], khoan: number[], nam2: number[], pl2: CongLd, ch
 export const FORMS: FormDef[] = [
   {
     key: 'de-nghi-thanh-toan', label: 'Giấy đề nghị thanh toán', group: 'Tài chính',
-    note: 'Đề nghị thanh toán các khoản đã chi, kèm chứng từ gốc. Số tiền và bằng chữ tự tính từ bảng.',
+    note: 'Chỉ dùng khi không tải được từ phần mềm. Bình thường tải Giấy đề nghị thanh toán có sẵn trên phần mềm dự trù (dutru.ueb.edu.vn) rồi ký. Đề nghị thanh toán các khoản đã chi, kèm chứng từ gốc. Số tiền và bằng chữ tự tính từ bảng.',
     fields: [...ORG, { k: 'kinhGui', label: 'Kính gửi', type: 'textarea', def: '- Hiệu trưởng Trường Đại học Kinh tế - ĐHQGHN;\n- Phòng Kế hoạch - Tài chính.', wide: true }, { k: 'hoTen', label: 'Họ tên người đề nghị', me: true }, { k: 'donVi', label: 'Bộ phận (hoặc địa chỉ)', me: true },
       { k: 'noiDung', label: 'Nội dung thanh toán', type: 'textarea', wide: true, ph: 'Thanh toán chi phí tổ chức Hội thảo …' },
       { k: 'khoan', label: 'Các khoản đề nghị thanh toán', type: 'rows', cols: [{ k: 'nd', label: 'Nội dung', w: 5200 }, { k: 'ct', label: 'Số chứng từ', w: 1600 }, { k: 'tien', label: 'Số tiền (đồng)', w: 2000, type: 'money' }], sum: 'tien', def: [['', '', '']] },
@@ -639,7 +639,7 @@ export const FORMS: FormDef[] = [
   // ===== Bộ hồ sơ thanh toán hoạt động (dựng theo bộ hồ sơ Kiến tập USI 18/12/2026 của Khoa KTPT) =====
   {
     key: 'de-nghi-tt-001', label: 'Giấy đề nghị thanh toán (Mẫu 001-HD) và Bảng tổng hợp', group: 'Tài chính',
-    note: 'Theo bộ hồ sơ Kiến tập USI: trang 1 là Giấy đề nghị thanh toán Mẫu 001-HD (TT 107/2017/TT-BTC), trang 2 là Bảng tổng hợp thanh toán theo dự trù. Cột "Người nhận" ghi đúng "Người đề nghị" cho các khoản chi qua danh sách ký nhận; khoản trả thẳng cho nhà cung cấp ghi tên nhà cung cấp. Phần "Hình thức thanh toán" tự chia tiền theo người nhận.',
+    note: 'Chỉ dùng khi không tải được từ phần mềm. Bình thường tải Giấy đề nghị thanh toán có sẵn trên phần mềm dự trù (dutru.ueb.edu.vn) rồi ký. Theo bộ hồ sơ Kiến tập USI: trang 1 là Giấy đề nghị thanh toán Mẫu 001-HD (TT 107/2017/TT-BTC), trang 2 là Bảng tổng hợp thanh toán theo dự trù. Cột "Người nhận" ghi đúng "Người đề nghị" cho các khoản chi qua danh sách ký nhận; khoản trả thẳng cho nhà cung cấp ghi tên nhà cung cấp. Phần "Hình thức thanh toán" tự chia tiền theo người nhận.',
     fields: [
       { k: 'boPhan', label: 'Bộ phận', def: 'Khoa Kinh tế Phát triển', me: true },
       { k: 'maQHNS', label: 'Mã QHNS', ph: 'Để trống nếu chưa có' },
