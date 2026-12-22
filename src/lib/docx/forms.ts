@@ -17,6 +17,7 @@ export type FormDef = {
   label: string;
   group: 'Tài chính' | 'Hành chính' | 'Giảng dạy, nghiên cứu';
   note: string;
+  guide?: string[]; // ghi chú sử dụng, hiện thành danh sách dưới phần giới thiệu
   fields: Field[];
   file: (v: Values) => string;
   body: (v: Values) => string;
@@ -768,8 +769,16 @@ export const FORMS: FormDef[] = [
   },
   {
     key: 'quyet-dinh-cu-cong-tac', label: 'Quyết định cử cán bộ đi công tác, Giấy giao nhiệm vụ', group: 'Hành chính',
-    note: 'Theo bộ Quyết định 4968/QĐ-ĐHKT ngày 17/12/2026 Trường đã ban hành (HD 2825, Mẫu 02 và 03). Một file gồm 3 phần: Quyết định, Danh sách cán bộ đi công tác, Giấy giao nhiệm vụ. Phòng TCNS là đơn vị soạn; đơn vị điền sẵn để Phòng TCNS rà soát, cấp số và trình ký. Để trống số và ngày ban hành. Quyết định phải ban hành trước ngày đi.',
-    original: { href: 'https://drive.google.com/file/d/15C1-WaSzYGjxxcUgDl_F0DXxKvWixiY9/view', label: 'Xem Mẫu 02, 03 gốc (HD 2825, trang 5-6)' },
+    note: 'Theo bộ Quyết định 4968/QĐ-ĐHKT ngày 17/12/2026 Trường đã ban hành (HD 2825, Mẫu 02 và 03). Một file Word gồm 3 phần: Quyết định, Danh sách cán bộ đi công tác, Giấy giao nhiệm vụ.',
+    guide: [
+      'Ai làm: Phòng TCNS soạn và trình ký. Đơn vị điền sẵn dự thảo để Phòng TCNS chỉ cần rà soát, cấp số.',
+      'Khi nào: sau khi kế hoạch được duyệt, gửi Phòng TCNS ít nhất 04 ngày làm việc trước chuyến đi. Quyết định phải ban hành trước ngày đi, không ghi lùi ngày.',
+      'Gửi kèm: công văn hoặc tờ trình đề nghị cử, kế hoạch đã duyệt, bản photo dự trù kinh phí.',
+      'Để trống số và ngày ban hành: Phòng TCNS cấp. Khi có số, ghi vào giấy đi đường.',
+      'Tên cán bộ phải khớp ở kế hoạch, quyết định, giấy đi đường và bảng kê công tác phí; người không có tên trong quyết định thì không đưa vào bảng kê công tác phí.',
+      'Không nhầm với Quyết định ban hành đề cương học phần (ví dụ 4954/QĐ-ĐHKT): quyết định đó có trước kế hoạch và là căn cứ của kế hoạch.',
+    ],
+    original: { href: '/mau/Mau_Quyet_dinh_cu_di_cong_tac_va_Giay_giao_nhiem_vu.docx', label: 'Tải bản trống (Word)' },
     fields: [
       { k: 'so', label: 'Số quyết định (Phòng TCNS cấp)', def: '……/QĐ-ĐHKT' },
       { k: 'ngay', label: 'Ngày ban hành (để trống, Phòng TCNS điền)', type: 'date' },

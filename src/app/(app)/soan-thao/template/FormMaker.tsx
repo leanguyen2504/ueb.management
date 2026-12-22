@@ -146,6 +146,7 @@ export function FormMaker({ formKey }: { formKey: string }) {
           <div>
             <h2 className="text-base font-semibold">{def.label}</h2>
             <p className="mt-1 max-w-3xl text-sm muted">{def.note}</p>
+            {def.guide && <ul className="mt-2 max-w-3xl list-disc space-y-1 pl-5 text-sm" aria-label="Ghi chú sử dụng">{def.guide.map((g) => <li key={g}>{g}</li>)}</ul>}
           </div>
           <div className="flex flex-wrap gap-2">
             {def.original && <a className="btn-secondary px-3 py-1.5 text-sm" href={def.original.href} {...(def.original.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : { download: true })}>{def.original.label}</a>}
