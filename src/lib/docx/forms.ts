@@ -972,8 +972,8 @@ export const FORMS: FormDef[] = [
     },
   },
   {
-    key: 'to-trinh-xet-chon', label: 'Tờ trình xét chọn nhà cung cấp', group: 'Tài chính',
-    note: 'Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, ba ô ký (Ban Giám hiệu, Phòng KHTC, Khoa). Bắt buộc với hợp đồng từ 10 triệu đồng.',
+    key: 'to-trinh-xet-chon', label: 'Tờ trình (biên bản) xét chọn nhà cung cấp', group: 'Tài chính',
+    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, ba ô ký (Ban Giám hiệu, Phòng KHTC, Khoa). Bắt buộc với hợp đồng từ 10 triệu đồng.',
     guide: [
       'Ngày tờ trình sau ngày của 03 báo giá và trước ngày ký hợp đồng.',
       'Tên công ty, đơn giá, số lượng chép đúng theo từng báo giá; ô giá nhập thành tiền của cả dòng.',

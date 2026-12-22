@@ -25,7 +25,7 @@ export const TEMPLATES = [
   { key: 'de-nghi-tam-ung', label: 'Giấy đề nghị tạm ứng', group: 'Tài chính' },
   { key: 'danh-sach-chi-tra', label: 'Danh sách chi trả, ký nhận', group: 'Tài chính' },
   { key: 'de-nghi-tt-001', label: 'Đề nghị thanh toán 001-HD + Bảng tổng hợp', group: 'Tài chính' },
-  { key: 'to-trinh-xet-chon', label: 'Tờ trình xét chọn nhà cung cấp', group: 'Tài chính' },
+  { key: 'to-trinh-xet-chon', label: 'Tờ trình (biên bản) xét chọn nhà cung cấp', group: 'Tài chính' },
   { key: 'hop-dong-thue', label: 'Hợp đồng, BB nghiệm thu và thanh lý', group: 'Tài chính' },
   { key: 'cu-di-cong-tac', label: 'Giấy cử đi công tác, Giấy đi đường', group: 'Tài chính' },
   { key: 'bang-ke-thu-lao', label: 'Bảng kê thù lao GV, báo cáo viên', group: 'Tài chính' },
