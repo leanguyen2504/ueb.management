@@ -53,8 +53,8 @@ export const SOURCES: Source[] = [
   { key: 'quy-trinh-ho-so', so: 'Ghi chú nội bộ', date: '', title: 'Quy trình trình hồ sơ (4 bước)', href: 'https://drive.google.com/file/d/12LcYfJBuKyTGeei8opL-GRDubq2seXoz/view' },
 ];
 
-// Đường dẫn phần mềm dự trù kinh phí của Trường (theo HD 3803).
-export const PHAN_MEM_DU_TRU = 'http://112.137.137.119/default.aspx';
+// Đường dẫn phần mềm dự trù kinh phí của Trường (địa chỉ cũ http://112.137.137.119 trong HD 3803 không còn mở được, kiểm tra 22/12/2026).
+export const PHAN_MEM_DU_TRU = 'https://dutru.ueb.edu.vn/default.aspx';
 
 const JIRA_PTTC = 'Khi tạo mã Jira bắt buộc chọn trường "Phương thức tài chính", rồi chọn';
 
@@ -137,7 +137,7 @@ export const PROCEDURES: Procedure[] = [
           'Điền Tên dự trù, Ngày bắt đầu, Ngày kết thúc, Địa điểm, Số lượng quy mô, Mã Jira, Căn cứ, Quản lý hoạt động.',
           'Ở lưới chi tiết: chọn Định mức kinh phí (gõ từ khoá để lọc), hoặc tích "Không định mức" rồi nhập Đơn giá; chọn Nhóm dịch vụ, Khoản mục, Nguồn kinh phí, Loại khoản, Loại hình hoạt động.',
           'Bấm Lưu (ô Tên dự trù và cột Diễn giải chi tiết bắt buộc), rồi Gửi đi: ghi Ý kiến người gửi và chọn Người nhận.',
-          'In phiếu: Lập dự trù kinh phí, Phiếu trình giải quyết công việc.',
+          'Ghi chú từng dòng thật chính xác (ai nhận tiền, thuộc đơn vị nào, có hóa đơn không): khi thanh toán, chứng từ được đối chiếu với đúng ghi chú này.',
         ],
       },
       {
@@ -151,8 +151,22 @@ export const PROCEDURES: Procedure[] = [
           'Nếu bị trả lại: sửa theo ý kiến từng dòng (nút Ý kiến), lưu và gửi lại.',
         ],
       },
+      {
+        title: 'In Phiếu dự trù và Phiếu trình giải quyết công việc',
+        who: 'Người lập dự trù',
+        when: 'Sau khi dự trù được duyệt, TRƯỚC ngày tổ chức hoặc ngày đi',
+        detail: [
+          'Mở dự trù đã duyệt, bấm In phiếu, chọn phiếu cần in rồi bấm Tiếp tục. In cả Dự trù kinh phí và Phiếu trình giải quyết công việc.',
+          'Kiểm tra Phiếu trình đã hiện đủ ý kiến các cấp và dòng "Kết thúc quy trình – Duyệt" rồi mới in.',
+          'Lưu bản mềm và bản cứng: dùng cho hồ sơ cử đi công tác, hồ sơ thuê dịch vụ và hồ sơ thanh toán sau này.',
+        ],
+        docs: ['Dự trù kinh phí (bản in)', 'Phiếu trình giải quyết công việc (bản in)'],
+      },
     ],
     rules: [
+      'In phiếu theo đúng thời điểm: Dự trù kinh phí và Phiếu trình giải quyết công việc in TRƯỚC khi đi; Đề nghị thanh toán chỉ lập và in SAU khi hoạt động đã diễn ra.',
+      'Dự trù đã duyệt thì coi như chốt: danh sách, bảng kê sau này phải làm khớp với dự trù và kế hoạch, nên đọc kỹ trước khi gửi.',
+      'Người lập dự trù dùng tài khoản của chính mình. Chọn sẵn từ đầu ai sẽ lập đề nghị thanh toán; chưa có tài khoản thì hỏi Phòng KHTC sớm.',
       'Mọi việc lập dự trù, tạm ứng, thanh quyết toán đều phải mở mã theo dõi trên phần mềm quản lý công việc (Jira).',
       'Kế hoạch ngân sách năm và danh sách sự kiện dự kiến của năm sau trình Ban Giám hiệu trước ngày 20/12.',
       'Không đúng hạn: Trưởng đơn vị bị trừ 0,5 Hhe; Phòng TT&PC giám sát và tổng hợp hằng tháng.',
@@ -204,7 +218,7 @@ export const PROCEDURES: Procedure[] = [
         detail: [
           'Thu đủ hoá đơn, hợp đồng, biên bản nghiệm thu, danh sách ký nhận, minh chứng (ảnh, danh sách tham dự…).',
           'Phòng KH-TC chuyển khoản cho người đề nghị các khoản có danh sách chi trả (công tác phí, thù lao, hỗ trợ sinh viên…); riêng tiền thuê dịch vụ (xe, in ấn…) chuyển thẳng cho nhà cung cấp theo hợp đồng, hóa đơn.',
-          'Chứng từ phải khớp với các mục trong dự trù đã duyệt.',
+          'Đối chiếu trước khi xin chữ ký: tên người, đơn vị, số lượng, số tiền ở từng bảng kê phải khớp với dự trù, kế hoạch và giấy đi đường. Xem "Lỗi hay gặp" ở phần Lưu ý.',
         ],
         forms: [{ label: 'Danh sách chi trả, ký nhận', href: '/soan-thao/template?loai=danh-sach-chi-tra' }],
       },
@@ -214,16 +228,19 @@ export const PROCEDURES: Procedure[] = [
         detail: [`${JIRA_PTTC} "Thanh toán kinh phí".`],
       },
       {
-        title: 'Lập Đề nghị thanh toán trên phần mềm',
+        title: 'Lập và in Đề nghị thanh toán trên phần mềm',
         who: 'Đơn vị',
-        when: 'Trong 20 ngày sau khi kết thúc',
+        when: 'Chỉ lập SAU khi hoạt động đã diễn ra, trong 20 ngày sau khi kết thúc',
         detail: [
-          'Chọn Đề nghị thanh toán, nhập Mã dự trù (hoặc tích "Không dự trù" nếu thanh toán không theo dự trù).',
+          `Vào phần mềm dự trù kinh phí (${PHAN_MEM_DU_TRU}), chọn Đề nghị thanh toán, nhập Mã dự trù (hoặc tích "Không dự trù" nếu thanh toán không theo dự trù).`,
           'Nhập Nội dung đề nghị, Thông tin chuyển khoản; tích "Cam kết hoá đơn" nếu có.',
           'Bấm Chọn dự trù để lấy từng mục, nhập Số lượng và Thành tiền thực chi.',
-          'Lưu, In phiếu (Đề nghị thanh toán, Phiếu trình), rồi Gửi đi.',
+          'Bấm Lưu. Chưa lưu thì chưa có phiếu để in.',
+          'Bấm In phiếu, ở ô Chọn phiếu chọn "Đề nghị thanh toán", bấm Tiếp tục. Muốn in phiếu trình của lần thanh toán này thì chọn "Phiếu trình giải quyết công việc".',
+          'Không cần soạn Giấy đề nghị thanh toán riêng bằng Word: phiếu in từ phần mềm đã có sẵn mẫu này.',
+          'Đọc lại bản in: tổng tiền, số tài khoản, người nhận. Đúng hết mới bấm Gửi đi, ghi ý kiến và chọn người nhận.',
         ],
-        forms: [{ label: 'Giấy đề nghị thanh toán', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
+        forms: [{ label: 'Giấy đề nghị thanh toán (chỉ dùng khi không in được từ phần mềm)', href: '/soan-thao/template?loai=de-nghi-thanh-toan' }],
       },
       {
         title: 'Quyết toán dự trù',
@@ -240,6 +257,16 @@ export const PROCEDURES: Procedure[] = [
         when: 'Tối đa 11 ngày',
         detail: ['Phòng KHTC 5 ngày, lãnh đạo phụ trách mảng 2 ngày, lãnh đạo Trường 4 ngày.'],
       },
+    ],
+    rules: [
+      'Hai loại phiếu, hai thời điểm: Phiếu trình giải quyết công việc của dự trù in TRƯỚC khi đi; Đề nghị thanh toán lập và in SAU khi đi về.',
+      'Lỗi hay gặp – người nhận tiền khác dự trù: ví dụ dự trù và kế hoạch ghi báo cáo viên là cán bộ doanh nghiệp nhưng bảng kê lại ghi giảng viên. Hỏi Phòng KHTC và xin xác nhận bằng văn bản hoặc trên Jira trước khi nộp.',
+      'Lỗi hay gặp – công tác phí: tên người nhận phải trùng với người có trong kế hoạch, quyết định cử đi công tác và giấy đi đường đã đóng dấu.',
+      'Lỗi hay gặp – số lượng vượt dự trù (số bài chấm, số sinh viên…): chỉ đề nghị tối đa bằng số đã duyệt.',
+      'Chỉ kê người đã làm việc thật và nhận tiền thật, có minh chứng (chương trình, ảnh, slide). Chi ít hơn dự trù thì đề nghị đúng số thực chi.',
+      'Bảng kê có người nhận tiền thì phải có chữ ký nhận của chính người đó.',
+      'Dùng tài khoản của chính mình trên phần mềm. Dự trù do người khác lập thì nhờ người đó lập đề nghị thanh toán, hoặc hỏi Phòng KHTC cách chuyển.',
+      'Ghi đúng nguồn kinh phí như trong dự trù (NSNN hoặc TBS – thu bổ sung).',
     ],
   },
   {
@@ -290,8 +317,8 @@ export const PROCEDURES: Procedure[] = [
         who: 'Phòng KHTC, Ban Giám hiệu',
         when: 'Tối đa 11 ngày',
         detail: ['Theo dõi trên phần mềm và Jira; bị trả lại thì sửa theo ý kiến từng dòng rồi gửi lại.', 'Nộp bản cứng dự trù đã duyệt; ghi Mã dự trù và số tiền được duyệt vào việc theo dõi của hoạt động.'],
-        docs: ['Phiếu lập dự trù kinh phí (bản in)', 'Phiếu trình'],
-        next: 'Dự trù được phê duyệt; ghi lại số tiền được duyệt.',
+        docs: ['Dự trù kinh phí (bản in)', 'Phiếu trình giải quyết công việc (in từ phần mềm, trước ngày đi)'],
+        next: 'Dự trù được phê duyệt; đã in Dự trù và Phiếu trình giải quyết công việc; ghi lại số tiền được duyệt.',
       },
       {
         phase: '3. Hồ sơ hợp đồng và thủ tục hành chính',
@@ -338,7 +365,7 @@ export const PROCEDURES: Procedure[] = [
         who: 'Đơn vị',
         when: 'Trong 20 ngày sau khi kết thúc',
         detail: [
-          'Lập giấy đề nghị thanh toán, quyết toán trên phần mềm Dự trù (xem quy trình "Thanh toán, quyết toán").',
+          'Lập, lưu rồi in Đề nghị thanh toán trên phần mềm Dự trù. Phiếu này chỉ tạo SAU khi hoạt động đã diễn ra (xem quy trình "Thanh toán, quyết toán").',
           'Hoàn thiện hồ sơ thanh toán dịch vụ (hoá đơn, hợp đồng…).',
           'Tiền chuyển cho người đề nghị, trừ tiền thuê dịch vụ chuyển cho nhà cung cấp (ví dụ nhà xe): ghi rõ từng phần ở mục Hình thức thanh toán của Giấy đề nghị.',
         ],
@@ -378,6 +405,7 @@ export const PROCEDURES: Procedure[] = [
       'Bước có nhãn "Khi phát sinh" chỉ làm khi có thuê dịch vụ hoặc đi công tác; các bước còn lại là bắt buộc.',
       'Theo dõi kinh phí ở việc tổng của hoạt động: dự trù, được duyệt, chi thực tế, đề nghị thanh toán, đã giải ngân, còn chờ, ngày nhận, chứng từ còn thiếu.',
       'Phân biệt 3 mốc: hồ sơ đã duyệt, đã quyết toán, đã thực nhận kinh phí. Còn khoản chờ giải ngân thì chưa đóng hồ sơ.',
+      'In phiếu: trước khi đi in Dự trù và Phiếu trình giải quyết công việc; sau khi đi về mới lập và in Đề nghị thanh toán.',
       'Mọi bước dự trù, tạm ứng, thanh quyết toán đều phải có mã Jira (CV 1140).',
       'Số văn bản: số văn bản của Trường và số quyết định cử đi công tác hỏi Phòng TCNS; số văn bản của Khoa hỏi chuyên viên Khoa.',
       'Đối tác yêu cầu ký thỏa thuận bảo mật (NDA): bộ hồ sơ trước chuyến đi có thêm NDA và Giấy xác nhận chữ ký của cán bộ tham gia.',
