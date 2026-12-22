@@ -310,13 +310,14 @@ export const PROCEDURES: Procedure[] = [
         when: 'Trước ngày tổ chức (kiến tập USI: trước 14h00 ngày 17/12/2026)',
         only: 'Khi có cán bộ đi công tác ngoài Trường',
         detail: [
-          'Trình quyết định cử đi công tác tới Phòng TCNS, kèm kế hoạch đã phê duyệt và bản photo dự trù kinh phí.',
-          'Ngày ban hành quyết định cử đi công tác phải trước ngày đi.',
+          'Làm ngay khi kế hoạch được duyệt: gửi công văn hoặc tờ trình đề nghị cử tới Phòng TCNS ít nhất 04 ngày làm việc trước chuyến đi (HD 2825), kèm kế hoạch đã phê duyệt và bản photo dự trù kinh phí.',
+          'Phòng TCNS soạn, trình Ban Giám hiệu ký quyết định cử đi công tác. Ngày ban hành phải trước ngày đi.',
+          'Hỏi Phòng TCNS số, ngày quyết định và ghi vào giấy đi đường. Tên người đi phải khớp giữa kế hoạch, quyết định, giấy đi đường và bảng kê công tác phí.',
           'Trình lãnh đạo lĩnh vực chuyên môn rà soát hồ sơ.',
           'Xin dấu giấy đi đường tại Phòng Hành chính.',
         ],
-        docs: ['Quyết định cử đi công tác', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
-        forms: [{ label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
+        docs: ['Công văn hoặc tờ trình đề nghị cử', 'Quyết định cử đi công tác', 'Kế hoạch đã duyệt', 'Bản photo dự trù', 'Giấy đi đường'],
+        forms: [{ label: 'Quy trình và mẫu Cử đi công tác trong nước', href: '/hanh-chinh?quy_trinh=cu-di-cong-tac' }, { label: 'Mẫu Giấy cử, Giấy đi đường, Bảng kê công tác phí', href: '/soan-thao/template?loai=cu-di-cong-tac' }],
         next: 'Có quyết định cử đi công tác (ngày ban hành trước ngày đi) và giấy đi đường đã đóng dấu.',
       },
       {
@@ -378,6 +379,8 @@ export const PROCEDURES: Procedure[] = [
       'Theo dõi kinh phí ở việc tổng của hoạt động: dự trù, được duyệt, chi thực tế, đề nghị thanh toán, đã giải ngân, còn chờ, ngày nhận, chứng từ còn thiếu.',
       'Phân biệt 3 mốc: hồ sơ đã duyệt, đã quyết toán, đã thực nhận kinh phí. Còn khoản chờ giải ngân thì chưa đóng hồ sơ.',
       'Mọi bước dự trù, tạm ứng, thanh quyết toán đều phải có mã Jira (CV 1140).',
+      'Số văn bản: số văn bản của Trường và số quyết định cử đi công tác hỏi Phòng TCNS; số văn bản của Khoa hỏi chuyên viên Khoa.',
+      'Đối tác yêu cầu ký thỏa thuận bảo mật (NDA): bộ hồ sơ trước chuyến đi có thêm NDA và Giấy xác nhận chữ ký của cán bộ tham gia.',
     ],
   },
   {
