@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { PageHead } from '@/components/PageHead';
@@ -8,7 +7,7 @@ import { coreStatus } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
 import { CoreTable } from './CoreTable';
 
-export const metadata: Metadata = { title: 'Đăng ký CORE giảng dạy' };
+export const metadata: Metadata = { title: 'Thông tin CORE' };
 
 const CORE_SITE = 'https://core.tradavn.com/';
 
@@ -96,7 +95,7 @@ export default async function CorePage() {
 
   return (
     <div>
-      <PageHead eyebrow={<Link href="/jira">Jira của tôi</Link>} title="Đăng ký CORE giảng dạy"
+      <PageHead title="Thông tin CORE"
         sub={sync
           ? `Tài khoản CORE ${sync.core_name || sync.core_email || ''} · cập nhật lúc ${fmtDateTime(sync.synced_at)}. Chỉ bạn xem được.`
           : 'Chưa có dữ liệu. Mở trang CORE, đăng nhập, rồi bấm nút “Đồng bộ Jira → UEB” trên thanh dấu trang.'}

@@ -173,7 +173,7 @@ export function GET() {
           var at = new Date();
           say('UEB · Đã cập nhật ' + j.registrations + ' đăng ký CORE' + (j.changed ? ', <b>' + j.changed + ' đăng ký đổi trạng thái</b>' : '') +
             '. Lúc ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ', tự cập nhật mỗi 10 phút khi tab này còn mở. ' +
-            '<a href="' + APP + '/jira/core" target="_blank" style="color:#fde68a;text-decoration:underline">Mở Đăng ký CORE</a>' +
+            '<a href="' + APP + '/core" target="_blank" style="color:#fde68a;text-decoration:underline">Mở Thông tin CORE</a>' +
             ' <a href="#" onclick="this.parentNode.style.display=&quot;none&quot;;return false" style="color:#fff;opacity:.7;margin-left:6px">Ẩn</a>', true);
           if (!auto || j.changed) box.style.display = '';
         });

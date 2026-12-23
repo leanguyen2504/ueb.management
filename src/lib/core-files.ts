@@ -71,7 +71,7 @@ export async function attachCoreFiles(input: {
     if (files.length) await supabase.storage.from(BUCKET).remove(files.map((f) => f.path));
     return { error: missingSql(error.message) ? SQL_HINT : errText(error) };
   }
-  revalidatePath('/jira/core');
+  revalidatePath('/core');
   return { ok: `Đã đính kèm ${rows.length} tài liệu.` };
 }
 
@@ -83,7 +83,7 @@ export async function deleteCoreFile(id: string): Promise<FormState> {
   const { count, error } = await supabase.from('core_course_files').delete({ count: 'exact' }).eq('id', fid);
   if (error) return { error: errText(error) };
   if (count && old?.file_path) await supabase.storage.from(BUCKET).remove([old.file_path]);
-  revalidatePath('/jira/core');
+  revalidatePath('/core');
   return { ok: 'Đã gỡ tài liệu.' };
 }
 
@@ -95,6 +95,6 @@ export async function updateCoreFile(input: { id: string; kind: string; label: s
     .update({ kind: kindOf(input.kind), label: input.label.trim().slice(0, 300) || null }).eq('id', fid).select('id');
   if (error) return { error: errText(error) };
   if (!data?.length) return { error: 'Không tìm thấy tài liệu này.' };
-  revalidatePath('/jira/core');
+  revalidatePath('/core');
   return { ok: 'Đã lưu.' };
 }
