@@ -25,12 +25,14 @@ type Props = {
   // Nút thêm ở thanh công cụ (ví dụ chọn vai trò).
   toolbar?: React.ReactNode;
   searchPlaceholder?: string;
+  // Vẽ riêng ô của một số cột (ví dụ nút đính kèm). Giá trị trong cells vẫn dùng để tìm, lọc, xuất Excel.
+  render?: Record<string, (r: Row) => React.ReactNode>;
 };
 
 const nf = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
-export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.', pageSize = 50, exportName, initialSort, toolbar, searchPlaceholder }: Props) {
+export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.', pageSize = 50, exportName, initialSort, toolbar, searchPlaceholder, render }: Props) {
   const defaults = useMemo(() => columns.filter((c) => !c.hidden).map((c) => c.key), [columns]);
   const [shown, setShown] = useState<string[]>(defaults);
   const [dense, setDense] = useState(false);
@@ -224,7 +226,7 @@ export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.'
                 const f = filters[c.key];
                 const on = active.some(([k]) => k === c.key);
                 return (
-                  <th key={c.key} className={`relative whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''} ${pad}`} title={c.help}
+                  <th key={c.key} className={`relative whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''} ${pad}`} title={c.help} style={widthStyle(c)}
                     aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                     <span className={`inline-flex items-center gap-0.5 ${c.align === 'right' ? 'flex-row-reverse' : ''}`}>
                       <button type="button" onClick={() => cycleSort(c.key)} className="hover:text-slate-900 dark:hover:text-white">
@@ -271,8 +273,8 @@ export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.'
                       </td>
                     )}
                     {cols.map((c) => (
-                      <td key={c.key} className={`${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.nowrap ? 'whitespace-nowrap' : ''} ${c.wide ? 'min-w-64' : ''} ${pad}`}>
-                        <CellView c={r.cells[c.key]} type={c.type} dense={dense} />
+                      <td key={c.key} className={`${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.nowrap ? 'whitespace-nowrap' : ''} ${c.wide && !c.width ? 'min-w-64' : ''} ${pad}`} style={widthStyle(c)}>
+                        {render?.[c.key] ? render[c.key](r) : <CellView c={r.cells[c.key]} type={c.type} dense={dense} />}
                       </td>
                     ))}
                   </tr>
@@ -324,6 +326,9 @@ export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.'
     </div>
   );
 }
+
+const widthStyle = (c: Column): React.CSSProperties | undefined =>
+  c.width || c.maxWidth ? { minWidth: c.width, maxWidth: c.maxWidth } : undefined;
 
 function RowFrag({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

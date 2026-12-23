@@ -35,6 +35,10 @@ export type Column = {
   nowrap?: boolean;
   // Cột chữ dài: đặt độ rộng tối thiểu.
   wide?: boolean;
+  // Độ rộng tối thiểu (px), dùng thay cho `wide` khi cần chỉnh riêng từng cột.
+  width?: number;
+  // Độ rộng tối đa (px): chữ dài thì xuống dòng thay vì kéo giãn bảng.
+  maxWidth?: number;
   // Cộng tổng ở cuối bảng (cột số).
   total?: boolean;
   help?: string;
