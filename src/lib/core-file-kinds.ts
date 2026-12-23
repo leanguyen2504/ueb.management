@@ -20,7 +20,7 @@ export type CoreFile = {
   file_size: number | null;
 };
 
-export const coreFileHref = (f: CoreFile) => (f.file_path ? `/jira/core/tep?p=${encodeURIComponent(f.file_path)}` : f.url!);
+export const coreFileHref = (f: CoreFile) => (f.file_path ? `/core/tep?p=${encodeURIComponent(f.file_path)}` : f.url!);
 
 export function coreFileTitle(f: CoreFile) {
   if (f.label) return f.label;

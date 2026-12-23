@@ -7,7 +7,7 @@ export type PreviewTarget =
   | { source: 'stored'; href: string; name: string; kind: PreviewKind } // tệp tải lên web (/hop/tep?p=…)
   | { source: 'google'; href: string; name: string; embed: string }; // link Google Drive/Docs
 
-const STORED = /^\/(hop|nhom|viec|nguoi|jira\/core)\/tep$/;
+const STORED = /^\/(hop|nhom|viec|nguoi|core)\/tep$/;
 
 export function extOf(name: string) {
   return name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1]?.toLowerCase() ?? '';

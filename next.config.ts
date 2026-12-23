@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     // không phải chờ máy chủ. Lưu, sửa, xóa (server action có revalidatePath) vẫn làm mới ngay.
     staleTimes: { dynamic: 30 },
   },
+  async redirects() {
+    // Thông tin CORE đã tách khỏi Jira của tôi; giữ link cũ (dấu trang, tab đang mở).
+    return [{ source: '/jira/core/:path*', destination: '/core/:path*', permanent: false }];
+  },
   async headers() {
     return [
       {
