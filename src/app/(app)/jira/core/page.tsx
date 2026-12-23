@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { PageHead } from '@/components/PageHead';
-import { DataTable } from '@/components/table/DataTable';
 import type { Column, Row, Tone } from '@/components/table/types';
 import { coreStatus } from '@/lib/core';
+import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
+import { CoreTable } from './CoreTable';
 
 export const metadata: Metadata = { title: 'Đăng ký CORE giảng dạy' };
 
@@ -31,14 +32,17 @@ type Sync = { core_email: string | null; core_name: string | null; row_count: nu
 
 const TONE: Record<string, Tone> = { muted: 'muted', warn: 'warn', ok: 'ok', bad: 'danger' };
 
+// Độ rộng (px) chọn sao cho bảng vừa màn hình laptop: tên học phần và tài liệu rộng hơn,
+// các cột ngắn (loại, trạng thái) không xuống dòng.
 const COLUMNS: Column[] = [
-  { key: 'course', label: 'Học phần', wide: true },
-  { key: 'type', label: 'Loại CORE', type: 'enum' },
-  { key: 'wave', label: 'Đợt', type: 'enum' },
-  { key: 'status', label: 'Trạng thái', type: 'enum' },
-  { key: 'approve', label: 'Kết quả duyệt', type: 'enum', hidden: true },
-  { key: 'opinion', label: 'Ý kiến duyệt', wide: true },
-  { key: 'since', label: 'Đổi trạng thái lúc', type: 'date', nowrap: true },
+  { key: 'course', label: 'Học phần', width: 220, maxWidth: 320 },
+  { key: 'type', label: 'Loại CORE', type: 'enum', nowrap: true },
+  { key: 'wave', label: 'Đợt', type: 'enum', width: 150, nowrap: true },
+  { key: 'status', label: 'Trạng thái', type: 'enum', nowrap: true },
+  { key: 'files', label: 'Tài liệu học phần', type: 'tags', width: 230, maxWidth: 320, help: 'Đề cương, slide, giáo trình… gắn bằng link Drive hoặc tải tệp lên' },
+  { key: 'opinion', label: 'Ý kiến duyệt', width: 160, maxWidth: 280 },
+  { key: 'approve', label: 'Kết quả duyệt', type: 'enum', hidden: true, nowrap: true },
+  { key: 'since', label: 'Đổi trạng thái', type: 'date', nowrap: true, hidden: true },
   { key: 'dept', label: 'Bộ môn', type: 'enum', hidden: true },
 ];
 
@@ -46,17 +50,26 @@ const COLUMNS: Column[] = [
 // Chỉ đọc: muốn đăng ký, sửa hay xin xoá thì làm trên trang CORE rồi bấm nút để cập nhật lại.
 export default async function CorePage() {
   const { supabase } = await requireSession();
-  const [{ data: regs }, { data: sync }] = await Promise.all([
+  const [{ data: regs }, { data: sync }, filesRes] = await Promise.all([
     supabase.from('core_registrations')
       .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
     supabase.from('core_sync').select('core_email, core_name, row_count, synced_at').maybeSingle<Sync>(),
+    supabase.from('core_course_files').select('id, course_key, kind, label, url, file_path, file_name, file_size')
+      .order('kind').order('created_at').returns<CoreFile[]>(),
   ]);
+  // Chưa chạy SQL 20261223000001 thì ẩn nút đính kèm, bảng vẫn hiện bình thường.
+  const filesOn = !filesRes.error;
+  const files = filesRes.data ?? [];
+  const courseOf: Record<string, { key: string; name: string }> = {};
   const list = regs ?? [];
   const count = (s: string) => list.filter((r) => (r.status || '').toUpperCase() === s).length;
 
   const rows: Row[] = list.map((r) => {
     const st = coreStatus(r.status);
+    const key = r.course_code || r.course_name;
+    if (key) courseOf[r.reg_id] = { key, name: [r.course_name, r.course_code].filter(Boolean).join(' · ') };
+    const mine = key ? files.filter((f) => f.course_key === key) : [];
     const opinion = [r.approve_opinion, r.training_opinion && `Phòng Đào tạo: ${r.training_opinion}`, r.delete_reason && `Lý do xoá: ${r.delete_reason}`]
       .filter(Boolean).join(' · ');
     return {
@@ -66,13 +79,15 @@ export default async function CorePage() {
         course: { v: r.course_name || r.course_code || r.reg_id, sub: r.course_name && r.course_code ? r.course_code : undefined },
         type: r.core_type,
         wave: r.wave_name,
+        files: { items: mine.map((f) => ({ t: `${CORE_FILE_KINDS[f.kind]}: ${coreFileTitle(f)}`, href: coreFileHref(f) })) },
         status: { v: st.label, tone: TONE[st.tone] },
         approve: r.approve_status ? coreStatus(r.approve_status).label : null,
         opinion: opinion || null,
-        since: { v: r.status_since.slice(0, 10), t: fmtDateTime(r.status_since) },
+        since: { v: r.status_since.slice(0, 10), title: fmtDateTime(r.status_since) },
         dept: r.department_name,
       },
       detail: [
+        { label: 'Đổi trạng thái lúc', value: fmtDateTime(r.status_since), cols: ['since'] },
         { label: 'Tạo trên CORE', value: fmtDateTime(r.created_at_source) },
         { label: 'Sửa lần cuối trên CORE', value: fmtDateTime(r.updated_at_source) },
       ],
@@ -97,8 +112,7 @@ export default async function CorePage() {
         </div>
       )}
 
-      <DataTable id="core" columns={COLUMNS} rows={rows} exportName="dang-ky-core"
-        empty="Chưa có đăng ký CORE nào được đồng bộ." />
+      <CoreTable columns={COLUMNS} rows={rows} files={files} courseOf={courseOf} enabled={filesOn} />
 
       <details className="mt-6 text-sm muted">
         <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-300">Cách cập nhật</summary>
@@ -107,6 +121,7 @@ export default async function CorePage() {
           <li>Nút đọc mục “Đăng ký của tôi” bằng phiên đăng nhập CORE của bạn trong trình duyệt; mật khẩu và mã đăng nhập CORE không gửi về web này. Để tab CORE mở thì tự cập nhật mỗi 10 phút.</li>
           <li>Web chỉ đọc từ CORE. Đăng ký mới, sửa hay xin xoá làm trên trang CORE, rồi bấm nút để cập nhật lại ở đây.</li>
           <li>Chỉ lưu khi email đăng nhập CORE trùng email tài khoản web.</li>
+          <li>Cột “Tài liệu học phần”: bấm “＋ Đính kèm” để dán link Google Drive hoặc tải tệp (đề cương, slide…). Tài liệu gắn theo mã học phần, dùng chung cho mọi đợt, và không bị mất khi đồng bộ lại từ CORE.</li>
         </ul>
       </details>
     </div>
