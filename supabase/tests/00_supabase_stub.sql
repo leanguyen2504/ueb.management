@@ -20,3 +20,22 @@ grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+
+-- Giả lập phần tối thiểu của Common Workspace (schema cw, cw_private, nằm chung dự án Supabase nhưng không
+-- thuộc repo này) mà migration 20261219000001 dùng tới. Mặc định chưa ai khai Gmail gửi thư.
+create schema if not exists cw;
+create schema if not exists cw_private;
+create table if not exists cw.member_profiles (user_id uuid primary key, personal_email text);
+create table if not exists cw_private.mail_senders (user_id uuid primary key);
+create table if not exists cw_private.notification_email_outbox (
+  id bigint generated always as identity primary key,
+  recipient_id uuid,
+  to_email text,
+  kind text,
+  subject text,
+  body text,
+  link text
+);
+create or replace function cw_private.person_user_ids(p_user uuid) returns uuid[] language sql stable as $$
+  select array[p_user]
+$$;
