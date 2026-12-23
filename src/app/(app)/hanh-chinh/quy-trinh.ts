@@ -56,6 +56,10 @@ export const SOURCES: Source[] = [
 // Đường dẫn phần mềm dự trù kinh phí của Trường (địa chỉ cũ http://112.137.137.119 trong HD 3803 không còn mở được, kiểm tra 22/12/2026).
 export const PHAN_MEM_DU_TRU = 'https://dutru.ueb.edu.vn/default.aspx';
 
+// Thứ tự duyệt theo thông báo của Phòng KH-TC (ghi nhận 23/12/2026).
+const DU_TRU_TRUOC = 'Quy định mới (23/12/2026): dự trù duyệt trên phần mềm xong phải trình bản cứng; bản cứng được duyệt mới trình hồ sơ thanh toán.';
+const HOP_DONG_TRUOC = 'Quy định mới (23/12/2026): hợp đồng và biên bản thanh lý hợp đồng đều phải được phê duyệt trước khi làm đề nghị thanh toán.';
+
 const JIRA_PTTC = 'Khi tạo mã Jira bắt buộc chọn trường "Phương thức tài chính", rồi chọn';
 
 const USI_SAMPLES: Procedure['samples'] = [
@@ -166,8 +170,17 @@ export const PROCEDURES: Procedure[] = [
         ],
         docs: ['Dự trù kinh phí (bản in)', 'Phiếu trình giải quyết công việc (bản in)'],
       },
+      {
+        title: 'Trình dự trù bản cứng, chờ duyệt',
+        who: 'Đơn vị → Phòng KH-TC → Ban Giám hiệu → Khoa',
+        when: 'Trước khi trình hồ sơ thanh toán',
+        detail: ['Trình ký bản cứng, chờ bản đã duyệt gửi về Khoa; scan lưu lại.', DU_TRU_TRUOC],
+        docs: ['Dự trù bản cứng đã duyệt'],
+        next: 'Có dự trù bản cứng đã duyệt.',
+      },
     ],
     rules: [
+      'Khoản phát sinh không có trong Quy chế chi tiêu nội bộ (QCCTNB): phải lập dự trù theo quy trình này.',
       'In phiếu theo đúng thời điểm: Dự trù kinh phí và Phiếu trình giải quyết công việc in TRƯỚC khi đi; Đề nghị thanh toán chỉ lập và in SAU khi hoạt động đã diễn ra.',
       'Dự trù đã duyệt thì coi như chốt: danh sách, bảng kê sau này phải làm khớp với dự trù và kế hoạch, nên đọc kỹ trước khi gửi.',
       'Người lập dự trù dùng tài khoản của chính mình. Chọn sẵn từ đầu ai sẽ lập đề nghị thanh toán; chưa có tài khoản thì hỏi Phòng KHTC sớm.',
@@ -215,6 +228,14 @@ export const PROCEDURES: Procedure[] = [
     deadline: 'Gửi Phòng KHTC trong 20 ngày sau khi kết thúc',
     sources: ['4783', '1140', '3803', 'khtc-1712', 'quy-trinh-ho-so'],
     steps: [
+      {
+        title: 'Kiểm tra đủ điều kiện duyệt',
+        who: 'Đơn vị',
+        when: 'Trước khi làm đề nghị thanh toán',
+        detail: [DU_TRU_TRUOC, HOP_DONG_TRUOC],
+        docs: ['Dự trù bản cứng đã duyệt', 'Hợp đồng và biên bản thanh lý đã duyệt (nếu có hợp đồng)'],
+        next: 'Đủ các bản đã duyệt. Thiếu một bản thì chưa làm đề nghị thanh toán.',
+      },
       {
         title: 'Tổ chức và hoàn thiện hồ sơ, chứng từ',
         who: 'Đơn vị',
@@ -370,6 +391,8 @@ export const PROCEDURES: Procedure[] = [
         who: 'Đơn vị',
         when: 'Trong 20 ngày sau khi kết thúc',
         detail: [
+          DU_TRU_TRUOC,
+          HOP_DONG_TRUOC,
           'Lập, lưu rồi in Đề nghị thanh toán trên phần mềm Dự trù. Phiếu này chỉ tạo SAU khi hoạt động đã diễn ra (xem quy trình "Thanh toán, quyết toán").',
           'Hoàn thiện hồ sơ thanh toán dịch vụ (hoá đơn, hợp đồng…).',
           'Tiền chuyển cho người đề nghị, trừ tiền thuê dịch vụ chuyển cho nhà cung cấp (ví dụ nhà xe): ghi rõ từng phần ở mục Hình thức thanh toán của Giấy đề nghị.',
@@ -491,7 +514,7 @@ export const PROCEDURES: Procedure[] = [
         detail: ['Dùng đúng mẫu đã duyệt trên Jira; nộp bản cứng cho Phòng KH-TC trình Ban Giám hiệu ký như hợp đồng.'],
         docs: ['Biên bản thanh lý hợp đồng'],
         forms: [{ label: 'Biên bản in kèm mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }],
-        next: 'Biên bản thanh lý đã ký.',
+        next: 'Biên bản thanh lý đã được phê duyệt, ký đủ.',
       },
       {
         title: 'Lấy hóa đơn điện tử',
@@ -508,7 +531,7 @@ export const PROCEDURES: Procedure[] = [
         title: 'Ghép bộ hồ sơ và nộp Phòng KH-TC',
         who: 'Đơn vị',
         when: 'Trong 20 ngày sau khi kết thúc hoạt động',
-        detail: ['Kèm chủ trương/kế hoạch, dự toán đã duyệt và Giấy đề nghị thanh toán: có sẵn mẫu trên phần mềm dự trù, tải xuống rồi ký (xem quy trình Thanh toán, quyết toán).'],
+        detail: [DU_TRU_TRUOC, HOP_DONG_TRUOC, 'Kèm chủ trương/kế hoạch, dự toán đã duyệt và Giấy đề nghị thanh toán: có sẵn mẫu trên phần mềm dự trù, tải xuống rồi ký (xem quy trình Thanh toán, quyết toán).'],
         docs: ['Kế hoạch đã duyệt', 'Dự toán đã duyệt', 'Giấy đề nghị thanh toán', 'Các giấy tờ hợp đồng ở trên'],
         next: 'Phòng KH-TC nhận đủ hồ sơ.',
         forms: [{ label: 'Phần mềm dự trù: tải Giấy đề nghị thanh toán', href: PHAN_MEM_DU_TRU }],
