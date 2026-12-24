@@ -18,7 +18,7 @@ import { dayStart, vnDayOf } from '@/components/calendar/time';
 import { rangeOf } from '@/components/calendar/range';
 import { LichTabs } from './tabs';
 import { loadPersonal } from '@/lib/personal-data';
-import { KIND_LABEL, ROLE_LABEL, PLACE_LABEL, STATUS_LABEL } from '@/lib/attendance';
+import { CAT_COLOR, KIND_LABEL, ROLE_LABEL, PLACE_LABEL, STATUS_LABEL, TEACH_LABEL } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { addDay } from '@/components/calendar/time';
 
@@ -76,7 +76,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const sources: CalSource[] = [
     { key: 'nhom', label: 'Lịch nhóm', color: '#039be5' },
     { key: 'gap', label: 'Lịch gặp', color: '#33b679' },
-    ...(personal ? [{ key: 'ca_nhan', label: 'Lịch cá nhân', color: '#8e24aa' }] : []),
+    ...(personal ? [{ key: 'ca_nhan', label: 'Lịch cá nhân', color: '#8e24aa' }, { key: 'du_kien', label: 'Lịch dự kiến', color: CAT_COLOR.du_kien }] : []),
   ];
   // Mỗi lịch Google một màu cố định theo thứ tự thêm vào.
   (gSources ?? []).forEach((g, i) => sources.push({ key: `g:${g.id}`, label: g.label, color: PALETTE[(i + 2) % PALETTE.length] }));
@@ -118,14 +118,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     const open = [{ href: `/lich/ca-nhan?xem=${view}&ngay=${anchor}`, label: 'Mở lịch cá nhân' }];
     return [
       ...personal.items.filter((i) => i.status !== 'declined').map((i): CalItem => ({
-        key: `p-${i.id}`, source: 'ca_nhan',
-        title: `${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
+        key: `p-${i.id}`, source: i.planned ? 'du_kien' : 'ca_nhan',
+        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
-        sub: [KIND_LABEL[i.kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
+        sub: [KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${personal.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`].filter(Boolean).join(' · '),
-        location: i.location, description: i.description, links: open,
+        location: i.location, description: i.description,
+        links: [...open, ...(i.evidence_url ? [{ href: i.evidence_url, label: 'Minh chứng (Drive)', external: true }] : [])],
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
-        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place },
+        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place, planned: Boolean(i.planned), evidence_url: i.evidence_url ?? null },
         convert: i.assigned_by ? undefined : { table: 'personal_items', id: i.id, kind: i.kind },
       })),
       ...personal.requests.filter((r) => r.state !== 'rejected' && r.to >= from && r.from < to).map((r): CalItem => ({

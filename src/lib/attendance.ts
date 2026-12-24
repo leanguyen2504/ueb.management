@@ -18,14 +18,47 @@ export type PersonalStatus = 'pending' | 'accepted' | 'declined' | 'done';
 export type CheckinPlace = 'truong' | 'khoa' | 'giang' | 'cong_tac' | 'tu_xa';
 
 // Loại giờ của lịch dạy: tự cộng vào Giờ giảng dạy ở Common Workspace. Nghe giảng không phải giờ dạy.
-export type TeachKind = 'dai_hoc' | 'tro_giang' | 'tieng_anh' | 'khac' | 'nghe_giang';
+export type TeachKind = 'dai_hoc' | 'tro_giang' | 'tieng_anh' | 'khac' | 'nghe_giang' | 'giang_thu' | 'sinh_hoat_cm' | 'boi_duong';
 export const TEACH_LABEL: Record<TeachKind, string> = {
   dai_hoc: 'Giảng dạy đại học',
   tro_giang: 'Trợ giảng đại học',
   tieng_anh: 'Dạy tiếng Anh',
   khac: 'Dạy kèm khác',
   nghe_giang: 'Đi nghe giảng (không tính giờ)',
+  giang_thu: 'Giảng thử – TC4 CORE (không tính giờ)',
+  sinh_hoat_cm: 'Sinh hoạt chuyên môn – TC2 CORE (không tính giờ)',
+  boi_duong: 'Học tập bồi dưỡng – TC3 CORE (không tính giờ)',
 };
+
+// Nhóm lịch để tách màu và tổng kết giờ, minh chứng (giờ giảng, trợ giảng, minh chứng CORE).
+// Lịch dự kiến (planned) luôn tách riêng, màu xám, chưa tính giờ cho tới khi xác nhận đã diễn ra.
+export type PersonalCat = 'du_kien' | 'giang_that' | 'tro_giang' | 'giang_thu' | 'chuyen_mon';
+export const CAT_LABEL: Record<PersonalCat, string> = {
+  giang_that: 'Giảng dạy (giờ giảng)',
+  tro_giang: 'Trợ giảng (TC1)',
+  giang_thu: 'Giảng thử (TC4)',
+  chuyen_mon: 'Sinh hoạt CM, bồi dưỡng (TC2, TC3)',
+  du_kien: 'Lịch dự kiến',
+};
+export const CAT_COLOR: Record<PersonalCat, string> = {
+  giang_that: '#8b1c24',
+  tro_giang: '#ef6c00',
+  giang_thu: '#6a1b9a',
+  chuyen_mon: '#00897b',
+  du_kien: '#9e9e9e',
+};
+export function personalCategory(i: Pick<PersonalItem, 'kind' | 'teach_kind' | 'role' | 'planned'>): PersonalCat | null {
+  if (i.planned) return 'du_kien';
+  if (i.kind !== 'giang_day') return null;
+  if (i.teach_kind === 'tro_giang' || (i.role === 'tro_giang' && (!i.teach_kind || i.teach_kind === 'dai_hoc'))) return 'tro_giang';
+  if (i.teach_kind === 'giang_thu') return 'giang_thu';
+  if (i.teach_kind === 'sinh_hoat_cm' || i.teach_kind === 'boi_duong') return 'chuyen_mon';
+  if (i.teach_kind === 'dai_hoc') return 'giang_that';
+  return null;
+}
+// Số giờ của một mục (cả ngày tính 0: không phải buổi dạy).
+export const itemHours = (i: Pick<PersonalItem, 'starts_at' | 'ends_at' | 'all_day'>) =>
+  i.all_day ? 0 : Math.max(0, (Date.parse(i.ends_at) - Date.parse(i.starts_at)) / 3600000);
 
 export type PersonalItem = {
   id: string;
@@ -43,6 +76,10 @@ export type PersonalItem = {
   description: string | null;
   status: PersonalStatus;
   response_note: string | null;
+  // Lịch dự kiến: hiện màu xám, chưa tính giờ, chưa kéo sang Common Workspace.
+  planned?: boolean;
+  // Minh chứng: link Google Drive.
+  evidence_url?: string | null;
 };
 
 export type Checkin = { day: string; place: CheckinPlace; note: string | null; checked_at: string };

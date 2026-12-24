@@ -67,7 +67,7 @@ export function PersonalItemForm({ people, defaultDay, assign }: { people: Perso
             <option value="">Chưa chọn (chưa tính giờ)</option>
             {Object.entries(TEACH_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <p className="mt-1 text-xs muted">Giờ đã dạy tự cộng vào Common Workspace → Học vị, học hàm.</p>
+          <p className="mt-1 text-xs muted">Giờ giảng dạy, trợ giảng tự cộng vào Common Workspace (lịch tạo từ 24/12/2026, không trùng giờ lịch đã có ở Common Workspace). Giảng thử, sinh hoạt chuyên môn, bồi dưỡng là minh chứng CORE, không tính giờ.</p>
         </div>
       )}
       <label className="flex items-center gap-2 text-sm">
@@ -113,6 +113,14 @@ export function PersonalItemForm({ people, defaultDay, assign }: { people: Perso
             </select>
           </div>
         )}
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="planned" defaultChecked={ed ? raw.planned === true : false} className="mt-0.5" />
+        <span>Lịch dự kiến <span className="muted">(hiện màu xám, chưa tính giờ, chưa kéo sang Common Workspace; bỏ chọn hoặc bấm “Đã diễn ra” khi buổi đó diễn ra thật)</span></span>
+      </label>
+      <div>
+        <label className="label" htmlFor="pi-ev">Minh chứng (link Google Drive)</label>
+        <input id="pi-ev" name="evidence_url" type="url" maxLength={1000} className="input" defaultValue={str('evidence_url')} placeholder="https://drive.google.com/…" />
       </div>
       <div><label className="label" htmlFor="pi-desc">Ghi chú</label><textarea id="pi-desc" name="description" rows={2} maxLength={4000} className="input" defaultValue={ed?.description ?? ''} /></div>
       <FormMessage state={state} />
