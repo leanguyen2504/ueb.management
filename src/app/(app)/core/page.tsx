@@ -6,6 +6,8 @@ import type { Column, Row, Tone } from '@/components/table/types';
 import { CORE_CRITERIA, coreStatus, criterionState } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
 import { CoreTable } from './CoreTable';
+import { CoreReportButton } from './CoreReportButton';
+import type { ReportReg } from '@/lib/core-report';
 
 export const metadata: Metadata = { title: 'Thông tin CORE' };
 
@@ -35,6 +37,9 @@ type Reg = {
   tc3_3: string | null;
   tc3_4: string | null;
   proof: boolean | null;
+  dept_new: string | null;
+  dept_old: string | null;
+  faculty: string | null;
 };
 type Sync = { core_email: string | null; core_name: string | null; row_count: number; synced_at: string };
 
@@ -62,7 +67,7 @@ export default async function CorePage() {
   const { supabase } = await requireSession();
   const [{ data: regs }, { data: sync }, filesRes] = await Promise.all([
     supabase.from('core_registrations')
-      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof')
+      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof, dept_new:raw->course->newDepartment->>name, dept_old:raw->course->>departmentName, faculty:raw->course->>facultyName')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
     supabase.from('core_sync').select('core_email, core_name, row_count, synced_at').maybeSingle<Sync>(),
     supabase.from('core_course_files').select('id, course_key, kind, label, url, file_path, file_name, file_size')
@@ -75,6 +80,11 @@ export default async function CorePage() {
   const list = regs ?? [];
   const count = (s: string) => list.filter((r) => (r.status || '').toUpperCase() === s).length;
   const today = new Date();
+  const deptOf = (r: Reg) => r.department_name || r.dept_new || r.dept_old || null;
+  const report: ReportReg[] = list.map((r) => ({
+    code: r.course_code, name: r.course_name, dept: deptOf(r), faculty: r.faculty, coreType: r.core_type, status: r.status,
+    wave: r.wave_name, createdAt: r.created_at_source, proof: r.proof, tc1: r.tc1, tc2: r.tc2, tc3: r.tc3, tc4: r.tc4,
+  }));
   // Đếm số đăng ký đã hoàn thành từng tiêu chuẩn (bỏ đăng ký đã xoá, bị từ chối).
   const live = list.filter((r) => !['DELETED', 'REJECTED'].includes((r.status || '').toUpperCase()));
   const done = (k: 'tc1' | 'tc2' | 'tc3' | 'tc4') => live.filter((r) => criterionState(r[k], today).tone === 'ok').length;
@@ -99,7 +109,7 @@ export default async function CorePage() {
         approve: r.approve_status ? coreStatus(r.approve_status).label : null,
         opinion: opinion || null,
         since: { v: r.status_since.slice(0, 10), title: fmtDateTime(r.status_since) },
-        dept: r.department_name,
+        dept: deptOf(r),
         proof: r.proof ? { v: 'Đã có', tone: 'ok' } : { v: 'Chưa', tone: 'muted' },
         ...Object.fromEntries(CORE_CRITERIA.map((c) => {
           const s = criterionState(r[c.key], today);
@@ -121,7 +131,7 @@ export default async function CorePage() {
         sub={sync
           ? `Tài khoản CORE ${sync.core_name || sync.core_email || ''} · cập nhật lúc ${fmtDateTime(sync.synced_at)}. Chỉ bạn xem được.`
           : 'Chưa có dữ liệu. Mở trang CORE, đăng nhập, rồi bấm nút “Đồng bộ Jira → UEB” trên thanh dấu trang.'}
-        actions={<a className="btn" href={CORE_SITE} target="_blank" rel="noopener noreferrer">Mở trang đăng ký CORE ↗</a>} />
+        actions={<div className="flex flex-wrap gap-2"><CoreReportButton regs={report} teacher={sync?.core_name || sync?.core_email || 'Giảng viên'} /><a className="btn" href={CORE_SITE} target="_blank" rel="noopener noreferrer">Mở trang đăng ký CORE ↗</a></div>} />
 
       {sync && (
         <div className="mb-4 flex flex-wrap gap-2 text-sm">
@@ -178,6 +188,7 @@ export default async function CorePage() {
           <li>Nút đọc mục “Đăng ký của tôi” bằng phiên đăng nhập CORE của bạn trong trình duyệt; mật khẩu và mã đăng nhập CORE không gửi về web này. Để tab CORE mở thì tự cập nhật mỗi 10 phút.</li>
           <li>Web chỉ đọc từ CORE. Đăng ký mới, sửa hay xin xoá làm trên trang CORE, rồi bấm nút để cập nhật lại ở đây.</li>
           <li>Chỉ lưu khi email đăng nhập CORE trùng email tài khoản web.</li>
+          <li>“Tải báo cáo Excel”: trang Tổng quan và danh sách CORE 1 (bộ môn mình), CORE 2 (bộ môn khác cùng khoa), CORE 3 (ngoài khoa), kèm tiêu chuẩn TC1–TC4. Bộ môn của bạn được suy ra từ các đăng ký đã khai CORE 1. Nút “Excel” trong bảng chỉ tải phần đang lọc.</li>
           <li>Cột “Tài liệu học phần”: bấm “＋ Đính kèm” để dán link Google Drive hoặc tải tệp (đề cương, slide…). Tài liệu gắn theo mã học phần, dùng chung cho mọi đợt, và không bị mất khi đồng bộ lại từ CORE.</li>
         </ul>
       </details>
