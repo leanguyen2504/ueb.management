@@ -7,7 +7,8 @@ import { errText, fromLocalInput, dayStartIso, addDays, vnDay } from '@/lib/form
 import type { FormState } from '@/components/FormMessage';
 
 const KINDS = ['giang_day', 'su_kien', 'cong_viec', 'khac'];
-const TEACH = ['dai_hoc', 'tro_giang', 'tieng_anh', 'khac', 'nghe_giang'];
+const TEACH = ['dai_hoc', 'tro_giang', 'tieng_anh', 'khac', 'nghe_giang', 'giang_thu', 'sinh_hoat_cm', 'boi_duong'];
+const DRIVE = /^https:\/\/(drive|docs)\.google\.com\/\S+$/i;
 const ROLES = ['giang_vien_chinh', 'tro_giang', 'bao_cao_vien', 'to_chuc', 'tham_du', 'thuc_hien'];
 const PLACES = ['truong', 'khoa', 'ngoai_truong', 'truc_tuyen'];
 const CHECKIN = ['truong', 'khoa', 'giang', 'cong_tac', 'tu_xa'];
@@ -31,6 +32,8 @@ function itemFields(form: FormData) {
   if (teach && !TEACH.includes(teach)) return { error: 'Loại giờ dạy không hợp lệ.' } as const;
   if (role && !ROLES.includes(role)) return { error: 'Vai trò không hợp lệ.' } as const;
   if (place && !PLACES.includes(place)) return { error: 'Nơi làm việc không hợp lệ.' } as const;
+  const evidence = text(form, 'evidence_url') || null;
+  if (evidence && (!DRIVE.test(evidence) || evidence.length > 1000)) return { error: 'Minh chứng phải là link Google Drive hoặc Google Docs (https://drive.google.com/… hoặc https://docs.google.com/…).' } as const;
 
   // Cả ngày: chọn ngày; có giờ: chọn giờ bắt đầu, kết thúc.
   const allDay = form.get('all_day') === 'on';
@@ -54,6 +57,8 @@ function itemFields(form: FormData) {
       kind, teach_kind: teach, role, place, title, all_day: allDay, starts_at, ends_at,
       location: text(form, 'location') || null,
       description: text(form, 'description') || null,
+      planned: form.get('planned') === 'on',
+      evidence_url: evidence,
     },
   } as const;
 }
@@ -114,6 +119,15 @@ export async function respondPersonalItem(form: FormData) {
   const supabase = await createClient();
   const note = text(form, 'note');
   await supabase.from('personal_items').update({ status, ...(note ? { response_note: note.slice(0, 1000) } : {}) }).eq('id', id);
+  refresh();
+}
+
+// Lịch dự kiến đã diễn ra thật: bỏ đánh dấu dự kiến để tính giờ và kéo sang Common Workspace.
+export async function confirmPlannedItem(form: FormData) {
+  const id = uuidOrNull(text(form, 'id'));
+  if (!id) return;
+  const supabase = await createClient();
+  await supabase.from('personal_items').update({ planned: false }).eq('id', id);
   refresh();
 }
 

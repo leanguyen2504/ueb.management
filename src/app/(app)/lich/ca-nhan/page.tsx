@@ -6,7 +6,7 @@ import { serverEnv } from '@/lib/env';
 import { fmtDate } from '@/lib/format';
 import { loadPeople } from '@/lib/people';
 import { loadColleagues, loadPersonal } from '@/lib/personal-data';
-import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, type PersonalItem } from '@/lib/attendance';
+import { CAT_COLOR, CAT_LABEL, CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, itemHours, personalCategory, type PersonalCat, type PersonalItem } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { VIEW_LABEL, type CalItem, type CalSource, type CalView } from '@/components/calendar/types';
@@ -14,15 +14,16 @@ import { addDay, dayStart, hhmm, vnDayOf } from '@/components/calendar/time';
 import { rangeOf } from '@/components/calendar/range';
 import { LichTabs } from '../tabs';
 import { PersonalItemForm } from './PersonalForms';
-import { deletePersonalItem, respondPersonalItem } from './actions';
+import { confirmPlannedItem, deletePersonalItem, respondPersonalItem } from './actions';
 import { moveCalendarItem } from '@/lib/calendar-actions';
 
 export const metadata: Metadata = { title: 'Lịch cá nhân' };
 
 const VIEWS = Object.keys(VIEW_LABEL) as CalView[];
 
+const CATS: PersonalCat[] = ['giang_that', 'tro_giang', 'giang_thu', 'chuyen_mon', 'du_kien'];
 const SOURCES: CalSource[] = [
-  { key: 'day_dai_hoc', label: 'Giảng dạy đại học', color: '#8b1c24' },
+  ...CATS.map((c) => ({ key: c, label: CAT_LABEL[c], color: CAT_COLOR[c] })),
   { key: 'giang_day', label: 'Lịch dạy khác', color: '#8e24aa' },
   { key: 'nghe_giang', label: 'Đi nghe giảng', color: '#7986cb' },
   { key: 'su_kien', label: 'Sự kiện', color: '#f4511e' },
@@ -65,21 +66,24 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
       .filter((i) => i.status !== 'declined')
       .map((i): CalItem => ({
         key: `p-${i.id}`,
-        source: i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec'
-          : i.kind === 'giang_day' && (i.teach_kind === 'dai_hoc' || i.teach_kind === 'tro_giang') ? 'day_dai_hoc'
-          : i.kind === 'giang_day' && i.teach_kind === 'nghe_giang' ? 'nghe_giang' : i.kind,
-        title: `${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
+        source: personalCategory(i) ?? (i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec'
+          : i.kind === 'giang_day' && i.teach_kind === 'nghe_giang' ? 'nghe_giang' : i.kind),
+        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
         sub: [
           KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${data.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`,
         ].filter(Boolean).join(' · '),
         location: i.location, description: i.description,
-        links: i.assigned_by && i.status === 'pending' ? [{ href: '#duoc-giao', label: 'Nhận hoặc từ chối việc này' }] : [],
+        links: [
+          ...(i.assigned_by && i.status === 'pending' ? [{ href: '#duoc-giao', label: 'Nhận hoặc từ chối việc này' }] : []),
+          ...(i.evidence_url ? [{ href: i.evidence_url, label: 'Minh chứng (Drive)', external: true }] : []),
+          ...(i.planned ? [{ href: '#du-kien', label: 'Xác nhận đã diễn ra' }] : []),
+        ],
         deleteId: i.assigned_by ? undefined : i.id,
         // Việc người khác giao cho mình thì không sửa được (chỉ nhận / từ chối / báo xong).
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
-        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place },
+        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place, planned: Boolean(i.planned), evidence_url: i.evidence_url ?? null },
       })),
     ...data.checkins.map((c): CalItem => ({
       key: `c-${c.day}`, source: 'diem_danh', title: `Điểm danh: ${CHECKIN_LABEL[c.place]}`,
@@ -107,6 +111,15 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
   ];
 
   const pending = (incoming ?? []).filter((i) => i.status === 'pending');
+  // Tổng kết giờ và minh chứng trong khoảng đang xem (theo nhóm lịch).
+  const live = data.items.filter((i) => i.status !== 'declined');
+  const summary = CATS.map((c) => {
+    const rows = live.filter((i) => personalCategory(i) === c);
+    return { c, n: rows.length, hours: rows.reduce((a, i) => a + itemHours(i), 0), ev: rows.filter((i) => i.evidence_url).length };
+  });
+  const missing = live.filter((i) => { const c = personalCategory(i); return c && c !== 'du_kien' && !i.evidence_url; });
+  const planned = live.filter((i) => i.planned);
+  const fmtH = (h: number) => h.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   const todayCheckin = data.checkins.find((c) => c.day === today);
 
   return (
@@ -137,6 +150,58 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
       />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <section className="card">
+          <h2 className="font-semibold">Tổng kết giờ và minh chứng · {title}</h2>
+          <p className="mb-3 mt-1 text-sm muted">Tính trên khoảng đang xem (đổi Tuần, Tháng hoặc Bảng để xem khoảng khác). Lịch dự kiến chưa tính vào giờ.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left muted"><th className="py-1 pr-3 font-medium">Nhóm lịch</th><th className="py-1 pr-3 font-medium">Số buổi</th><th className="py-1 pr-3 font-medium">Số giờ</th><th className="py-1 font-medium">Có minh chứng</th></tr></thead>
+              <tbody>
+                {summary.map((r) => (
+                  <tr key={r.c} className="border-t border-slate-200 dark:border-slate-700">
+                    <td className="py-1 pr-3"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: CAT_COLOR[r.c] }} />{CAT_LABEL[r.c]}</td>
+                    <td className="py-1 pr-3">{r.n}</td>
+                    <td className="py-1 pr-3">{fmtH(r.hours)}</td>
+                    <td className="py-1">{r.c === 'du_kien' ? '–' : `${r.ev}/${r.n}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {missing.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-orange-700 dark:text-orange-300">{missing.length} buổi chưa có minh chứng</summary>
+              <ul className="mt-2 space-y-1">
+                {missing.map((i) => (
+                  <li key={i.id}><Link href={`/lich/ca-nhan?xem=ngay&ngay=${vnDayOf(i.starts_at)}`} className="hover:underline">{fmtDate(vnDayOf(i.starts_at))} · {i.title}</Link> <span className="muted">({CAT_LABEL[personalCategory(i)!]})</span></li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs muted">Mở buổi trên lịch, bấm Sửa và dán link Drive vào ô Minh chứng.</p>
+            </details>
+          )}
+        </section>
+
+        <section id="du-kien" className="card scroll-mt-20">
+          <h2 className="font-semibold">Lịch dự kiến <span className="text-sm font-normal muted">{planned.length}</span></h2>
+          <p className="mb-3 mt-1 text-sm muted">Lịch giảng, trợ giảng, giảng thử đang sắp xếp (màu xám). Bấm “Đã diễn ra” khi buổi đó diễn ra thật để tính giờ và kéo sang Common Workspace. Thêm lịch dự kiến: bấm Tạo và chọn ô “Lịch dự kiến”.</p>
+          {planned.length === 0 ? <p className="text-sm muted">Không có lịch dự kiến trong khoảng đang xem.</p> : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {planned.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <div className="min-w-0">
+                    <Link href={`/lich/ca-nhan?xem=ngay&ngay=${vnDayOf(i.starts_at)}`} className="font-medium hover:underline">{i.title}</Link>
+                    <div className="muted">{[i.all_day ? fmtDate(vnDayOf(i.starts_at)) : `${hhmm(i.starts_at)}–${hhmm(i.ends_at)} ${fmtDate(vnDayOf(i.starts_at))}`, i.teach_kind && TEACH_LABEL[i.teach_kind], i.location].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <form action={confirmPlannedItem}>
+                    <input type="hidden" name="id" value={i.id} />
+                    <button className="btn-secondary !py-1.5 whitespace-nowrap">Đã diễn ra</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <details id="duoc-giao" open={pending.length > 0 || (incoming ?? []).length <= 5} className="group card scroll-mt-20">
           <summary className="flex cursor-pointer list-none items-center gap-2">
             <Chevron />
