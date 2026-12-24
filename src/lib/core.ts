@@ -59,7 +59,7 @@ export function normalizeCore(x: Obj): CoreRow | null {
     courseName: pick(course, 'name', 'courseName', 'title', 'tenHocPhan') ?? pick(x, 'courseName'),
     coreType: pick(x, 'coreType') ?? pick(course, 'coreType', 'type'),
     waveName: pick(wave, 'name', 'title', 'code') ?? pick(x, 'waveName'),
-    departmentName: pick(dept, 'name', 'departmentName') ?? pick(x, 'departmentName'),
+    departmentName: pick(dept, 'name', 'departmentName') ?? (course ? pick(sub(course, 'newDepartment'), 'name') ?? pick(course, 'departmentName') : null) ?? pick(x, 'departmentName'),
     approveOpinion: pick(x, 'approveOpinion', 'opinion'),
     trainingOpinion: pick(x, 'trainingDeptOpinion', 'trainingOpinion'),
     deleteReason: pick(x, 'deleteReason'),
@@ -107,3 +107,10 @@ export function criterionState(value: string | null | undefined, today = new Dat
     ? { label: `Quá hạn ${shown}`, tone: 'warn', sort: `1${iso}`, date: iso }
     : { label: `Hạn ${shown}`, tone: 'info', sort: `2${iso}`, date: iso };
 }
+
+// Tệp minh chứng trên CORE (nút đồng bộ đọc thêm, lưu ở raw._documents) và nhãn loại minh chứng.
+export type CoreDoc = { name: string; size: number; category: string; uploadedAt: string | null };
+export const CORE_DOC_LABEL: Record<string, string> = { independent: 'GD độc lập', tc1: 'TC1', tc2: 'TC2', tc3: 'TC3', tc4: 'TC4' };
+export const coreDocsOf = (v: unknown): CoreDoc[] =>
+  Array.isArray(v) ? v.filter((d): d is CoreDoc => !!d && typeof d === 'object' && typeof (d as CoreDoc).name === 'string') : [];
+export const coreRegUrl = (regId: string) => `https://core.tradavn.com/my-registrations/${encodeURIComponent(regId)}`;

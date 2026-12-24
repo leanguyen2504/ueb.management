@@ -3,7 +3,7 @@ import { requireSession } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { PageHead } from '@/components/PageHead';
 import type { Column, Row, Tone } from '@/components/table/types';
-import { CORE_CRITERIA, coreStatus, criterionState } from '@/lib/core';
+import { CORE_CRITERIA, CORE_DOC_LABEL, coreDocsOf, coreRegUrl, coreStatus, criterionState } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
 import { CoreTable } from './CoreTable';
 import { CoreReportButton } from './CoreReportButton';
@@ -40,6 +40,9 @@ type Reg = {
   dept_new: string | null;
   dept_old: string | null;
   faculty: string | null;
+  approver_name: string | null;
+  approver_email: string | null;
+  docs: unknown;
 };
 type Sync = { core_email: string | null; core_name: string | null; row_count: number; synced_at: string };
 
@@ -53,6 +56,8 @@ const COLUMNS: Column[] = [
   { key: 'wave', label: 'Đợt', type: 'enum', width: 150, nowrap: true },
   { key: 'status', label: 'Trạng thái', type: 'enum', nowrap: true },
   { key: 'files', label: 'Tài liệu học phần', type: 'tags', width: 230, maxWidth: 320, help: 'Đề cương, slide, giáo trình… gắn bằng link Drive hoặc tải tệp lên' },
+  { key: 'head', label: 'Trưởng bộ môn', width: 170, maxWidth: 240, help: 'Người phê duyệt CORE của học phần (Trưởng bộ môn / Giám đốc lĩnh vực). Bấm để gửi email.' },
+  { key: 'evidence', label: 'Minh chứng trên CORE', type: 'tags', width: 200, maxWidth: 300, help: 'Tệp đã đính kèm trên core.tradavn.com (do nút đồng bộ đọc về). Bấm để mở đăng ký trên CORE.' },
   { key: 'proof', label: 'Minh chứng GD độc lập', type: 'enum', nowrap: true, help: 'Đã tích ô “Minh chứng giảng dạy độc lập học phần đăng ký” trên CORE (cần đính kèm ít nhất 1 tệp)' },
   ...CORE_CRITERIA.map((c): Column => ({ key: c.key, label: c.short, type: 'enum', nowrap: true, help: `Tiêu chuẩn ${c.short.slice(2)}: ${c.label}` })),
   { key: 'opinion', label: 'Ý kiến duyệt', width: 160, maxWidth: 280 },
@@ -65,11 +70,12 @@ const COLUMNS: Column[] = [
 // Chỉ đọc: muốn đăng ký, sửa hay xin xoá thì làm trên trang CORE rồi bấm nút để cập nhật lại.
 export default async function CorePage() {
   const { supabase } = await requireSession();
-  const [{ data: regs }, { data: sync }, filesRes] = await Promise.all([
+  const [{ data: regs }, { data: sync }, { data: contacts }, filesRes] = await Promise.all([
     supabase.from('core_registrations')
-      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof, dept_new:raw->course->newDepartment->>name, dept_old:raw->course->>departmentName, faculty:raw->course->>facultyName')
+      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof, dept_new:raw->course->newDepartment->>name, dept_old:raw->course->>departmentName, faculty:raw->course->>facultyName, approver_name:raw->_approver->>name, approver_email:raw->_approver->>email, docs:raw->_documents')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
     supabase.from('core_sync').select('core_email, core_name, row_count, synced_at').maybeSingle<Sync>(),
+    supabase.from('hc_library').select('tieu_de, ghi_chu, url, nguon').eq('kind', 'lien_he').like('url', 'mailto:%').returns<{ tieu_de: string; ghi_chu: string | null; url: string; nguon: string | null }[]>(),
     supabase.from('core_course_files').select('id, course_key, kind, label, url, file_path, file_name, file_size')
       .order('kind').order('created_at').returns<CoreFile[]>(),
   ]);
@@ -80,10 +86,14 @@ export default async function CorePage() {
   const list = regs ?? [];
   const count = (s: string) => list.filter((r) => (r.status || '').toUpperCase() === s).length;
   const today = new Date();
+  // Danh bạ (thẻ Hành chính → liên hệ) theo email: lấy học hàm, học vị và trang hồ sơ của Trưởng bộ môn.
+  const contactOf = new Map((contacts ?? []).map((c) => [c.url.slice(7).toLowerCase(), c]));
   const deptOf = (r: Reg) => r.department_name || r.dept_new || r.dept_old || null;
   const report: ReportReg[] = list.map((r) => ({
     code: r.course_code, name: r.course_name, dept: deptOf(r), faculty: r.faculty, coreType: r.core_type, status: r.status,
-    wave: r.wave_name, createdAt: r.created_at_source, proof: r.proof, tc1: r.tc1, tc2: r.tc2, tc3: r.tc3, tc4: r.tc4,
+    wave: r.wave_name, createdAt: r.created_at_source, proof: r.proof,
+    head: r.approver_email ? (contactOf.get(r.approver_email.toLowerCase())?.tieu_de || r.approver_name || '') : '', headEmail: r.approver_email,
+    docs: coreDocsOf(r.docs).map((d) => `${CORE_DOC_LABEL[d.category] ?? d.category}: ${d.name}`), tc1: r.tc1, tc2: r.tc2, tc3: r.tc3, tc4: r.tc4,
   }));
   // Đếm số đăng ký đã hoàn thành từng tiêu chuẩn (bỏ đăng ký đã xoá, bị từ chối).
   const live = list.filter((r) => !['DELETED', 'REJECTED'].includes((r.status || '').toUpperCase()));
@@ -110,6 +120,10 @@ export default async function CorePage() {
         opinion: opinion || null,
         since: { v: r.status_since.slice(0, 10), title: fmtDateTime(r.status_since) },
         dept: deptOf(r),
+        head: r.approver_email
+          ? { v: contactOf.get(r.approver_email.toLowerCase())?.tieu_de || r.approver_name || r.approver_email, href: `mailto:${r.approver_email}`, sub: r.approver_email, title: contactOf.get(r.approver_email.toLowerCase())?.ghi_chu || undefined }
+          : null,
+        evidence: { items: coreDocsOf(r.docs).map((d) => ({ t: `${CORE_DOC_LABEL[d.category] ?? d.category}: ${d.name}`, href: coreRegUrl(r.reg_id), ext: true })) },
         proof: r.proof ? { v: 'Đã có', tone: 'ok' } : { v: 'Chưa', tone: 'muted' },
         ...Object.fromEntries(CORE_CRITERIA.map((c) => {
           const s = criterionState(r[c.key], today);
@@ -189,6 +203,7 @@ export default async function CorePage() {
           <li>Web chỉ đọc từ CORE. Đăng ký mới, sửa hay xin xoá làm trên trang CORE, rồi bấm nút để cập nhật lại ở đây.</li>
           <li>Chỉ lưu khi email đăng nhập CORE trùng email tài khoản web.</li>
           <li>“Tải báo cáo Excel”: trang Tổng quan và danh sách CORE 1 (bộ môn mình), CORE 2 (bộ môn khác cùng khoa), CORE 3 (ngoài khoa), kèm tiêu chuẩn TC1–TC4. Bộ môn của bạn được suy ra từ các đăng ký đã khai CORE 1. Nút “Excel” trong bảng chỉ tải phần đang lọc.</li>
+          <li>Cột “Trưởng bộ môn” và “Minh chứng trên CORE”: nút đồng bộ đọc thêm người phê duyệt của từng học phần và tên các tệp đã đính kèm trên CORE (không tải nội dung tệp). Học hàm, học vị lấy từ danh bạ ở thẻ Hành chính.</li>
           <li>Cột “Tài liệu học phần”: bấm “＋ Đính kèm” để dán link Google Drive hoặc tải tệp (đề cương, slide…). Tài liệu gắn theo mã học phần, dùng chung cho mọi đợt, và không bị mất khi đồng bộ lại từ CORE.</li>
         </ul>
       </details>
