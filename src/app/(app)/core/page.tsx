@@ -3,7 +3,7 @@ import { requireSession } from '@/lib/session';
 import { fmtDateTime } from '@/lib/format';
 import { PageHead } from '@/components/PageHead';
 import type { Column, Row, Tone } from '@/components/table/types';
-import { coreStatus } from '@/lib/core';
+import { CORE_CRITERIA, coreStatus, criterionState } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
 import { CoreTable } from './CoreTable';
 
@@ -26,6 +26,15 @@ type Reg = {
   created_at_source: string | null;
   updated_at_source: string | null;
   status_since: string;
+  tc1: string | null;
+  tc2: string | null;
+  tc3: string | null;
+  tc4: string | null;
+  tc3_1: string | null;
+  tc3_2: string | null;
+  tc3_3: string | null;
+  tc3_4: string | null;
+  proof: boolean | null;
 };
 type Sync = { core_email: string | null; core_name: string | null; row_count: number; synced_at: string };
 
@@ -39,6 +48,8 @@ const COLUMNS: Column[] = [
   { key: 'wave', label: 'Đợt', type: 'enum', width: 150, nowrap: true },
   { key: 'status', label: 'Trạng thái', type: 'enum', nowrap: true },
   { key: 'files', label: 'Tài liệu học phần', type: 'tags', width: 230, maxWidth: 320, help: 'Đề cương, slide, giáo trình… gắn bằng link Drive hoặc tải tệp lên' },
+  { key: 'proof', label: 'Minh chứng GD độc lập', type: 'enum', nowrap: true, help: 'Đã tích ô “Minh chứng giảng dạy độc lập học phần đăng ký” trên CORE (cần đính kèm ít nhất 1 tệp)' },
+  ...CORE_CRITERIA.map((c): Column => ({ key: c.key, label: c.short, type: 'enum', nowrap: true, help: `Tiêu chuẩn ${c.short.slice(2)}: ${c.label}` })),
   { key: 'opinion', label: 'Ý kiến duyệt', width: 160, maxWidth: 280 },
   { key: 'approve', label: 'Kết quả duyệt', type: 'enum', hidden: true, nowrap: true },
   { key: 'since', label: 'Đổi trạng thái', type: 'date', nowrap: true, hidden: true },
@@ -51,7 +62,7 @@ export default async function CorePage() {
   const { supabase } = await requireSession();
   const [{ data: regs }, { data: sync }, filesRes] = await Promise.all([
     supabase.from('core_registrations')
-      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since')
+      .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
     supabase.from('core_sync').select('core_email, core_name, row_count, synced_at').maybeSingle<Sync>(),
     supabase.from('core_course_files').select('id, course_key, kind, label, url, file_path, file_name, file_size')
@@ -63,6 +74,11 @@ export default async function CorePage() {
   const courseOf: Record<string, { key: string; name: string }> = {};
   const list = regs ?? [];
   const count = (s: string) => list.filter((r) => (r.status || '').toUpperCase() === s).length;
+  const today = new Date();
+  // Đếm số đăng ký đã hoàn thành từng tiêu chuẩn (bỏ đăng ký đã xoá, bị từ chối).
+  const live = list.filter((r) => !['DELETED', 'REJECTED'].includes((r.status || '').toUpperCase()));
+  const done = (k: 'tc1' | 'tc2' | 'tc3' | 'tc4') => live.filter((r) => criterionState(r[k], today).tone === 'ok').length;
+  const dated = (k: 'tc1' | 'tc2' | 'tc3' | 'tc4') => live.filter((r) => criterionState(r[k], today).date).length;
 
   const rows: Row[] = list.map((r) => {
     const st = coreStatus(r.status);
@@ -84,11 +100,17 @@ export default async function CorePage() {
         opinion: opinion || null,
         since: { v: r.status_since.slice(0, 10), title: fmtDateTime(r.status_since) },
         dept: r.department_name,
+        proof: r.proof ? { v: 'Đã có', tone: 'ok' } : { v: 'Chưa', tone: 'muted' },
+        ...Object.fromEntries(CORE_CRITERIA.map((c) => {
+          const s = criterionState(r[c.key], today);
+          return [c.key, { v: s.label, tone: s.tone, title: `${c.short}: ${c.label}` }];
+        })),
       },
       detail: [
         { label: 'Đổi trạng thái lúc', value: fmtDateTime(r.status_since), cols: ['since'] },
         { label: 'Tạo trên CORE', value: fmtDateTime(r.created_at_source) },
         { label: 'Sửa lần cuối trên CORE', value: fmtDateTime(r.updated_at_source) },
+        ...[r.tc3_1, r.tc3_2, r.tc3_3, r.tc3_4].map((v, i) => ({ label: `TC3 – nội dung ${i + 1}`, value: v || null })).filter((d) => d.value),
       ],
     };
   });
@@ -110,6 +132,42 @@ export default async function CorePage() {
           <span className="chip">Nháp {count('DRAFT')}</span>
         </div>
       )}
+
+      <section className="card mb-4 p-4">
+        <h2 className="mb-2 text-sm font-semibold">Tiêu chuẩn để được dạy độc lập học phần CORE</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left muted">
+                <th className="py-1 pr-3 font-medium">Mã</th>
+                <th className="py-1 pr-3 font-medium">Tiêu chuẩn</th>
+                <th className="py-1 pr-3 font-medium">Minh chứng cần có trên CORE</th>
+                {sync && <th className="py-1 pr-3 font-medium whitespace-nowrap">Đã hoàn thành</th>}
+                {sync && <th className="py-1 font-medium whitespace-nowrap">Đã đặt hạn</th>}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-slate-200 dark:border-slate-700">
+                <td className="py-1 pr-3 font-semibold whitespace-nowrap">Minh chứng</td>
+                <td className="py-1 pr-3">Minh chứng giảng dạy độc lập học phần đăng ký</td>
+                <td className="py-1 pr-3">Ít nhất 1 tệp đính kèm, rồi tích ô xác nhận</td>
+                {sync && <td className="py-1 pr-3">{live.filter((r) => r.proof).length}/{live.length}</td>}
+                {sync && <td className="py-1">–</td>}
+              </tr>
+              {CORE_CRITERIA.map((c) => (
+                <tr key={c.key} className="border-t border-slate-200 dark:border-slate-700">
+                  <td className="py-1 pr-3 font-semibold whitespace-nowrap">{c.short}</td>
+                  <td className="py-1 pr-3">{c.label}</td>
+                  <td className="py-1 pr-3">Ngày hoàn thành dự kiến (Due Date) và tài liệu minh chứng; tích hoàn thành khi xong{c.key === 'tc3' ? '. Ghi tối đa 4 nội dung bồi dưỡng' : ''}</td>
+                  {sync && <td className="py-1 pr-3">{done(c.key)}/{live.length}</td>}
+                  {sync && <td className="py-1">{dated(c.key)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs muted">Cột TC1–TC4 trong bảng dưới: “Đã hoàn thành”, “Hạn dd/mm/yyyy”, “Quá hạn” hoặc “Chưa có”. Số liệu tính trên các đăng ký chưa bị xoá hay từ chối.</p>
+      </section>
 
       <CoreTable columns={COLUMNS} rows={rows} files={files} courseOf={courseOf} enabled={filesOn} />
 

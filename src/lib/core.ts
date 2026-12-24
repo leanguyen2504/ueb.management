@@ -78,3 +78,32 @@ export const CORE_STATUS: Record<string, { label: string; tone: 'muted' | 'warn'
   DELETE_REQUESTED: { label: 'Đang xin xoá', tone: 'warn' },
 };
 export const coreStatus = (s: string | null) => (s && CORE_STATUS[s.toUpperCase()]) || { label: s || '—', tone: 'muted' as const };
+
+// Bốn tiêu chuẩn để được dạy độc lập một học phần CORE (đúng câu chữ trên core.tradavn.com).
+export const CORE_CRITERIA = [
+  { key: 'tc1', short: 'TC1', label: 'Tham gia trợ giảng tối thiểu 01 học kỳ' },
+  { key: 'tc2', short: 'TC2', label: 'Tham gia sinh hoạt chuyên môn cùng bộ môn' },
+  { key: 'tc3', short: 'TC3', label: 'Tham gia học tập bồi dưỡng nâng cao năng lực' },
+  { key: 'tc4', short: 'TC4', label: 'Giảng thử được xếp loại ĐẠT' },
+] as const;
+
+export type CriterionState = { label: string; tone: 'ok' | 'warn' | 'muted' | 'info'; sort: string; date: string | null };
+
+// Trên CORE, trường tcXNew là "Đã hoàn thành" khi đã tích hoàn thành, hoặc ngày hoàn thành dự kiến
+// (Due Date), hoặc để trống. Ngày có thể ở dạng dd/mm/yyyy hoặc yyyy-mm-dd.
+export function criterionState(value: string | null | undefined, today = new Date()): CriterionState {
+  const v = (value || '').trim();
+  if (!v) return { label: 'Chưa có', tone: 'muted', sort: '0', date: null };
+  if (/hoàn thành/i.test(v)) return { label: 'Đã hoàn thành', tone: 'ok', sort: '3', date: null };
+  let iso: string | null = null;
+  const dmy = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  const ymd = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (dmy) iso = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  else if (ymd) iso = `${ymd[1]}-${ymd[2]}-${ymd[3]}`;
+  if (!iso) return { label: v, tone: 'info', sort: '1', date: null };
+  const shown = `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  const todayIso = today.toISOString().slice(0, 10);
+  return iso < todayIso
+    ? { label: `Quá hạn ${shown}`, tone: 'warn', sort: `1${iso}`, date: iso }
+    : { label: `Hạn ${shown}`, tone: 'info', sort: `2${iso}`, date: iso };
+}
