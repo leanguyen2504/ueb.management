@@ -5,7 +5,7 @@ import { PageHead } from '@/components/PageHead';
 import { createClient } from '@/lib/supabase/server';
 import { ContractChecklist } from './ContractChecklist';
 import { Library, type LibRow } from './Library';
-import { DanhBa, type StaffRow, type UnionRating } from './DanhBa';
+import { DanhBa, type StaffRow } from './DanhBa';
 import { KEY_DEADLINES, PROCEDURES as CODE_PROCEDURES, SOURCES, type FormRef, type Procedure, type Source, type Step } from './quy-trinh';
 
 type DbProcedure = { key: string; title: string; nhom: string; summary: string | null; deadline: string | null; steps: Step[] | null; rules: string[] | null; sources: Omit<Source, 'key'>[] | null };
@@ -42,16 +42,11 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
     libRows = (data ?? []) as LibRow[];
   }
 
-  // Danh bạ cán bộ (bảng staff_directory). Đánh giá Công đoàn: RLS chỉ trả cho quản trị viên.
+  // Danh bạ cán bộ (bảng staff_directory).
   let staffRows: StaffRow[] = [];
-  let unionRatings: UnionRating[] = [];
   if (xem === 'danh-ba') {
-    const [{ data: s }, { data: u }] = await Promise.all([
-      supabase.from('staff_directory').select('id,full_name,unit,work_status,staff_type,position,phone,email,source').order('unit').order('full_name').limit(2000),
-      supabase.from('staff_union_ratings').select('staff_id,year,rating').limit(5000),
-    ]);
-    staffRows = (s ?? []) as StaffRow[];
-    unionRatings = (u ?? []) as UnionRating[];
+    const { data } = await supabase.from('staff_directory').select('id,full_name,unit,work_status,staff_type,position,phone,email,source').order('unit').order('full_name').limit(2000);
+    staffRows = (data ?? []) as StaffRow[];
   }
 
   return (
@@ -67,7 +62,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      {xem === 'danh-ba' ? <DanhBa rows={staffRows} ratings={unionRatings} /> : xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
+      {xem === 'danh-ba' ? <DanhBa rows={staffRows} /> : xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {KEY_DEADLINES.map((d) => (
           <div key={d.label} className="card !py-3">
