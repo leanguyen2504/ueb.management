@@ -3,6 +3,7 @@
 // Bảng Đăng ký CORE kèm cột "Tài liệu học phần": đề cương, slide... gắn bằng link Drive hoặc tải tệp lên.
 // Tài liệu gắn theo mã học phần, nên các đợt của cùng một học phần thấy chung.
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { DataTable } from '@/components/table/DataTable';
@@ -41,6 +42,16 @@ export function CoreTable({ columns, rows, files, courseOf, enabled }: {
       const w = cellText(r.cells.wave);
       const { main, sub } = splitWave(w);
       return <span title={w}>{main}{sub && <span className="block text-xs muted">{sub}</span>}</span>;
+    },
+    lich: (r: Row) => {
+      const c = courseOf[r.id];
+      const t = cellText(r.cells.lich);
+      return (
+        <div className="flex flex-col items-start gap-1">
+          {t && <span>{t}</span>}
+          {c && <Link href={`/lich/ca-nhan?them=1&mon=${encodeURIComponent(c.key)}`} className="text-xs link">＋ Lịch</Link>}
+        </div>
+      );
     },
     files: (r: Row) => {
       const c = courseOf[r.id];

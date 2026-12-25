@@ -10,7 +10,8 @@ import { isGoogleCalendarEnabled } from '@/lib/google-calendar';
 import { areasOf, isMyCalendarMeeting, loadAreas, loadMeetings } from '@/lib/meetings';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { EditSwitch } from '@/components/calendar/draft';
-import { changeCalendarType, moveCalendarItem } from '@/lib/calendar-actions';
+import { loadHappened } from '@/lib/happened';
+import { changeCalendarType, markHappened, moveCalendarItem } from '@/lib/calendar-actions';
 import { PersonalItemForm } from './ca-nhan/PersonalForms';
 import { PALETTE, VIEW_LABEL, type CalItem, type CalSource, type CalView } from '@/components/calendar/types';
 import { meetingAnchor } from '@/lib/meeting-anchor';
@@ -45,7 +46,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   // trong "Lịch của tôi". Hiệu trưởng không dùng lịch cá nhân.
   const isPrincipal = ctx.role === 'principal';
   // Mọi truy vấn độc lập chạy song song để trang mở nhanh hơn.
-  const [{ data: events }, { data: bookings }, { data: groups }, { data: mine }, meetings, { data: gSources }, areas, personal, pendingAssigned, { count: pendingCount }] = await Promise.all([
+  const [{ data: events }, { data: bookings }, { data: groups }, { data: mine }, meetings, { data: gSources }, areas, personal, pendingAssigned, { count: pendingCount }, happened] = await Promise.all([
     supabase.from('events').select('*').lt('starts_at', toIso).gte('ends_at', fromIso).order('starts_at').returns<CalEvent[]>(),
     supabase.from('bookings').select('*').eq('status', 'accepted').or(`host_id.eq.${userId},requester_id.eq.${userId}`).lt('starts_at', toIso).gte('ends_at', fromIso).returns<Booking[]>(),
     supabase.from('groups').select('id, name').is('archived_at', null).order('name').returns<Pick<Group, 'id' | 'name'>[]>(),
@@ -60,6 +61,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       ? Promise.resolve(0)
       : supabase.from('personal_items').select('id', { count: 'exact', head: true }).eq('owner_id', userId).not('assigned_by', 'is', null).eq('status', 'pending').then((r) => r.count ?? 0),
     supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('host_id', userId).eq('status', 'pending'),
+    loadHappened(supabase, fromIso, toIso),
   ]);
   const memberOf = new Set((mine ?? []).map((m) => m.group_id));
   const groupName = new Map((groups ?? []).map((g) => [g.id, g.name]));
@@ -85,7 +87,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     ...(events ?? [])
       .filter((e) => all || memberOf.has(e.group_id))
       .map((e) => ({
-        key: `e-${e.id}`, source: 'nhom', title: e.title, starts_at: e.starts_at, ends_at: e.ends_at, all_day: false,
+        key: `e-${e.id}`, source: 'nhom', title: `${happened.has('events', e.id) ? '✓ ' : ''}${e.title}`,
+        happened: happened.of('events', e.id, e.starts_at), starts_at: e.starts_at, ends_at: e.ends_at, all_day: false,
         sub: [EVENT_KIND_LABEL[e.kind], groupName.get(e.group_id)].filter(Boolean).join(' · '),
         location: e.location, description: e.description,
         links: [{ href: `/nhom/${e.group_id}`, label: 'Mở nhóm' }],
@@ -95,7 +98,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         convert: e.created_by === userId ? { table: 'events' as const, id: e.id, kind: e.kind } : undefined,
       })),
     ...(bookings ?? []).map((b) => ({
-      key: `b-${b.id}`, source: 'gap', title: `Gặp: ${b.topic}`, starts_at: b.starts_at, ends_at: b.ends_at, all_day: false,
+      key: `b-${b.id}`, source: 'gap', title: `${happened.has('bookings', b.id) ? '✓ ' : ''}Gặp: ${b.topic}`,
+      happened: happened.of('bookings', b.id, b.starts_at), starts_at: b.starts_at, ends_at: b.ends_at, all_day: false,
       sub: b.host_id === userId ? `Với ${name(b.requester_id)}` : `Với ${name(b.host_id)}`,
       links: [{ href: '/dat-lich', label: 'Mở trang đặt lịch' }],
       convert: b.host_id === userId ? { table: 'bookings' as const, id: b.id, guest: Boolean(b.guest_name || b.guest_email) } : undefined,
@@ -119,12 +123,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     return [
       ...personal.items.filter((i) => i.status !== 'declined').map((i): CalItem => ({
         key: `p-${i.id}`, source: i.planned ? 'du_kien' : 'ca_nhan',
-        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
+        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' || happened.has('personal_items', i.id) ? '✓ ' : ''}${i.title}`,
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
-        sub: [KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
+        sub: [KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.core_course && `CORE ${i.core_course}`, i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${personal.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`].filter(Boolean).join(' · '),
         location: i.location, description: i.description,
         links: [...open, ...(i.evidence_url ? [{ href: i.evidence_url, label: 'Minh chứng (Drive)', external: true }] : [])],
+        happened: i.status === 'pending' ? undefined : happened.of('personal_items', i.id, i.starts_at),
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
         edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place, planned: Boolean(i.planned), evidence_url: i.evidence_url ?? null },
         convert: i.assigned_by ? undefined : { table: 'personal_items', id: i.id, kind: i.kind },
@@ -163,6 +168,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       createForm={creatable.length > 0 ? <EventForm groups={creatable.map((g) => ({ id: g.id, label: g.name }))} /> : undefined}
       editForm={<EditSwitch forms={{ event: <EventForm />, personal: <PersonalItemForm people={[]} defaultDay={anchor} /> }} />}
       moveAction={moveCalendarItem}
+      happenedAction={markHappened}
       convertAction={changeCalendarType}
       convertGroups={convertGroups}
       sideExtra={

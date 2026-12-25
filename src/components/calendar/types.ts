@@ -24,6 +24,8 @@ export type CalItem = {
   edit?: Record<string, string | boolean | null>;
   // Đổi được loại lịch (nút "Đổi loại lịch" trong ô chi tiết): bảng nguồn, id, nhóm con hiện tại
   // (lịch cá nhân) và có thông tin khách hay không.
+  // Đánh dấu "đã diễn ra, tôi có tham gia" (chỉ có khi buổi đã bắt đầu).
+  happened?: { table: CalTable; id: string; done: boolean };
   convert?: { table: CalTable; id: string; kind?: string | null; guest?: boolean };
 };
 
@@ -33,6 +35,9 @@ export const TABLE_LABEL: Record<CalTable, string> = { events: 'Lịch nhóm', b
 
 // Đổi loại lịch: chuyển sang bảng khác (hoặc đổi nhóm con trong lịch cá nhân). Trả về lỗi hoặc tên loại mới.
 export type ConvertAction = (src: CalTable, id: string, dst: CalTable, opts: Record<string, string>) => Promise<{ error?: string; ok?: string }>;
+
+// Đánh dấu hoặc bỏ dấu "đã diễn ra". Trả về lỗi (nếu có).
+export type HappenedAction = (table: CalTable, id: string, on: boolean) => Promise<{ error?: string }>;
 
 // Dời hoặc đổi giờ một mục khi kéo thả. Trả về lỗi (nếu có) để lịch hoàn tác.
 export type MoveAction = (editId: string, starts_at: string, ends_at: string) => Promise<{ error?: string }>;
