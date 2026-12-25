@@ -61,3 +61,14 @@ export async function changeCalendarType(src: CalTable, id: string, dst: CalTabl
   const kind = dst === 'personal_items' ? KIND_LABEL[clean.kind as PersonalKind] : dst === 'events' ? EVENT_KIND_LABEL[clean.kind as EventKind] : '';
   return { ok: `Đã chuyển sang ${label}${kind ? ` · ${kind}` : ''}` };
 }
+
+// Đánh dấu (hoặc bỏ dấu) một buổi đã diễn ra và tôi có tham gia. Hàm public.mark_happened kiểm tra quyền,
+// rồi lưu bản chụp cố định ở Common Workspace: về sau sửa hay xóa lịch ở đây cũng không mất.
+export async function markHappened(table: CalTable, id: string, on: boolean): Promise<{ error?: string }> {
+  if (!TABLES.includes(table) || !UUID.test(id ?? '')) return { error: 'Dữ liệu không hợp lệ.' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('mark_happened', { p_table: table, p_id: id, p_on: Boolean(on) });
+  if (error) return { error: errText(error) };
+  revalidatePath('/', 'layout');
+  return {};
+}

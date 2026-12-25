@@ -8,10 +8,12 @@ import { useCalDraft, vnDateInput, vnLastDay, vnLocalInput } from '@/components/
 import { checkIn, createPersonalItem, updatePersonalItem } from './actions';
 
 export type PersonOption = { id: string; label: string };
+// Học phần CORE đã đăng ký, để gắn buổi dạy, trợ giảng, giảng thử… vào đúng môn.
+export type CoreOption = { code: string; name: string };
 
 // Thêm lịch cho mình, hoặc phân công cho một đồng nghiệp cùng nhóm/đơn vị.
 // Mở từ lịch: điền sẵn khung giờ vừa kéo chọn; mở bằng nút Sửa: sửa mục đang chọn.
-export function PersonalItemForm({ people, defaultDay, assign }: { people: PersonOption[]; defaultDay: string; assign?: boolean }) {
+export function PersonalItemForm({ people, defaultDay, assign, cores = [], defaultCore = '' }: { people: PersonOption[]; defaultDay: string; assign?: boolean; cores?: CoreOption[]; defaultCore?: string }) {
   const draft = useCalDraft();
   const ed = draft.edit;
   const raw = ed?.edit ?? {};
@@ -36,7 +38,7 @@ export function PersonalItemForm({ people, defaultDay, assign }: { people: Perso
       {ed && <input type="hidden" name="id" value={ed.editId?.split(':')[1] ?? ''} />}
       <div>
         <label className="label" htmlFor="pi-title">Tiêu đề</label>
-        <input id="pi-title" name="title" required maxLength={300} className="input" autoFocus={Boolean(close)} defaultValue={ed ? str('title') || ed.title : ''}
+        <input id="pi-title" name="title" required maxLength={300} className="input" autoFocus={Boolean(close)} defaultValue={ed ? str('title') || ed.title : cores.find((c) => c.code === defaultCore)?.name ?? ''}
           placeholder={kind === 'giang_day' ? 'Ví dụ: Kinh tế vĩ mô, lớp QH-2025-E KTPT' : kind === 'su_kien' ? 'Ví dụ: Hội thảo khoa học cấp khoa' : 'Ví dụ: Việc A: soạn biên bản họp'} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -68,6 +70,16 @@ export function PersonalItemForm({ people, defaultDay, assign }: { people: Perso
             {Object.entries(TEACH_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <p className="mt-1 text-xs muted">Giờ giảng dạy, trợ giảng tự cộng vào Common Workspace (lịch tạo từ 24/12/2026, không trùng giờ lịch đã có ở Common Workspace). Giảng thử, sinh hoạt chuyên môn, bồi dưỡng là minh chứng CORE, không tính giờ.</p>
+        </div>
+      )}
+      {kind === 'giang_day' && !owner && cores.length > 0 && (
+        <div>
+          <label className="label" htmlFor="pi-core">Học phần CORE đã đăng ký</label>
+          <select id="pi-core" name="core_course" className="input" defaultValue={ed ? str('core_course') : defaultCore}>
+            <option value="">Không gắn</option>
+            {ed && str('core_course') && !cores.some((c) => c.code === str('core_course')) && <option value={str('core_course')}>{str('core_course')}</option>}
+            {cores.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}
+          </select>
         </div>
       )}
       <label className="flex items-center gap-2 text-sm">

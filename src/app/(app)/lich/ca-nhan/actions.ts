@@ -59,6 +59,8 @@ function itemFields(form: FormData) {
       description: text(form, 'description') || null,
       planned: form.get('planned') === 'on',
       evidence_url: evidence,
+      // Chỉ ghi khi biểu mẫu có ô chọn học phần (chưa chạy SQL thì ô này không hiện).
+      ...(form.has('core_course') ? { core_course: text(form, 'core_course').slice(0, 60) || null } : {}),
     },
   } as const;
 }
@@ -122,12 +124,14 @@ export async function respondPersonalItem(form: FormData) {
   refresh();
 }
 
-// Lịch dự kiến đã diễn ra thật: bỏ đánh dấu dự kiến để tính giờ và kéo sang Common Workspace.
+// Lịch dự kiến đã diễn ra thật: bỏ dấu dự kiến để tính giờ, và lưu cố định sang Common Workspace.
 export async function confirmPlannedItem(form: FormData) {
   const id = uuidOrNull(text(form, 'id'));
   if (!id) return;
   const supabase = await createClient();
-  await supabase.from('personal_items').update({ planned: false }).eq('id', id);
+  const { error } = await supabase.rpc('mark_happened', { p_table: 'personal_items', p_id: id, p_on: true });
+  // Chưa chạy SQL 20261225100002 thì làm như trước.
+  if (error?.code === 'PGRST202') await supabase.from('personal_items').update({ planned: false }).eq('id', id);
   refresh();
 }
 

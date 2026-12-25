@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type ConvertAction, type MoveAction } from './types';
+import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type ConvertAction, type HappenedAction, type MoveAction } from './types';
 import { ConvertForm, type GroupOption } from './ConvertForm';
 import { CalDraftContext, type CalDraft } from './draft';
 import { DataTable } from '@/components/table/DataTable';
@@ -41,6 +41,7 @@ type Props = {
   editForm?: React.ReactNode;
   moveAction?: MoveAction;
   // Đổi loại lịch (nhóm, gặp, cá nhân) cho các mục có `convert`; nhóm tôi được đưa lịch vào.
+  happenedAction?: HappenedAction;
   convertAction?: ConvertAction;
   convertGroups?: GroupOption[];
 };
@@ -114,7 +115,7 @@ function layoutDay(items: CalItem[], day: string): Seg[] {
 }
 
 export function CalendarView(props: Props) {
-  const { view, anchor, today, title, items, sources, extraQuery = '', deleteAction, createForm, sideExtra, basePath = '/lich', createTitle = 'Thêm lịch nhóm', editForm, moveAction, convertAction, convertGroups = [] } = props;
+  const { view, anchor, today, title, items, sources, extraQuery = '', deleteAction, createForm, sideExtra, basePath = '/lich', createTitle = 'Thêm lịch nhóm', editForm, moveAction, happenedAction, convertAction, convertGroups = [] } = props;
   const router = useRouter();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ it: CalItem; x: number; y: number } | null>(null);
@@ -295,6 +296,14 @@ export function CalendarView(props: Props) {
       {selected && (
         <Detail sel={selected} color={color.get(selected.it.source) ?? '#039be5'} sourceLabel={label.get(selected.it.source) ?? ''}
           onClose={() => setSelected(null)} deleteAction={deleteAction}
+          onHappened={happenedAction && selected.it.happened ? async (on) => {
+            const h = selected.it.happened!;
+            const res = await happenedAction(h.table, h.id, on).catch(() => ({ error: 'Không lưu được, hãy thử lại.' }));
+            if (res?.error) return setToast(res.error);
+            setSelected(null);
+            setToast(on ? 'Đã đánh dấu đã diễn ra và lưu cố định ở Common Workspace.' : 'Đã bỏ đánh dấu.');
+            router.refresh();
+          } : undefined}
           onEdit={editForm && selected.it.editId ? () => openDialog({ edit: selected.it }) : undefined}
           onConvert={convertAction && selected.it.convert ? () => { setConverting(selected.it); setSelected(null); } : undefined} />
       )}
@@ -786,12 +795,13 @@ function Agenda({ anchor, today, items, color, href, open }: { anchor: string; t
   );
 }
 
-function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConvert }: {
-  sel: { it: CalItem; x: number; y: number }; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void; onConvert?: () => void;
+function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConvert, onHappened }: {
+  sel: { it: CalItem; x: number; y: number }; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void; onConvert?: () => void; onHappened?: (on: boolean) => Promise<void>;
 }) {
   const { it } = sel;
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -852,6 +862,15 @@ function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConv
           )}
         </div>
       </div>
+      {onHappened && it.happened && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm dark:bg-emerald-950/40">
+          <span>{it.happened.done ? '✓ Đã diễn ra, bạn có tham gia.' : 'Buổi này đã diễn ra và bạn có tham gia?'}</span>
+          <button type="button" disabled={busy} className={it.happened.done ? 'btn-secondary !py-1' : 'btn !py-1'}
+            onClick={async () => { setBusy(true); await onHappened(!it.happened!.done); setBusy(false); }}>
+            {it.happened.done ? 'Bỏ đánh dấu' : 'Đã diễn ra'}
+          </button>
+        </div>
+      )}
       {it.links && it.links.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {it.links.map((l) => (

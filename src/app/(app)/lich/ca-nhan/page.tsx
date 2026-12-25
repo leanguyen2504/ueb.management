@@ -5,7 +5,7 @@ import { requireSession } from '@/lib/session';
 import { serverEnv } from '@/lib/env';
 import { fmtDate } from '@/lib/format';
 import { loadPeople } from '@/lib/people';
-import { loadColleagues, loadPersonal } from '@/lib/personal-data';
+import { loadColleagues, loadCoreOptions, loadPersonal } from '@/lib/personal-data';
 import { CAT_COLOR, CAT_LABEL, CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, itemHours, personalCategory, type PersonalCat, type PersonalItem } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { CalendarView } from '@/components/calendar/CalendarView';
@@ -15,7 +15,8 @@ import { rangeOf } from '@/components/calendar/range';
 import { LichTabs } from '../tabs';
 import { PersonalItemForm } from './PersonalForms';
 import { confirmPlannedItem, deletePersonalItem, respondPersonalItem } from './actions';
-import { moveCalendarItem } from '@/lib/calendar-actions';
+import { loadHappened } from '@/lib/happened';
+import { markHappened, moveCalendarItem } from '@/lib/calendar-actions';
 
 export const metadata: Metadata = { title: 'Lịch cá nhân' };
 
@@ -35,7 +36,7 @@ const SOURCES: CalSource[] = [
   { key: 'han_jira', label: 'Hạn việc Jira', color: '#0b8043' },
 ];
 
-export default async function PersonalCalendarPage({ searchParams }: { searchParams: Promise<{ xem?: string; ngay?: string }> }) {
+export default async function PersonalCalendarPage({ searchParams }: { searchParams: Promise<{ xem?: string; ngay?: string; mon?: string }> }) {
   const sp = await searchParams;
   const today = vnDayOf(new Date().toISOString());
   const saved = (await cookies()).get('lich_xem')?.value;
@@ -46,7 +47,7 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
   const toIso = new Date(dayStart(to)).toISOString();
 
   const { supabase, userId, ctx } = await requireSession();
-  const [data, colleagues, { data: incoming }, { data: given }] = await Promise.all([
+  const [data, colleagues, { data: incoming }, { data: given }, cores, happened] = await Promise.all([
     loadPersonal(supabase, userId, fromIso, toIso),
     loadColleagues(supabase, userId),
     // Việc được giao cho tôi chưa xong (mọi thời điểm), để nhận / từ chối / báo xong.
@@ -55,6 +56,8 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
     // Việc tôi giao cho người khác.
     supabase.from('personal_items').select('*').eq('assigned_by', userId).gte('ends_at', new Date(Date.now() - 30 * 86400000).toISOString())
       .order('starts_at').limit(100).returns<PersonalItem[]>(),
+    loadCoreOptions(supabase, userId),
+    loadHappened(supabase, fromIso, toIso),
   ]);
   const { name } = await loadPeople(supabase, [...(incoming ?? []).map((i) => i.assigned_by), ...(given ?? []).map((i) => i.owner_id)]);
   const jiraUrl = serverEnv.jiraBaseUrl();
@@ -68,22 +71,22 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
         key: `p-${i.id}`,
         source: personalCategory(i) ?? (i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec'
           : i.kind === 'giang_day' && i.teach_kind === 'nghe_giang' ? 'nghe_giang' : i.kind),
-        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' ? '✓ ' : ''}${i.title}`,
+        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' || happened.has('personal_items', i.id) ? '✓ ' : ''}${i.title}`,
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
         sub: [
-          KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
+          KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.core_course && `CORE ${i.core_course}`, i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${data.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`,
         ].filter(Boolean).join(' · '),
         location: i.location, description: i.description,
         links: [
           ...(i.assigned_by && i.status === 'pending' ? [{ href: '#duoc-giao', label: 'Nhận hoặc từ chối việc này' }] : []),
           ...(i.evidence_url ? [{ href: i.evidence_url, label: 'Minh chứng (Drive)', external: true }] : []),
-          ...(i.planned ? [{ href: '#du-kien', label: 'Xác nhận đã diễn ra' }] : []),
         ],
+        happened: i.status === 'pending' ? undefined : happened.of('personal_items', i.id, i.starts_at),
         deleteId: i.assigned_by ? undefined : i.id,
         // Việc người khác giao cho mình thì không sửa được (chỉ nhận / từ chối / báo xong).
         editId: i.assigned_by ? undefined : `personal:${i.id}`,
-        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place, planned: Boolean(i.planned), evidence_url: i.evidence_url ?? null },
+        edit: i.assigned_by ? undefined : { title: i.title, kind: i.kind, teach_kind: i.teach_kind ?? null, role: i.role, place: i.place, planned: Boolean(i.planned), evidence_url: i.evidence_url ?? null, core_course: i.core_course ?? null },
       })),
     ...data.checkins.map((c): CalItem => ({
       key: `c-${c.day}`, source: 'diem_danh', title: `Điểm danh: ${CHECKIN_LABEL[c.place]}`,
@@ -135,9 +138,10 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
         basePath="/lich/ca-nhan"
         createTitle="Thêm lịch cá nhân hoặc giao việc"
         deleteAction={deletePersonalItem}
-        createForm={<PersonalItemForm people={colleagues} defaultDay={anchor < today ? today : anchor} />}
-        editForm={<PersonalItemForm people={[]} defaultDay={anchor} />}
+        createForm={<PersonalItemForm people={colleagues} defaultDay={anchor < today ? today : anchor} cores={cores} defaultCore={sp.mon} />}
+        editForm={<PersonalItemForm people={[]} defaultDay={anchor} cores={cores} />}
         moveAction={moveCalendarItem}
+        happenedAction={markHappened}
         sideExtra={
           <div className="space-y-2 text-sm">
             <Link href="/lich/cham-cong" className="block font-medium text-brand-600 hover:underline dark:text-brand-300">
@@ -192,10 +196,12 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
                     <Link href={`/lich/ca-nhan?xem=ngay&ngay=${vnDayOf(i.starts_at)}`} className="font-medium hover:underline">{i.title}</Link>
                     <div className="muted">{[i.all_day ? fmtDate(vnDayOf(i.starts_at)) : `${hhmm(i.starts_at)}–${hhmm(i.ends_at)} ${fmtDate(vnDayOf(i.starts_at))}`, i.teach_kind && TEACH_LABEL[i.teach_kind], i.location].filter(Boolean).join(' · ')}</div>
                   </div>
-                  <form action={confirmPlannedItem}>
-                    <input type="hidden" name="id" value={i.id} />
-                    <button className="btn-secondary !py-1.5 whitespace-nowrap">Đã diễn ra</button>
-                  </form>
+                  {Date.parse(i.starts_at) <= Date.now() ? (
+                    <form action={confirmPlannedItem}>
+                      <input type="hidden" name="id" value={i.id} />
+                      <button className="btn-secondary !py-1.5 whitespace-nowrap">Đã diễn ra</button>
+                    </form>
+                  ) : <span className="whitespace-nowrap text-xs muted">Chưa đến ngày</span>}
                 </li>
               ))}
             </ul>

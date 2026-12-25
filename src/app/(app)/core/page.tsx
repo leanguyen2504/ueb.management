@@ -5,6 +5,8 @@ import { PageHead } from '@/components/PageHead';
 import type { Column, Row, Tone } from '@/components/table/types';
 import { CORE_CRITERIA, coreStatus, criterionState } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
+import { loadHappened } from '@/lib/happened';
+import type { TeachKind } from '@/lib/attendance';
 import { CoreTable } from './CoreTable';
 import { CoreReportButton } from './CoreReportButton';
 import { EvidenceGuide, type EvidenceItem } from './EvidenceGuide';
@@ -44,6 +46,8 @@ type Reg = {
 };
 type Sync = { core_email: string | null; core_name: string | null; row_count: number; synced_at: string };
 
+const CORE_TEACH: Partial<Record<TeachKind, string>> = { dai_hoc: 'Giảng dạy', tro_giang: 'Trợ giảng (TC1)', sinh_hoat_cm: 'Sinh hoạt CM (TC2)', boi_duong: 'Bồi dưỡng (TC3)', giang_thu: 'Giảng thử (TC4)' };
+
 const TONE: Record<string, Tone> = { muted: 'muted', warn: 'warn', ok: 'ok', bad: 'danger' };
 
 // Độ rộng (px) chọn sao cho bảng vừa màn hình laptop: tên học phần và tài liệu rộng hơn,
@@ -54,6 +58,7 @@ const COLUMNS: Column[] = [
   { key: 'wave', label: 'Đợt', type: 'enum', width: 150, nowrap: true },
   { key: 'status', label: 'Trạng thái', type: 'enum', nowrap: true },
   { key: 'files', label: 'Tài liệu học phần', type: 'tags', width: 230, maxWidth: 320, help: 'Đề cương, slide, giáo trình… gắn bằng link Drive hoặc tải tệp lên' },
+  { key: 'lich', label: 'Lịch', width: 170, maxWidth: 240, help: 'Buổi trên Lịch cá nhân gắn với học phần này: đã diễn ra và đã đánh dấu / chưa đánh dấu hoặc sắp tới' },
   { key: 'proof', label: 'Minh chứng GD độc lập', type: 'enum', nowrap: true, help: 'Đã tích ô “Minh chứng giảng dạy độc lập học phần đăng ký” trên CORE (cần đính kèm ít nhất 1 tệp)' },
   ...CORE_CRITERIA.map((c): Column => ({ key: c.key, label: c.short, type: 'enum', nowrap: true, help: `Tiêu chuẩn ${c.short.slice(2)}: ${c.label}` })),
   { key: 'opinion', label: 'Ý kiến duyệt', width: 160, maxWidth: 280 },
@@ -65,8 +70,8 @@ const COLUMNS: Column[] = [
 // Đăng ký CORE giảng dạy của chính người xem, do nút "Đồng bộ Jira → UEB" đọc từ core.tradavn.com.
 // Chỉ đọc: muốn đăng ký, sửa hay xin xoá thì làm trên trang CORE rồi bấm nút để cập nhật lại.
 export default async function CorePage() {
-  const { supabase } = await requireSession();
-  const [{ data: regs }, { data: sync }, filesRes, { data: guide }] = await Promise.all([
+  const { supabase, userId } = await requireSession();
+  const [{ data: regs }, { data: sync }, filesRes, { data: guide }, lichRes, happened] = await Promise.all([
     supabase.from('core_registrations')
       .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof, dept_new:raw->course->newDepartment->>name, dept_old:raw->course->>departmentName, faculty:raw->course->>facultyName')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
@@ -76,7 +81,21 @@ export default async function CorePage() {
     // Chưa chạy SQL 20261225000001 thì không có bảng: phần danh mục tự ẩn.
     supabase.from('core_evidence_guide').select('id, part, title, description, examples, requirement, note, source')
       .order('sort').returns<EvidenceItem[]>(),
+    // Chưa chạy SQL 20261225100002 thì cột Lịch tự ẩn.
+    supabase.from('personal_items').select('id, core_course, teach_kind').eq('owner_id', userId).neq('status', 'declined').not('core_course', 'is', null).limit(5000)
+      .returns<{ id: string; core_course: string; teach_kind: TeachKind | null }[]>(),
+    loadHappened(supabase, '2000-01-01T00:00:00Z', new Date().toISOString()),
   ]);
+  const lichOn = !lichRes.error && happened.on;
+  // Mỗi học phần: số buổi đã đánh dấu diễn ra theo loại (trợ giảng = TC1…), và số buổi còn lại.
+  const lichText = (code: string | null) => {
+    const mine = (lichRes.data ?? []).filter((i) => i.core_course === code);
+    if (!mine.length) return null;
+    const done = mine.filter((i) => happened.has('personal_items', i.id));
+    const byKind = new Map<string, number>();
+    for (const i of done) { const k = (i.teach_kind && CORE_TEACH[i.teach_kind]) || 'Khác'; byKind.set(k, (byKind.get(k) ?? 0) + 1); }
+    return [...[...byKind].map(([k, n]) => `${k}: ${n} buổi`), mine.length > done.length && `${mine.length - done.length} chưa đánh dấu`].filter(Boolean).join(' · ');
+  };
   // Chưa chạy SQL 20261223000001 thì ẩn nút đính kèm, bảng vẫn hiện bình thường.
   const filesOn = !filesRes.error;
   const files = filesRes.data ?? [];
@@ -107,6 +126,7 @@ export default async function CorePage() {
       cells: {
         course: { v: r.course_name || r.course_code || r.reg_id, sub: r.course_name && r.course_code ? r.course_code : undefined },
         type: r.core_type,
+        lich: lichText(r.course_code),
         wave: r.wave_name,
         files: { items: mine.map((f) => ({ t: `${CORE_FILE_KINDS[f.kind]}: ${coreFileTitle(f)}`, href: coreFileHref(f) })) },
         status: { v: st.label, tone: TONE[st.tone] },
@@ -184,7 +204,7 @@ export default async function CorePage() {
         <EvidenceGuide items={guide ?? []} />
       </section>
 
-      <CoreTable columns={COLUMNS} rows={rows} files={files} courseOf={courseOf} enabled={filesOn} />
+      <CoreTable columns={lichOn ? COLUMNS : COLUMNS.filter((c) => c.key !== 'lich')} rows={rows} files={files} courseOf={courseOf} enabled={filesOn} />
 
       <details className="mt-6 text-sm muted">
         <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-300">Cách cập nhật</summary>
@@ -194,6 +214,7 @@ export default async function CorePage() {
           <li>Web chỉ đọc từ CORE. Đăng ký mới, sửa hay xin xoá làm trên trang CORE, rồi bấm nút để cập nhật lại ở đây.</li>
           <li>Chỉ lưu khi email đăng nhập CORE trùng email tài khoản web.</li>
           <li>“Tải báo cáo Excel”: trang Tổng quan và danh sách CORE 1 (bộ môn mình), CORE 2 (bộ môn khác cùng khoa), CORE 3 (ngoài khoa), kèm tiêu chuẩn TC1–TC4. Bộ môn của bạn được suy ra từ các đăng ký đã khai CORE 1. Nút “Excel” trong bảng chỉ tải phần đang lọc.</li>
+          <li>Cột “Lịch”: bấm “＋ Lịch” để thêm buổi trợ giảng, sinh hoạt chuyên môn, bồi dưỡng, giảng thử của học phần vào Lịch cá nhân. Khi buổi đó diễn ra, mở trên lịch và bấm “Đã diễn ra” để đếm vào đây và lưu cố định sang Common Workspace.</li>
           <li>Cột “Tài liệu học phần”: bấm “＋ Đính kèm” để dán link Google Drive hoặc tải tệp (đề cương, slide…). Tài liệu gắn theo mã học phần, dùng chung cho mọi đợt, và không bị mất khi đồng bộ lại từ CORE.</li>
         </ul>
       </details>

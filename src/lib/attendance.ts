@@ -80,6 +80,8 @@ export type PersonalItem = {
   planned?: boolean;
   // Minh chứng: link Google Drive.
   evidence_url?: string | null;
+  // Mã học phần CORE đã đăng ký mà buổi này thuộc về.
+  core_course?: string | null;
 };
 
 export type Checkin = { day: string; place: CheckinPlace; note: string | null; checked_at: string };

@@ -45,3 +45,17 @@ export async function loadColleagues(supabase: SupabaseClient, userId: string) {
     .map((p) => ({ id: p.id as string, label: `${p.full_name || p.email}${p.unit ? ` · ${p.unit}` : ''}` }))
     .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
 }
+
+// Học phần CORE của tôi (bỏ đăng ký đã xoá, bị trả lại), mỗi mã một dòng, để gắn với lịch.
+export async function loadCoreOptions(supabase: SupabaseClient, userId: string) {
+  // Chưa chạy SQL 20261225100002 (chưa có cột core_course) thì không hiện ô chọn.
+  const probe = await supabase.from('personal_items').select('core_course').limit(1);
+  if (probe.error) return [];
+  const { data } = await supabase.from('core_registrations').select('course_code, course_name, status').eq('user_id', userId).order('course_code').limit(2000)
+    .returns<{ course_code: string | null; course_name: string | null; status: string | null }[]>();
+  const out = new Map<string, string>();
+  for (const r of data ?? []) {
+    if (r.course_code && !['DELETED', 'REJECTED'].includes((r.status || '').toUpperCase())) out.set(r.course_code, r.course_name || r.course_code);
+  }
+  return [...out].map(([code, name]) => ({ code, name }));
+}
