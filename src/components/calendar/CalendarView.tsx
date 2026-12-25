@@ -294,7 +294,7 @@ export function CalendarView(props: Props) {
       </div>
 
       {selected && (
-        <Detail sel={selected} color={color.get(selected.it.source) ?? '#039be5'} sourceLabel={label.get(selected.it.source) ?? ''}
+        <Detail sel={selected} color={selected.it.color ?? color.get(selected.it.source) ?? '#039be5'} sourceLabel={label.get(selected.it.source) ?? ''}
           onClose={() => setSelected(null)} deleteAction={deleteAction}
           onHappened={happenedAction && selected.it.happened ? async (on) => {
             const h = selected.it.happened!;
@@ -424,7 +424,7 @@ function DayHeader({ day, today, href, big }: { day: string; today: string; href
 function Chip({ it, color, open }: { it: CalItem; color: string; open: Opener }) {
   return (
     <button type="button" onClick={open(it)} title={it.title}
-      className="cal-ev block w-full truncate rounded-r px-1.5 py-0.5 text-left text-xs font-medium" style={{ '--ev': color } as CSSProperties}>
+      className={`cal-ev ${it.planned ? 'cal-ev-planned' : ''} block w-full truncate rounded-r px-1.5 py-0.5 text-left text-xs font-medium`} style={{ '--ev': color } as CSSProperties}>
       {it.title}
     </button>
   );
@@ -631,7 +631,7 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
           {days.map((d, i) => (
             <div key={d} ref={(el) => { allDayCols.current[i] = el; }} onPointerDown={startAllDay(i)} onClick={tapAllDay(i)}
               className={`min-h-6 space-y-0.5 border-l border-slate-200 p-0.5 dark:border-slate-800 ${selDays && i >= selDays[0] && i <= selDays[1] && selDays[0] >= 0 ? 'bg-brand-50 dark:bg-slate-800' : ''}`}>
-              {allDay.filter((it) => daysOf(it).includes(d)).map((it) => <Chip key={it.key} it={it} color={color.get(it.source) ?? '#039be5'} open={open} />)}
+              {allDay.filter((it) => daysOf(it).includes(d)).map((it) => <Chip key={it.key} it={it} color={it.color ?? color.get(it.source) ?? '#039be5'} open={open} />)}
             </div>
           ))}
         </div>
@@ -649,14 +649,14 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
                   <div key={h} className="border-b border-slate-100 dark:border-slate-800/70" style={{ height: HOUR_PX }} />
                 ))}
                 {layoutDay(timed.filter((it) => daysOf(it).includes(d)), d).map((s) => {
-                  const c = color.get(s.it.source) ?? '#039be5';
+                  const c = s.it.color ?? color.get(s.it.source) ?? '#039be5';
                   const short = s.height < 34;
                   const editable = Boolean(onMove && s.it.editId);
                   const isActive = active?.it.key === s.it.key;
                   const endsHere = vnDayOf(new Date(new Date(s.it.ends_at).getTime() - 1).toISOString()) === d;
                   return (
                     <div key={s.it.key + d} data-cal-item=""
-                      className={`cal-ev group/ev absolute overflow-hidden rounded-r-md hover:z-10 ${isActive ? 'z-20 opacity-90 shadow-lg ring-2 ring-white/70' : ''}`}
+                      className={`cal-ev ${s.it.planned ? 'cal-ev-planned' : ''} group/ev absolute overflow-hidden rounded-r-md hover:z-10 ${isActive ? 'z-20 opacity-90 shadow-lg ring-2 ring-white/70' : ''}`}
                       style={{ top: s.top, height: s.height, left: isActive ? '1px' : `calc(${(s.col / s.cols) * 100}% + 1px)`, width: isActive ? 'calc(100% - 3px)' : `calc(${(1 / s.cols) * 100}% - 3px)`, '--ev': c } as CSSProperties}>
                       <button type="button" title={`${hhmm(s.it.starts_at)} ${s.it.title}${editable ? ' · kéo để dời giờ' : ''}`}
                         onPointerDown={startItem(s.it, d, 'move')}
@@ -739,11 +739,11 @@ function MonthGrid({ anchor, today, items, color, href, open, busy, onCreate }: 
               <div className="space-y-0.5">
                 {list.slice(0, 3).map((it) =>
                   isAllDayLike(it) ? (
-                    <Chip key={it.key} it={it} color={color.get(it.source) ?? '#039be5'} open={open} />
+                    <Chip key={it.key} it={it} color={it.color ?? color.get(it.source) ?? '#039be5'} open={open} />
                   ) : (
                     <button key={it.key} type="button" onClick={open(it)} title={`${hhmm(it.starts_at)} ${it.title}`}
                       className="flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color.get(it.source) ?? '#039be5' }} />
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.color ?? color.get(it.source) ?? '#039be5' }} />
                       <span className="shrink-0 muted">{hhmm(it.starts_at)}</span>
                       <span className="truncate font-medium">{it.title}</span>
                     </button>
@@ -779,7 +779,7 @@ function Agenda({ anchor, today, items, color, href, open }: { anchor: string; t
             {list.map((it) => (
               <li key={it.key}>
                 <button type="button" onClick={open(it)} className="flex w-full items-start gap-3 rounded px-2 py-1 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color.get(it.source) ?? '#039be5' }} />
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: it.color ?? color.get(it.source) ?? '#039be5' }} />
                   <span className="w-28 shrink-0 muted">{isAllDayLike(it) ? 'Cả ngày' : `${hhmm(it.starts_at)} đến ${hhmm(it.ends_at)}`}</span>
                   <span className="min-w-0">
                     <span className="block font-medium">{it.title}</span>

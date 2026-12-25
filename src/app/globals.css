@@ -88,3 +88,5 @@ summary.list-none::-webkit-details-marker { display: none; }
 }
 .cal-ev:hover { background: color-mix(in srgb, var(--ev) 20%, white); }
 .dark .cal-ev:hover { background: color-mix(in srgb, var(--ev) 32%, #0f172a); }
+/* Lịch dự kiến: cùng màu loại lịch, viền nét đứt. */
+.cal-ev-planned { border-left-style: dashed; outline: 1px dashed color-mix(in srgb, var(--ev) 45%, transparent); outline-offset: -1px; }

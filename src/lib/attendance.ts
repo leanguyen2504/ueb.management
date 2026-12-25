@@ -56,6 +56,17 @@ export function personalCategory(i: Pick<PersonalItem, 'kind' | 'teach_kind' | '
   if (i.teach_kind === 'dai_hoc') return 'giang_that';
   return null;
 }
+// Lịch dự kiến vẫn tô theo loại thật (trợ giảng, giảng dạy…) để nhìn tuần mẫu dễ hơn; nét đứt cho biết là dự kiến.
+export function plannedColor(i: Pick<PersonalItem, 'kind' | 'teach_kind' | 'role' | 'planned'>): string | undefined {
+  if (!i.planned) return undefined;
+  const c = personalCategory({ ...i, planned: false });
+  return c ? CAT_COLOR[c] : undefined;
+}
+// Tiêu đề hiện trên lịch. Lịch dự kiến bỏ tiền tố "Dự kiến", "[Chờ nhận]" và nhãn loại ở đầu ("Trợ giảng | …").
+export function calendarTitle(i: Pick<PersonalItem, 'title' | 'planned' | 'status'>, done: boolean): string {
+  if (i.planned) return i.title.replace(/^[^|]{1,24}\s\|\s/, '');
+  return `${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' || done ? '✓ ' : ''}${i.title}`;
+}
 // Số giờ của một mục (cả ngày tính 0: không phải buổi dạy).
 export const itemHours = (i: Pick<PersonalItem, 'starts_at' | 'ends_at' | 'all_day'>) =>
   i.all_day ? 0 : Math.max(0, (Date.parse(i.ends_at) - Date.parse(i.starts_at)) / 3600000);

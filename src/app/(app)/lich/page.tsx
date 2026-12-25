@@ -19,7 +19,7 @@ import { dayStart, vnDayOf } from '@/components/calendar/time';
 import { rangeOf } from '@/components/calendar/range';
 import { LichTabs } from './tabs';
 import { loadPersonal } from '@/lib/personal-data';
-import { CAT_COLOR, KIND_LABEL, ROLE_LABEL, PLACE_LABEL, STATUS_LABEL, TEACH_LABEL } from '@/lib/attendance';
+import { CAT_COLOR, calendarTitle, plannedColor, KIND_LABEL, ROLE_LABEL, PLACE_LABEL, STATUS_LABEL, TEACH_LABEL } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { addDay } from '@/components/calendar/time';
 
@@ -123,7 +123,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     return [
       ...personal.items.filter((i) => i.status !== 'declined').map((i): CalItem => ({
         key: `p-${i.id}`, source: i.planned ? 'du_kien' : 'ca_nhan',
-        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' || happened.has('personal_items', i.id) ? '✓ ' : ''}${i.title}`,
+        title: calendarTitle(i, happened.has('personal_items', i.id)), color: plannedColor(i), planned: Boolean(i.planned),
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
         sub: [KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.core_course && `CORE ${i.core_course}`, i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
           i.assigned_by && `Giao bởi ${personal.assignerName(i.assigned_by)} · ${STATUS_LABEL[i.status]}`].filter(Boolean).join(' · '),
