@@ -1,19 +1,17 @@
 'use client';
 
 // Danh bạ cán bộ: dữ liệu từ bảng staff_directory (chỉ người dùng đã đăng nhập đọc được).
-// Đánh giá Công đoàn (staff_union_ratings) chỉ quản trị viên nhận được; người khác không thấy cột này.
 import { useMemo, useState } from 'react';
 
 export type StaffRow = {
   id: string; full_name: string; unit: string; work_status: string | null; staff_type: string | null;
   position: string | null; phone: string | null; email: string | null; source: string | null;
 };
-export type UnionRating = { staff_id: string; year: number; rating: string };
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const telHref = (p: string) => `tel:${p.replace(/[^\d+]/g, '')}`;
 
-export function DanhBa({ rows, ratings }: { rows: StaffRow[]; ratings: UnionRating[] }) {
+export function DanhBa({ rows }: { rows: StaffRow[] }) {
   const [q, setQ] = useState('');
   const [unit, setUnit] = useState('');
   const [type, setType] = useState('');
@@ -21,12 +19,6 @@ export function DanhBa({ rows, ratings }: { rows: StaffRow[]; ratings: UnionRati
 
   const units = useMemo(() => [...new Set(rows.map((r) => r.unit))].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
   const types = useMemo(() => [...new Set(rows.map((r) => r.staff_type).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'vi')), [rows]);
-  const ratingOf = useMemo(() => {
-    const m = new Map<string, UnionRating>();
-    for (const r of ratings) { const cur = m.get(r.staff_id); if (!cur || r.year > cur.year) m.set(r.staff_id, r); }
-    return m;
-  }, [ratings]);
-  const ratingYear = ratings.length ? Math.max(...ratings.map((r) => r.year)) : null;
 
   const list = useMemo(() => {
     const k = norm(q.trim());
@@ -66,7 +58,6 @@ export function DanhBa({ rows, ratings }: { rows: StaffRow[]; ratings: UnionRati
         </div>
         <p className="text-xs muted">
           {list.length} / {rows.length} cán bộ.{source ? ` Nguồn: ${source}.` : ''} Thông tin liên hệ lưu hành nội bộ, không chia sẻ ra ngoài.
-          {ratingYear && ' Cột Công đoàn chỉ quản trị viên nhìn thấy.'}
         </p>
       </div>
 
@@ -80,7 +71,6 @@ export function DanhBa({ rows, ratings }: { rows: StaffRow[]; ratings: UnionRati
                 <th className="py-1.5 pr-3 font-medium">Đối tượng, chức vụ</th>
                 <th className="py-1.5 pr-3 font-medium">Điện thoại</th>
                 <th className="py-1.5 pr-3 font-medium">Email</th>
-                {ratingYear && <th className="py-1.5 font-medium">Công đoàn {ratingYear}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -98,7 +88,6 @@ export function DanhBa({ rows, ratings }: { rows: StaffRow[]; ratings: UnionRati
                   </td>
                   <td className="py-1.5 pr-3 tabular-nums whitespace-nowrap">{r.phone ? <a className="link" href={telHref(r.phone)}>{r.phone}</a> : <span className="muted">—</span>}</td>
                   <td className="py-1.5 pr-3">{r.email ? <a className="link break-all" href={`mailto:${r.email}`}>{r.email}</a> : <span className="muted">—</span>}</td>
-                  {ratingYear && <td className="py-1.5 whitespace-nowrap">{ratingOf.get(r.id)?.rating ?? <span className="muted">—</span>}</td>}
                 </tr>
               ))}
             </tbody>
