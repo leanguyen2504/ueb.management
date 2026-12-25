@@ -228,3 +228,51 @@ export function overlaps(a: Slot, b: Slot) {
 
 // Hai dòng coi là một lớp khi cùng học phần, lớp, buổi và phòng: dán lại thời khóa biểu thì không thêm trùng.
 export const tkbKey = (r: TkbInput) => [r.course_code, r.class_code, fold(r.title), r.weekday, r.starts?.slice(0, 5), r.ends?.slice(0, 5), r.room, r.weeks].map((v) => v ?? '').join('|');
+
+/* ---------- Xuất lên Lịch: đổi "thứ + tuần học" thành từng ngày ---------- */
+const DAY_MS = 86400000;
+const plusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+export const mondayOf = (day: string) => plusDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+export const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && plusDays(v, 0) === v;
+
+// "15/2–29/4/2027 và 14/6–17/7/2027 (tiết 1-3)" → các khoảng ngày. Còn sót số nào chưa hiểu thì trả null, không đoán.
+export function dateRanges(weeks: string | null, term: string): [string, string][] | null {
+  const m = term.match(TERM_RE);
+  if (!m || !weeks) return null;
+  const yearOf = (month: number) => Number(month >= 8 && m[3] !== '3' ? m[1] : m[2]);
+  const out: [string, string][] = [];
+  let bad = false;
+  const rest = fold(weeks).replace(/\([^)]*\)/g, ' ')
+    .replace(/(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?\s*(?:-|–|—|->|den)\s*(?:ngay\s*)?(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?/g, (_, d1, m1, y1, d2, m2, y2) => {
+      const end = y2 ? Number(y2) : y1 ? Number(y1) + (Number(m2) < Number(m1) ? 1 : 0) : yearOf(Number(m2));
+      const start = y1 ? Number(y1) : end - (Number(m1) > Number(m2) ? 1 : 0);
+      const a = `${start}-${pad(Number(m1))}-${pad(Number(d1))}`, b = `${end}-${pad(Number(m2))}-${pad(Number(d2))}`;
+      if (!isDay(a) || !isDay(b) || b < a || Date.parse(b) - Date.parse(a) > 366 * DAY_MS) bad = true; else out.push([a, b]);
+      return ' ';
+    });
+  return bad || !out.length || /\d/.test(rest) ? null : out;
+}
+
+export type TermWeeks = { from: string | null; weeks: number }; // ngày trong tuần 1 của kỳ, số tuần học
+// no_time: chưa rõ thứ hoặc giờ; need_start: cần biết tuần 1; unread: cột Tuần học không đọc được.
+export type Sessions = { days: string[]; issue: null | 'no_time' | 'need_start' | 'unread' };
+export const usesTermWeeks = (r: Pick<TkbInput, 'weeks'>) => !r.weeks?.trim() || weekSet(r.weeks) !== null;
+export function sessionsOf(r: Slot, term: string, tw: TermWeeks): Sessions {
+  if (!r.weekday || !r.starts || !r.ends) return { days: [], issue: 'no_time' };
+  const off = r.weekday - 2; // Thứ 2 = 0 … Chủ nhật = 6
+  if (usesTermWeeks(r)) {
+    if (!isDay(tw.from)) return { days: [], issue: 'need_start' };
+    const first = mondayOf(tw.from);
+    const list = weekSet(r.weeks) ?? new Set(Array.from({ length: tw.weeks }, (_, i) => i + 1));
+    return { days: [...list].filter((w) => w >= 1).sort((a, b) => a - b).map((w) => plusDays(first, (w - 1) * 7 + off)), issue: null };
+  }
+  const ranges = dateRanges(r.weeks, term);
+  if (!ranges) return { days: [], issue: 'unread' };
+  const days = new Set<string>();
+  for (const [a, b] of ranges) {
+    let d = plusDays(mondayOf(a), off);
+    if (d < a) d = plusDays(d, 7);
+    for (; d <= b; d = plusDays(d, 7)) days.add(d);
+  }
+  return { days: [...days].sort(), issue: null };
+}

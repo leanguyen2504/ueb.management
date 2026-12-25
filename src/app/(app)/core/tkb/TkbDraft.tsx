@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormMessage, type FormState } from '@/components/FormMessage';
-import { DAY_LABEL, PERIOD_NOTE, TKB_KINDS, courseBase, fold, overlaps, parseTable, periodTimes, splitText, toMin, type TkbInput, type TkbKind, type TkbParse, type TkbRow } from '@/lib/tkb';
-import { addTkb, clearUnplaced, deleteTkb, setTkbKind, updateTkb } from '@/lib/tkb-actions';
+import { DAY_LABEL, PERIOD_NOTE, TKB_KINDS, courseBase, fold, overlaps, parseTable, periodTimes, sessionsOf, splitText, toMin, usesTermWeeks, type TermWeeks, type TkbInput, type TkbKind, type TkbParse, type TkbRow } from '@/lib/tkb';
+import { addTkb, clearUnplaced, deleteTkb, exportTkb, setTkbKind, unexportTkb, updateTkb } from '@/lib/tkb-actions';
 
 type Core = { code: string; name: string };
 const KINDS = Object.entries(TKB_KINDS) as [TkbKind, string][];
@@ -18,11 +19,11 @@ const EMPTY: TkbInput = { title: '', course_code: null, class_code: null, lectur
 const slotText = (r: TkbInput) => [r.weekday ? DAY_LABEL[r.weekday] : 'Chưa có thứ', r.starts ? `${r.starts}–${r.ends}` : 'chưa có giờ'].join(', ');
 const SHOW = 200;
 
-export function TkbDraft({ term, terms, rows, cores }: { term: string; terms: { value: string; label: string }[]; rows: TkbRow[]; cores: Core[] }) {
+export function TkbDraft({ term, terms, rows, cores, exported, today }: { term: string; terms: { value: string; label: string }[]; rows: TkbRow[]; cores: Core[]; exported: number; today: string }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<FormState>(null);
-  const [panel, setPanel] = useState<'paste' | 'add' | null>(rows.length ? null : 'paste');
+  const [panel, setPanel] = useState<'paste' | 'add' | 'export' | null>(rows.length ? null : 'paste');
   const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [onlyCore, setOnlyCore] = useState(false);
@@ -63,12 +64,15 @@ export function TkbDraft({ term, terms, rows, cores }: { term: string; terms: { 
         </select>
         <button type="button" className={panel === 'paste' ? 'btn' : 'btn-secondary'} aria-expanded={panel === 'paste'} onClick={() => setPanel(panel === 'paste' ? null : 'paste')}>Dán thời khóa biểu</button>
         <button type="button" className={panel === 'add' ? 'btn' : 'btn-secondary'} aria-expanded={panel === 'add'} onClick={() => setPanel(panel === 'add' ? null : 'add')}>＋ Thêm một lịch</button>
-        <span className="chip">Lịch dự kiến, chưa chốt</span>
+        {(placed.length > 0 || exported > 0) && <button type="button" className={panel === 'export' ? 'btn-secondary' : 'btn'} aria-expanded={panel === 'export'} onClick={() => setPanel(panel === 'export' ? null : 'export')}>{exported > 0 ? 'Cập nhật lên Lịch' : 'Xuất lên Lịch'}</button>}
+        <span className="chip">{exported > 0 ? `Đang có ${exported} buổi trên Lịch` : 'Bản nháp, chưa lên Lịch'}</span>
         {rows.length > 0 && <span className="text-sm muted">{rows.length} lớp · đã xếp {placed.length}{clashing > 0 && <b className="text-orange-700 dark:text-orange-300"> · {clashing} lịch bị trùng giờ</b>}</span>}
       </div>
 
       <FormMessage state={msg} />
       {panel === 'paste' && <PastePanel busy={busy} isCore={isCore} hasCore={cores.length > 0} onAdd={(list) => act(() => addTkb(term, list), () => setPanel(null))} />}
+      {panel === 'export' && <ExportPanel term={term} rows={placed} clashing={clashing} exported={exported} today={today} busy={busy}
+        onExport={(tw) => act(() => exportTkb(term, tw), () => setPanel(null))} onRemove={() => act(() => unexportTkb(term), () => setPanel(null))} />}
       {panel === 'add' && (
         <div className="card">
           <h2 className="mb-3 font-semibold">Thêm một lịch vào bảng nháp</h2>
@@ -145,6 +149,60 @@ export function TkbDraft({ term, terms, rows, cores }: { term: string; terms: { 
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- Xuất lên Lịch ---------- */
+const dm = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+const ISSUE = { no_time: 'Chưa rõ thứ hoặc giờ', need_start: 'Cần chọn ngày bắt đầu tuần 1', unread: 'Không đọc được cột Tuần học, hãy sửa thành “1-15” hoặc “15/2–5/6/2027”' } as const;
+
+function ExportPanel({ term, rows, clashing, exported, today, busy, onExport, onRemove }: {
+  term: string; rows: TkbRow[]; clashing: number; exported: number; today: string; busy: boolean; onExport: (tw: TermWeeks) => void; onRemove: () => void;
+}) {
+  const [tw, setTw] = useState<TermWeeks>({ from: null, weeks: 15 });
+  const needWeeks = rows.some((r) => r.weekday && r.starts && usesTermWeeks(r));
+  const list = rows.map((r) => ({ r, ...sessionsOf(r, term, tw) })).map((x) => ({ ...x, next: x.days.filter((d) => d >= today) }));
+  const total = list.reduce((n, x) => n + x.next.length, 0);
+  const bad = list.filter((x) => x.issue).length;
+  return (
+    <section className="card space-y-3" aria-label="Xuất lên Lịch">
+      <div>
+        <h2 className="font-semibold">Xuất các lớp đã xếp lên Lịch</h2>
+        <p className="mt-1 text-sm muted">Mỗi buổi thành một “Lịch dự kiến” trên trang Lịch, chưa tính giờ. Từ 30 ngày trước buổi học, lịch hiện ở Common Workspace với chữ “Dự kiến:”. Học xong, bấm “✓ Đã diễn ra” bên đó thì buổi mới được tính giờ.</p>
+      </div>
+      {needWeeks && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block text-sm"><span className="label">Tuần 1 bắt đầu từ ngày</span><input type="date" className="input !w-auto !py-1.5" value={tw.from ?? ''} onChange={(e) => setTw({ ...tw, from: e.target.value || null })} /></label>
+          <label className="block text-sm"><span className="label">Số tuần học</span><input type="number" min={1} max={30} className="input !w-24 !py-1.5" value={tw.weeks} onChange={(e) => setTw({ ...tw, weeks: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })} /></label>
+          <p className="text-xs muted">Dùng cho lớp ghi số tuần hoặc để trống cột Tuần học.</p>
+        </div>
+      )}
+      {list.length > 0 && (
+        <div className="max-h-72 overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="sticky top-0 bg-slate-50 text-left dark:bg-slate-800"><tr>{['Học phần', 'Xếp là', 'Thời gian', 'Số buổi', 'Từ ngày – đến ngày'].map((h) => <th key={h} className="px-3 py-1.5 font-medium">{h}</th>)}</tr></thead>
+            <tbody>{list.map(({ r, next, issue }) => (
+              <tr key={r.id} className="border-t border-slate-100 dark:border-slate-800">
+                <td className="px-3 py-1.5">{r.title}<span className="block text-xs muted">{r.course_code}</span></td>
+                <td className="px-3 py-1.5">{TKB_KINDS[r.kind!]}</td>
+                <td className="px-3 py-1.5 whitespace-nowrap">{slotText(r)}</td>
+                <td className="px-3 py-1.5">{next.length}</td>
+                <td className="px-3 py-1.5">{issue ? <span className="text-orange-700 dark:text-orange-300">{ISSUE[issue]}</span> : next.length ? `${dm(next[0])} – ${dm(next[next.length - 1])}` : <span className="muted">Đã qua hết</span>}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {bad > 0 && <p className="text-sm text-orange-700 dark:text-orange-300">{bad} lớp chưa đủ thông tin nên sẽ không lên Lịch.</p>}
+      {clashing > 0 && <p className="text-sm text-orange-700 dark:text-orange-300">Còn {clashing} lịch bị trùng giờ. Vẫn xuất được, nhưng nên xem lại trước.</p>}
+      <p className="text-xs muted">Web chưa tự bỏ ngày nghỉ lễ, Tết: hãy xoá các buổi đó trên trang Lịch sau khi xuất. Xuất lại thì buổi đã xoá sẽ hiện lại; buổi bạn đã sửa tay, đã qua hoặc đã xác nhận được giữ nguyên.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="btn" disabled={busy || !total || list.some((x) => x.issue === 'need_start')} onClick={() => onExport(tw)}>{busy ? 'Đang xuất…' : exported ? `Cập nhật ${total} buổi lên Lịch` : `Xuất ${total} buổi lên Lịch`}</button>
+        {exported > 0 && <Link href={`/lich?ngay=${list.flatMap((x) => x.next).sort()[0] ?? today}`} className="link text-sm">Mở trang Lịch</Link>}
+        {exported > 0 && <button type="button" disabled={busy} className="ml-auto text-sm text-orange-700 hover:underline disabled:opacity-50 dark:text-orange-300"
+          onClick={() => { if (window.confirm('Gỡ các buổi dự kiến sắp tới của kỳ này khỏi Lịch? Bảng nháp vẫn còn. Buổi đã qua, đã xác nhận hoặc đã sửa tay được giữ.')) onRemove(); }}>Gỡ khỏi Lịch</button>}
+      </div>
+    </section>
   );
 }
 
