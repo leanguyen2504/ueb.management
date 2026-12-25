@@ -18,6 +18,9 @@ export type CalItem = {
   description?: string | null;
   links?: { href: string; label: string; external?: boolean }[];
   deleteId?: string;
+  // Màu riêng của mục (ghi đè màu nguồn) và cờ lịch dự kiến (vẽ viền nét đứt).
+  color?: string;
+  planned?: boolean;
   // Sửa được: "loai:id" (ví dụ "personal:…", "event:…"); kéo để dời, kéo mép dưới để đổi giờ kết thúc.
   editId?: string;
   // Giá trị gốc cho biểu mẫu sửa (tiêu đề gốc, loại, vai trò, nơi làm việc…).

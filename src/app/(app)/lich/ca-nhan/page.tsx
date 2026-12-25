@@ -6,7 +6,7 @@ import { serverEnv } from '@/lib/env';
 import { fmtDate } from '@/lib/format';
 import { loadPeople } from '@/lib/people';
 import { loadColleagues, loadCoreOptions, loadPersonal } from '@/lib/personal-data';
-import { CAT_COLOR, CAT_LABEL, CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, itemHours, personalCategory, type PersonalCat, type PersonalItem } from '@/lib/attendance';
+import { CAT_COLOR, calendarTitle, plannedColor, CAT_LABEL, CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, STATUS_LABEL, TEACH_LABEL, itemHours, personalCategory, type PersonalCat, type PersonalItem } from '@/lib/attendance';
 import { isMine } from '@/lib/jira/report';
 import { CalendarView } from '@/components/calendar/CalendarView';
 import { VIEW_LABEL, type CalItem, type CalSource, type CalView } from '@/components/calendar/types';
@@ -71,7 +71,7 @@ export default async function PersonalCalendarPage({ searchParams }: { searchPar
         key: `p-${i.id}`,
         source: personalCategory(i) ?? (i.assigned_by ? 'duoc_giao' : i.kind === 'khac' ? 'cong_viec'
           : i.kind === 'giang_day' && i.teach_kind === 'nghe_giang' ? 'nghe_giang' : i.kind),
-        title: `${i.planned ? 'Dự kiến: ' : ''}${i.status === 'pending' ? '[Chờ nhận] ' : i.status === 'done' || happened.has('personal_items', i.id) ? '✓ ' : ''}${i.title}`,
+        title: calendarTitle(i, happened.has('personal_items', i.id)), color: plannedColor(i), planned: Boolean(i.planned),
         starts_at: i.starts_at, ends_at: i.ends_at, all_day: i.all_day,
         sub: [
           KIND_LABEL[i.kind], i.kind === 'giang_day' && i.teach_kind && TEACH_LABEL[i.teach_kind], i.core_course && `CORE ${i.core_course}`, i.role && ROLE_LABEL[i.role], i.place && PLACE_LABEL[i.place],
