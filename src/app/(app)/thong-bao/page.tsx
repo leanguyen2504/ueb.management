@@ -33,6 +33,30 @@ export default async function NotificationsPage() {
   const list = data ?? [];
   const alerts = (alertRows as AppAlert[] | null) ?? [];
   const unread = list.filter((n) => !n.read_at).length;
+  // Mục "Đã xong" / "Đã gỡ nhắc" (nhắc việc đã xử lý) gom vào nhóm thu gọn ở cuối.
+  const isDone = (n: AppNotification) => n.kind === 'da_xu_ly' || /^(Đã xong|Đã gỡ nhắc):/.test(n.title);
+  const active = list.filter((n) => !isDone(n));
+  const done = list.filter(isDone);
+  const row = (n: AppNotification) => (
+    <li key={n.id} className={`flex items-start ${n.read_at ? '' : 'bg-brand-50/60 dark:bg-slate-800/60'}`}>
+      <form action={openNotification} className="min-w-0 flex-1">
+        <input type="hidden" name="id" value={n.id} />
+        <button className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800`}>
+          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-brand-600'}`} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className={`block ${n.read_at ? '' : 'font-semibold'}`}>{n.title}</span>
+            {n.body && <span className="block text-sm muted">{n.body}</span>}
+            <span className="block text-xs muted">{fmtDateTime(n.created_at)}</span>
+          </span>
+          {!n.read_at && <span className="sr-only">Chưa đọc</span>}
+        </button>
+      </form>
+      <form action={deleteNotification} className="px-2 py-3">
+        <input type="hidden" name="id" value={n.id} />
+        <button className="rounded-lg px-2 py-1 text-xs muted hover:bg-slate-100 dark:hover:bg-slate-800" aria-label={`Gỡ thông báo: ${n.title}`}>Gỡ</button>
+      </form>
+    </li>
+  );
   return (
     <>
       <PageHead
@@ -76,28 +100,23 @@ export default async function NotificationsPage() {
       )}
       <section className="card p-0">
         {list.length ? (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {list.map((n) => (
-              <li key={n.id} className={`flex items-start ${n.read_at ? '' : 'bg-brand-50/60 dark:bg-slate-800/60'}`}>
-                <form action={openNotification} className="min-w-0 flex-1">
-                  <input type="hidden" name="id" value={n.id} />
-                  <button className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800`}>
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-brand-600'}`} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block ${n.read_at ? '' : 'font-semibold'}`}>{n.title}</span>
-                      {n.body && <span className="block text-sm muted">{n.body}</span>}
-                      <span className="block text-xs muted">{fmtDateTime(n.created_at)}</span>
-                    </span>
-                    {!n.read_at && <span className="sr-only">Chưa đọc</span>}
-                  </button>
-                </form>
-                <form action={deleteNotification} className="px-2 py-3">
-                  <input type="hidden" name="id" value={n.id} />
-                  <button className="rounded-lg px-2 py-1 text-xs muted hover:bg-slate-100 dark:hover:bg-slate-800" aria-label={`Gỡ thông báo: ${n.title}`}>Gỡ</button>
-                </form>
-              </li>
-            ))}
-          </ul>
+          <>
+            {active.length > 0 ? (
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">{active.map(row)}</ul>
+            ) : (
+              <p className="p-4 text-sm muted">Không có thông báo mới. Các mục đã xong nằm trong nhóm bên dưới.</p>
+            )}
+            {done.length > 0 && (
+              <details className={`group ${active.length ? 'border-t border-slate-100 dark:border-slate-800' : ''}`}>
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
+                  <span className="inline-block transition-transform group-open:rotate-90" aria-hidden="true">▸</span>
+                  Đã xong ({done.length})
+                  <span className="text-xs font-normal muted">Bấm để xem</span>
+                </summary>
+                <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">{done.map(row)}</ul>
+              </details>
+            )}
+          </>
         ) : (
           <p className="p-4 text-sm muted">Chưa có thông báo nào. Bạn sẽ nhận thông báo khi được giao việc, có lịch mới trong nhóm, có yêu cầu đặt lịch hoặc có người xin tham gia nhóm bạn phụ trách.</p>
         )}
