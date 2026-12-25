@@ -74,3 +74,17 @@ summary.list-none::-webkit-details-marker { display: none; }
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* Khối lịch kiểu "Tuần mẫu": nền nhạt theo màu nguồn, viền trái đậm, chữ đậm cùng tông.
+   Màu nguồn truyền qua biến --ev (style={{ '--ev': màu }}). */
+.cal-ev {
+  background: color-mix(in srgb, var(--ev) 13%, white);
+  border-left: 4px solid var(--ev);
+  color: color-mix(in srgb, var(--ev) 55%, #0f172a);
+}
+.dark .cal-ev {
+  background: color-mix(in srgb, var(--ev) 24%, #0f172a);
+  color: color-mix(in srgb, var(--ev) 35%, white);
+}
+.cal-ev:hover { background: color-mix(in srgb, var(--ev) 20%, white); }
+.dark .cal-ev:hover { background: color-mix(in srgb, var(--ev) 32%, #0f172a); }

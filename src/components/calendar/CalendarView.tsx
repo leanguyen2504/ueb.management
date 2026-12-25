@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type ConvertAction, type HappenedAction, type MoveAction } from './types';
 import { ConvertForm, type GroupOption } from './ConvertForm';
 import { CalDraftContext, type CalDraft } from './draft';
@@ -424,7 +424,7 @@ function DayHeader({ day, today, href, big }: { day: string; today: string; href
 function Chip({ it, color, open }: { it: CalItem; color: string; open: Opener }) {
   return (
     <button type="button" onClick={open(it)} title={it.title}
-      className="block w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium text-white hover:brightness-95" style={{ background: color }}>
+      className="cal-ev block w-full truncate rounded-r px-1.5 py-0.5 text-left text-xs font-medium" style={{ '--ev': color } as CSSProperties}>
       {it.title}
     </button>
   );
@@ -656,26 +656,26 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
                   const endsHere = vnDayOf(new Date(new Date(s.it.ends_at).getTime() - 1).toISOString()) === d;
                   return (
                     <div key={s.it.key + d} data-cal-item=""
-                      className={`group/ev absolute overflow-hidden rounded-md border border-white text-white shadow-sm hover:z-10 dark:border-slate-900 ${isActive ? 'z-20 opacity-90 shadow-lg ring-2 ring-white/70' : ''}`}
-                      style={{ top: s.top, height: s.height, left: isActive ? '1px' : `calc(${(s.col / s.cols) * 100}% + 1px)`, width: isActive ? 'calc(100% - 3px)' : `calc(${(1 / s.cols) * 100}% - 3px)`, background: c }}>
+                      className={`cal-ev group/ev absolute overflow-hidden rounded-r-md hover:z-10 ${isActive ? 'z-20 opacity-90 shadow-lg ring-2 ring-white/70' : ''}`}
+                      style={{ top: s.top, height: s.height, left: isActive ? '1px' : `calc(${(s.col / s.cols) * 100}% + 1px)`, width: isActive ? 'calc(100% - 3px)' : `calc(${(1 / s.cols) * 100}% - 3px)`, '--ev': c } as CSSProperties}>
                       <button type="button" title={`${hhmm(s.it.starts_at)} ${s.it.title}${editable ? ' · kéo để dời giờ' : ''}`}
                         onPointerDown={startItem(s.it, d, 'move')}
                         onClick={(e) => { if (justDragged.current) { e.stopPropagation(); return; } open(s.it)(e); }}
-                        className={`flex h-full w-full flex-col items-stretch justify-start px-1.5 py-0.5 text-left text-[11px] leading-tight hover:brightness-95 ${editable ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                        className={`flex h-full w-full flex-col items-stretch justify-start px-1.5 py-0.5 text-left text-[11px] leading-tight ${editable ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                         {short ? (
                           <span className="block truncate"><b className="font-semibold">{s.it.title}</b>, {hhmm(s.it.starts_at)}</span>
                         ) : (
                           <>
                             <span className="line-clamp-2 font-semibold">{s.it.title}</span>
-                            <span className="block truncate opacity-90">{hhmm(s.it.starts_at)} đến {hhmm(s.it.ends_at)}</span>
-                            {s.it.location && s.height > 60 && <span className="block truncate opacity-90">{s.it.location}</span>}
+                            <span className="block truncate">{hhmm(s.it.starts_at)} đến {hhmm(s.it.ends_at)}</span>
+                            {s.it.location && s.height > 60 && <span className="block truncate">{s.it.location}</span>}
                           </>
                         )}
                       </button>
                       {editable && endsHere && (
                         <span aria-hidden="true" onPointerDown={startItem(s.it, d, 'resize')} title="Kéo để đổi giờ kết thúc"
                           className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize items-end justify-center opacity-0 group-hover/ev:opacity-100">
-                          <span className="mb-0.5 h-0.5 w-5 rounded bg-white/80" />
+                          <span className="mb-0.5 h-0.5 w-5 rounded bg-current opacity-50" />
                         </span>
                       )}
                     </div>
