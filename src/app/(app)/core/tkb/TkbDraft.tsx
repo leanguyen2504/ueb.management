@@ -101,7 +101,7 @@ export function TkbDraft({ term, terms, rows, cores }: { term: string; terms: { 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead><tr className="text-left muted">
-                  {['Xếp là', 'Học phần', 'Thời gian', 'Phòng', 'Giảng viên', 'Trùng giờ', ''].map((h, i) => <th key={i} className="px-3 py-2 font-medium">{h}</th>)}
+                  {['Xếp là', 'Học phần', 'Thời gian', 'Phòng', 'Giảng viên', 'Trùng giờ', ''].map((h, i) => <th key={i} className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>)}
                 </tr></thead>
                 <tbody>
                   {(more ? shown : shown.slice(0, SHOW)).map((r) => {
@@ -124,10 +124,10 @@ export function TkbDraft({ term, terms, rows, cores }: { term: string; terms: { 
                           <span className="block text-xs muted">{[r.course_code, r.class_code].filter(Boolean).join(' · ')}</span>
                           {r.note && <span className="block text-xs muted">{r.note}</span>}
                         </td>
-                        <td className="px-3 py-2 whitespace-nowrap">{slotText(r)}{r.weeks && <span className="block text-xs muted">{/^\d/.test(r.weeks) && !r.weeks.includes('/') ? `Tuần ${r.weeks}` : r.weeks}</span>}</td>
-                        <td className="px-3 py-2">{r.room}</td>
-                        <td className="px-3 py-2">{r.lecturer}</td>
-                        <td className="px-3 py-2">{hits.length ? <span className="text-orange-700 dark:text-orange-300">Trùng: {hits.map((h) => h.title).join(', ')}</span> : r.weekday && r.starts ? <span className="muted">Không</span> : <span className="muted">Chưa rõ giờ</span>}</td>
+                        <td className="px-3 py-2"><span className="whitespace-nowrap">{slotText(r)}</span>{r.weeks && <span className="block max-w-[200px] text-xs muted">{/^\d/.test(r.weeks) && !r.weeks.includes('/') ? `Tuần ${r.weeks}` : r.weeks}</span>}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{r.room}</td>
+                        <td className="min-w-[200px] px-3 py-2">{r.lecturer}</td>
+                        <td className="min-w-[96px] px-3 py-2">{hits.length ? <span className="text-orange-700 dark:text-orange-300">Trùng: {hits.map((h) => h.title).join(', ')}</span> : r.weekday && r.starts ? <span className="muted">Không</span> : <span className="muted">Chưa rõ giờ</span>}</td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
                           <button type="button" className="link text-xs" onClick={() => setEditing(r.id)}>Sửa</button>
                           <button type="button" disabled={busy} className="ml-3 text-xs text-orange-700 hover:underline dark:text-orange-300"
