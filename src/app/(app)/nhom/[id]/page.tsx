@@ -20,6 +20,8 @@ import { avatarUrls } from '@/lib/avatars';
 import { ProgressBar, TaskProgress, progressOf } from '@/components/TaskProgress';
 import { SubgroupForm } from '../SubgroupForm';
 import { BackForward } from '@/components/BackForward';
+import { NckhGroup } from '@/components/NckhProgress';
+import { nckhForGroup } from '@/lib/nckh/units';
 import { SpaceGrid } from './SpaceGrid';
 import type { TaskLink } from '@/lib/types';
 import { EventEditButton, EventForm, TaskForm } from '@/components/WorkForms';
@@ -78,7 +80,13 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
       walk(id, 0);
       const linked = pick((tagRows ?? []).filter((r) => r.unit_id === id).map((r) => r.group_id)).filter((g) => !tree.some((t) => t.id === g.id));
       const parent = group.parent_id ? { id: group.parent_id, name: byId.get(group.parent_id)?.name ?? self?.parent_name ?? '' } : null;
-      return <PrincipalGroup group={group} parent={parent} memberCount={self?.member_count ?? 0} contacts={contacts ?? []} units={units} tree={tree} linked={linked} />;
+      const nckh = await nckhForGroup(supabase, group, all, userId, false);
+      return (
+        <>
+          <PrincipalGroup group={group} parent={parent} memberCount={self?.member_count ?? 0} contacts={contacts ?? []} units={units} tree={tree} linked={linked} />
+          {nckh && <div className="mt-5"><NckhGroup data={nckh} groupId={group.id} groupName={group.name} /></div>}
+        </>
+      );
     }
   }
   if (!group) {
@@ -97,7 +105,13 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     const byId = new Map(all.map((g) => [g.id, g]));
     const units = (tagRows ?? []).filter((r) => r.group_id === id).map((r) => byId.get(r.unit_id)).filter(Boolean) as DirGroup[];
     const projects = (tagRows ?? []).filter((r) => r.unit_id === id).map((r) => byId.get(r.group_id)).filter(Boolean) as (DirGroup & { can_view: boolean })[];
-    return <PublicGroup group={pub} contacts={contacts ?? []} tasks={open ?? []} requests={reqs ?? []} units={units} projects={projects} tb={tb} loi={loi} />;
+    const nckh = await nckhForGroup(supabase, pub, all, userId, false);
+    return (
+      <>
+        <PublicGroup group={pub} contacts={contacts ?? []} tasks={open ?? []} requests={reqs ?? []} units={units} projects={projects} tb={tb} loi={loi} />
+        {nckh && <div className="mt-5"><NckhGroup data={nckh} groupId={pub.id} groupName={pub.name} /></div>}
+      </>
+    );
   }
 
   const [{ data: members }, { data: invites }, { data: log }, { data: tasks }, { data: events }, { data: joinReqs }, { data: delReqs }, { data: docs, error: docsErr }, { data: children }] = await detailPromise!;
@@ -217,6 +231,8 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const canEditAny = (t: Task) => (t.group_id === group.id ? canEditTasks : subEditable.has(t.group_id));
   const peopleAny = (t: Task) => (t.group_id === group.id ? editPeople : isPersonal ? undefined : subMembersOf.get(t.group_id) ?? []);
 
+  // Tiến độ NCKH của khoa hoặc bộ môn này (dữ liệu chung, lấy từ Cổng NCKH).
+  const nckh = isPersonal ? null : await nckhForGroup(supabase, group, dirAll, userId, seesAll);
   const stripMembers = (members ?? []).map((m) => ({ user_id: m.user_id, is_manager: m.is_manager, is_clerk: m.is_clerk, profile: person.get(m.user_id), avatarUrl: avatars.get(person.get(m.user_id)?.avatar_path ?? '') }));
   // Thẻ của trang nhóm. Thông tin ít dùng (người tạo/sửa, nhật ký, sửa, lưu trữ) nằm ở thẻ Thông tin.
   const TABS = [
@@ -226,6 +242,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     { key: 'tai-lieu', label: 'Tài liệu', count: (docs?.length ?? 0) + subDocs.length + (group.drive_url ? 1 : 0) },
     ...(childIds.length > 0 || canSub || sharedProjects.length > 0 ? [{ key: 'khong-gian', label: 'Không gian', count: childIds.length + sharedProjects.length }] : []),
     ...(isPersonal ? [] : [{ key: 'thanh-vien', label: (joinReqs?.length ? `Thành viên · ${joinReqs.length} yêu cầu` : 'Thành viên'), count: members?.length ?? 0 }]),
+    ...(nckh ? [{ key: 'nckh', label: 'NCKH', count: nckh.isKhoa ? nckh.people.length : nckh.people.filter((p) => p.unitId === group.id).length }] : []),
     { key: 'thong-tin', label: 'Thông tin' },
   ];
   const tab = TABS.some((t) => t.key === tabParam) ? tabParam! : 'tong-quan';
@@ -614,6 +631,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </div>
       )}
 
+      {tab === 'nckh' && nckh && <NckhGroup data={nckh} groupId={group.id} groupName={group.name} />}
       {tab === 'khong-gian' && shared && <div className="mb-5">{shared}</div>}
       {tab === 'khong-gian' && (childIds.length > 0 || canSub) && (
         <section className="card" aria-labelledby="kgc-h">
