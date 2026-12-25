@@ -8,6 +8,7 @@ import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/l
 import { loadHappened } from '@/lib/happened';
 import type { TeachKind } from '@/lib/attendance';
 import { CoreTable } from './CoreTable';
+import { CoreTabs } from './tabs';
 import { CoreReportButton } from './CoreReportButton';
 import { EvidenceGuide, type EvidenceItem } from './EvidenceGuide';
 import type { ReportReg } from '@/lib/core-report';
@@ -151,6 +152,7 @@ export default async function CorePage() {
 
   return (
     <div>
+      <CoreTabs current="dang-ky" />
       <PageHead title="Thông tin CORE"
         sub={sync
           ? `Tài khoản CORE ${sync.core_name || sync.core_email || ''} · cập nhật lúc ${fmtDateTime(sync.synced_at)}. Chỉ bạn xem được.`
