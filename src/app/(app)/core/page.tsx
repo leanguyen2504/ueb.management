@@ -7,6 +7,7 @@ import { CORE_CRITERIA, coreStatus, criterionState } from '@/lib/core';
 import { CORE_FILE_KINDS, coreFileHref, coreFileTitle, type CoreFile } from '@/lib/core-file-kinds';
 import { CoreTable } from './CoreTable';
 import { CoreReportButton } from './CoreReportButton';
+import { EvidenceGuide, type EvidenceItem } from './EvidenceGuide';
 import type { ReportReg } from '@/lib/core-report';
 
 export const metadata: Metadata = { title: 'Thông tin CORE' };
@@ -65,13 +66,16 @@ const COLUMNS: Column[] = [
 // Chỉ đọc: muốn đăng ký, sửa hay xin xoá thì làm trên trang CORE rồi bấm nút để cập nhật lại.
 export default async function CorePage() {
   const { supabase } = await requireSession();
-  const [{ data: regs }, { data: sync }, filesRes] = await Promise.all([
+  const [{ data: regs }, { data: sync }, filesRes, { data: guide }] = await Promise.all([
     supabase.from('core_registrations')
       .select('reg_id, status, approve_status, course_code, course_name, core_type, wave_name, department_name, approve_opinion, training_opinion, delete_reason, created_at_source, updated_at_source, status_since, tc1:raw->>tc1New, tc2:raw->>tc2New, tc3:raw->>tc3New, tc4:raw->>tc4New, tc3_1:raw->>tc3_1, tc3_2:raw->>tc3_2, tc3_3:raw->>tc3_3, tc3_4:raw->>tc3_4, proof:raw->independentTeachingProof, dept_new:raw->course->newDepartment->>name, dept_old:raw->course->>departmentName, faculty:raw->course->>facultyName')
       .order('status_since', { ascending: false }).limit(2000).returns<Reg[]>(),
     supabase.from('core_sync').select('core_email, core_name, row_count, synced_at').maybeSingle<Sync>(),
     supabase.from('core_course_files').select('id, course_key, kind, label, url, file_path, file_name, file_size')
       .order('kind').order('created_at').returns<CoreFile[]>(),
+    // Chưa chạy SQL 20261225000001 thì không có bảng: phần danh mục tự ẩn.
+    supabase.from('core_evidence_guide').select('id, part, title, description, examples, requirement, note, source')
+      .order('sort').returns<EvidenceItem[]>(),
   ]);
   // Chưa chạy SQL 20261223000001 thì ẩn nút đính kèm, bảng vẫn hiện bình thường.
   const filesOn = !filesRes.error;
@@ -177,6 +181,7 @@ export default async function CorePage() {
           </table>
         </div>
         <p className="mt-2 text-xs muted">Cột TC1–TC4 trong bảng dưới: “Đã hoàn thành”, “Hạn dd/mm/yyyy”, “Quá hạn” hoặc “Chưa có”. Số liệu tính trên các đăng ký chưa bị xoá hay từ chối.</p>
+        <EvidenceGuide items={guide ?? []} />
       </section>
 
       <CoreTable columns={COLUMNS} rows={rows} files={files} courseOf={courseOf} enabled={filesOn} />
