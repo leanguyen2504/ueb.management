@@ -7,7 +7,7 @@ const PREFIX: Record<CalTable, string> = { personal_items: 'ueb:personal:', even
 
 export async function loadHappened(supabase: SupabaseClient, fromIso: string, toIso: string) {
   const { data, error } = await supabase.rpc('my_happened', { p_from: fromIso, p_to: toIso });
-  // Chưa chạy SQL 20261225100001: ẩn nút đánh dấu, lịch vẫn hiện bình thường.
+  // Chưa chạy SQL 20261225100002: ẩn nút đánh dấu, lịch vẫn hiện bình thường.
   const on = !error;
   const keys = new Set((data as string[] | null) ?? []);
   const now = Date.now();

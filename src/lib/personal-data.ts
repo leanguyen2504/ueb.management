@@ -48,7 +48,7 @@ export async function loadColleagues(supabase: SupabaseClient, userId: string) {
 
 // Học phần CORE của tôi (bỏ đăng ký đã xoá, bị trả lại), mỗi mã một dòng, để gắn với lịch.
 export async function loadCoreOptions(supabase: SupabaseClient, userId: string) {
-  // Chưa chạy SQL 20261225100001 (chưa có cột core_course) thì không hiện ô chọn.
+  // Chưa chạy SQL 20261225100002 (chưa có cột core_course) thì không hiện ô chọn.
   const probe = await supabase.from('personal_items').select('core_course').limit(1);
   if (probe.error) return [];
   const { data } = await supabase.from('core_registrations').select('course_code, course_name, status').eq('user_id', userId).order('course_code').limit(2000)

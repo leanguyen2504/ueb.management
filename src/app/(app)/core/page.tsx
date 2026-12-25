@@ -81,7 +81,7 @@ export default async function CorePage() {
     // Chưa chạy SQL 20261225000001 thì không có bảng: phần danh mục tự ẩn.
     supabase.from('core_evidence_guide').select('id, part, title, description, examples, requirement, note, source')
       .order('sort').returns<EvidenceItem[]>(),
-    // Chưa chạy SQL 20261225100001 thì cột Lịch tự ẩn.
+    // Chưa chạy SQL 20261225100002 thì cột Lịch tự ẩn.
     supabase.from('personal_items').select('id, core_course, teach_kind').eq('owner_id', userId).neq('status', 'declined').not('core_course', 'is', null).limit(5000)
       .returns<{ id: string; core_course: string; teach_kind: TeachKind | null }[]>(),
     loadHappened(supabase, '2000-01-01T00:00:00Z', new Date().toISOString()),

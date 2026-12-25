@@ -130,7 +130,7 @@ export async function confirmPlannedItem(form: FormData) {
   if (!id) return;
   const supabase = await createClient();
   const { error } = await supabase.rpc('mark_happened', { p_table: 'personal_items', p_id: id, p_on: true });
-  // Chưa chạy SQL 20261225100001 thì làm như trước.
+  // Chưa chạy SQL 20261225100002 thì làm như trước.
   if (error?.code === 'PGRST202') await supabase.from('personal_items').update({ planned: false }).eq('id', id);
   refresh();
 }
