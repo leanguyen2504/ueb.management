@@ -5,6 +5,7 @@ import { PageHead } from '@/components/PageHead';
 import { createClient } from '@/lib/supabase/server';
 import { ContractChecklist } from './ContractChecklist';
 import { Library, type LibRow } from './Library';
+import { DanhBa, type StaffRow, type UnionRating } from './DanhBa';
 import { KEY_DEADLINES, PROCEDURES as CODE_PROCEDURES, SOURCES, type FormRef, type Procedure, type Source, type Step } from './quy-trinh';
 
 type DbProcedure = { key: string; title: string; nhom: string; summary: string | null; deadline: string | null; steps: Step[] | null; rules: string[] | null; sources: Omit<Source, 'key'>[] | null };
@@ -19,7 +20,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
 
   // Quy trình nhân sự, đào tạo… tổng hợp từ văn bản nội bộ: lưu trong CSDL (bảng hc_procedures, chỉ người dùng đăng nhập đọc được), không để trong mã nguồn công khai.
   let PROCEDURES: Procedure[] = CODE_PROCEDURES;
-  if (xem !== 'thu-vien') {
+  if (xem !== 'thu-vien' && xem !== 'danh-ba') {
     const { data } = await supabase.from('hc_procedures').select('key,title,nhom,summary,deadline,steps,rules,sources').order('sort');
     const fromDb: Procedure[] = ((data ?? []) as DbProcedure[])
       .filter((p) => !CODE_PROCEDURES.some((c) => c.key === p.key))
@@ -41,12 +42,24 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
     libRows = (data ?? []) as LibRow[];
   }
 
+  // Danh bạ cán bộ (bảng staff_directory). Đánh giá Công đoàn: RLS chỉ trả cho quản trị viên.
+  let staffRows: StaffRow[] = [];
+  let unionRatings: UnionRating[] = [];
+  if (xem === 'danh-ba') {
+    const [{ data: s }, { data: u }] = await Promise.all([
+      supabase.from('staff_directory').select('id,full_name,unit,work_status,staff_type,position,phone,email,source').order('unit').order('full_name').limit(2000),
+      supabase.from('staff_union_ratings').select('staff_id,year,rating').limit(5000),
+    ]);
+    staffRows = (s ?? []) as StaffRow[];
+    unionRatings = (u ?? []) as UnionRating[];
+  }
+
   return (
     <>
       <PageHead title="Hành chính" sub="Quy trình các thủ tục hành chính, tài chính, nhân sự của Trường (dự trù, tạm ứng, thanh toán, chấm công, nghỉ phép, công tác, đào tạo…): làm gì, ai làm, hạn bao lâu và dùng biểu mẫu nào." />
 
       <div className="mb-5 flex flex-wrap gap-1.5" aria-label="Phần của trang Hành chính">
-        {[{ k: '', label: 'Quy trình thủ tục', href: '/hanh-chinh' }, { k: 'thu-vien', label: 'Văn bản, biểu mẫu, liên hệ', href: '/hanh-chinh?xem=thu-vien' }].map((t) => (
+        {[{ k: '', label: 'Quy trình thủ tục', href: '/hanh-chinh' }, { k: 'thu-vien', label: 'Văn bản, biểu mẫu, liên hệ', href: '/hanh-chinh?xem=thu-vien' }, { k: 'danh-ba', label: 'Danh bạ cán bộ', href: '/hanh-chinh?xem=danh-ba' }].map((t) => (
           <Link key={t.k} href={t.href} aria-current={(xem ?? '') === t.k ? 'page' : undefined}
             className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${(xem ?? '') === t.k ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 hover:border-brand-300 dark:border-slate-700'}`}>
             {t.label}
@@ -54,7 +67,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      {xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
+      {xem === 'danh-ba' ? <DanhBa rows={staffRows} ratings={unionRatings} /> : xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {KEY_DEADLINES.map((d) => (
           <div key={d.label} className="card !py-3">
