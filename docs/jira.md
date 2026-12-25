@@ -97,3 +97,11 @@ Hệ thống Đăng ký & Phê duyệt CORE giảng dạy do Trường quản l�
 - Trang `/core` (mục **Thông tin CORE** trong menu tài khoản, ngay dưới Jira của tôi; link cũ `/jira/core` tự chuyển sang): bảng đăng ký, trạng thái (Nháp, Chờ bộ môn duyệt, Đã duyệt, Bị trả lại, Đang xin xoá), ý kiến duyệt, thời điểm đổi trạng thái; nút mở trang CORE.
 - Để tab CORE mở thì nút tự đồng bộ lại mỗi 10 phút và hiện khung báo khi có đăng ký đổi trạng thái.
 - Web **không ghi gì lên CORE**: đăng ký mới, sửa, xin xoá làm trên trang CORE (là hồ sơ nộp cho bộ môn, cần người dùng tự bấm).
+
+## Cổng NCKH (cong-nckh-ueb.vercel.app), dùng chung cả website
+
+- Mở trang danh sách trên Cổng (đã đăng nhập), bấm nút "Đồng bộ Jira → UEB", rồi bấm **Gửi về web UEB**. Trang `/nckh` (menu tài khoản, dưới Thông tin CORE) hiện dữ liệu theo từng khoa cho mọi tài khoản đang hoạt động.
+- `src/lib/nckh/collect.ts` đọc mọi bảng của trang đang mở và các trang số tiếp theo (link có `page`, `trang` hoặc `p`, tối đa 100 trang), chỉ gọi lại chính trang đó. Trang không dùng thẻ `table` thì nút cho chép khung trang (tên cột, tên ô) để chỉnh mã.
+- Cổng chặn gửi dữ liệu sang web khác (CSP `connect-src 'self'`), nên nút mở `/nckh/nhan` và chuyển dữ liệu bằng `postMessage` (hai bên đều kiểm tra tên miền); trang đó gửi `POST /api/nckh` bằng phiên đăng nhập web của người bấm.
+- `src/lib/nckh/parse.ts` bỏ cột email, điện thoại, ngày sinh, căn cước, địa chỉ, tài khoản; đoán cột khoa ("Khoa", "Khoa/Viện", "Đơn vị"), không có thì lấy khoa đang chọn ở bộ lọc.
+- Bảng `nckh_pages`, `nckh_rows`, hàm `nckh_save` (migration `20261225000001_cong_nckh.sql`). Lần cập nhật sau không xoá dòng cũ, vì người bấm có thể chỉ thấy một phần; dòng không thấy có `seen_at` cũ hơn `synced_at`. Kiểm thử: `supabase/tests/99_zzzzzzzzzzzz_cong_nckh.sql`.

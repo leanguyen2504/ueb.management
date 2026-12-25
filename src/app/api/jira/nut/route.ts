@@ -1,4 +1,6 @@
 import { collectMyJira } from '@/lib/jira/collect';
+import { collectNckh } from '@/lib/nckh/collect';
+import { NCKH_ORIGIN } from '@/lib/nckh/parse';
 import { serverEnv } from '@/lib/env';
 
 // Mã JavaScript mà nút "Đồng bộ Jira" (bookmarklet) nạp vào trang Jira.
@@ -20,6 +22,7 @@ export function GET() {
   if (!KEY) { say('Thiếu mã đồng bộ. Hãy tạo lại nút trên trang Jira của tôi ở web UEB.'); return; }
   if (/chamcong/i.test(location.hostname + location.pathname)) { syncPunches(); return; }
   if (/(^|\\.)core\\.tradavn\\.com$/i.test(location.hostname)) { syncCore(); return; }
+  if (location.origin === ${JSON.stringify(NCKH_ORIGIN)}) { syncNckh(); return; }
   var collect = (${collectMyJira.toString()});
   var ctx = (window.AJS && typeof window.AJS.contextPath === 'function' && window.AJS.contextPath()) || '';
   // Bấm một lần: đọc ngay, rồi tự đọc lại mỗi 30 phút khi tab Jira còn mở (và đang hiện trên màn hình).
@@ -185,6 +188,56 @@ export function GET() {
     run(false);
     if (window.__uebCoreTimer) clearInterval(window.__uebCoreTimer);
     window.__uebCoreTimer = setInterval(function () { if (!document.hidden) run(true); }, 600000);
+  }
+
+  // Cổng NCKH: đọc bảng đang mở bằng phiên đăng nhập của người bấm. Cổng không cho gửi dữ liệu sang web khác,
+  // nên mở trang /nckh/nhan của web UEB và chuyển dữ liệu qua cửa sổ đó. Không ghi gì lên Cổng.
+  function syncNckh() {
+    if (window.__uebNckhBusy) return;
+    window.__uebNckhBusy = true;
+    var read = (${collectNckh.toString()});
+    function link(label, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('style', 'display:inline-block;margin:8px 8px 0 0;padding:6px 10px;border:0;border-radius:8px;background:#fde68a;color:#3b0a0e;font:600 13px system-ui,sans-serif;cursor:pointer');
+      b.addEventListener('click', fn);
+      box.appendChild(b);
+    }
+    var hide = function () { box.style.display = 'none'; };
+    box.style.display = '';
+    say('Đang đọc Cổng NCKH…');
+    read(say).then(function (d) {
+      var n = d.tables.reduce(function (s, t) { return s + t.rows.length; }, 0);
+      if (!n) {
+        say('Không thấy bảng dữ liệu nào trên trang này. Hãy mở trang có danh sách rồi bấm lại. Nếu trang có danh sách mà vẫn báo vậy, chép khung trang (chỉ tên cột, tên ô, không có dữ liệu) để người làm web chỉnh nút.');
+        link('Chép khung trang', function () { navigator.clipboard.writeText(d.outline).then(function () { say('Đã chép khung trang.'); link('Ẩn', hide); }); });
+        link('Ẩn', hide);
+        return;
+      }
+      var target = new URL(APP).origin, win = null;
+      if (window.__uebNckhListener) window.removeEventListener('message', window.__uebNckhListener);
+      window.__uebNckhListener = function (e) {
+        if (e.origin !== target || !win || e.source !== win || !e.data) return;
+        if (e.data.type === 'ueb-nckh-ready') win.postMessage({ type: 'ueb-nckh-data', data: { page: d.page, title: d.title, khoa: d.khoa, tables: d.tables } }, target);
+        if (e.data.type === 'ueb-nckh-done') {
+          say(e.data.ok ? 'Đã cập nhật ' + e.data.rows + ' dòng cho cả website, ' + e.data.added + ' dòng mới.' : 'Lỗi: ' + e.data.error);
+          if (!e.data.ok) link('Gửi lại', send);
+          link('Ẩn', hide);
+        }
+      };
+      window.addEventListener('message', window.__uebNckhListener);
+      function send() {
+        win = window.open(APP + '/nckh/nhan', 'ueb-nckh');
+        if (!win) alert('Trình duyệt đang chặn cửa sổ mới. Hãy cho phép cửa sổ bật lên cho trang này rồi bấm lại.');
+      }
+      say('Đã đọc ' + n + ' dòng ở ' + d.pagesRead + ' trang' + (d.truncated ? ' (Cổng còn nhiều trang hơn, chỉ đọc 100 trang đầu; hãy lọc theo từng khoa)' : '') + '. Hãy so với tổng số trên Cổng. Khi gửi, mọi tài khoản web UEB đều xem được. Nếu web UEB hỏi đăng nhập, đăng nhập xong bấm gửi lại.');
+      link('Gửi về web UEB', send);
+      link('Ẩn', hide);
+    }).catch(function (e) {
+      say('Lỗi: ' + (e && e.message ? e.message : e));
+      link('Ẩn', hide);
+    }).then(function () { window.__uebNckhBusy = false; });
   }
 })();
 `;
