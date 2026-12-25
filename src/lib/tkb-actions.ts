@@ -108,7 +108,7 @@ const AS_ITEM: Record<TkbKind, { kind: string; teach_kind: string | null; role: 
   giang_day: { kind: 'giang_day', teach_kind: 'dai_hoc', role: 'giang_vien_chinh' },
   khac: { kind: 'khac', teach_kind: null, role: null },
 };
-const NEED_SQL = { error: 'Phần xuất lên Lịch đang chờ cập nhật cơ sở dữ liệu (SQL 20261225100004_xuat_lich_tkb.sql).' };
+const NEED_SQL = { error: 'Phần xuất lên Lịch đang chờ cập nhật cơ sở dữ liệu (SQL 20261225100005_xuat_lich_tkb.sql).' };
 const refreshCalendar = () => { revalidatePath('/core/tkb'); revalidatePath('/lich', 'layout'); };
 
 // Mỗi buổi của các lớp đã xếp thành một lịch cá nhân dự kiến. Xuất lại thì cập nhật, không tạo trùng (hàm export_tkb).

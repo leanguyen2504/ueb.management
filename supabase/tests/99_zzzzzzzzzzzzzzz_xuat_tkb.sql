@@ -11,8 +11,8 @@ begin
       and cw_private.ueb_item_syncable(pi.id);
 end $$;
 -- Chạy lại migration khi đã có schema cw (hai lần: phải chạy lại được).
-\ir ../migrations/20261225100004_xuat_lich_tkb.sql
-\ir ../migrations/20261225100004_xuat_lich_tkb.sql
+\ir ../migrations/20261225100005_xuat_lich_tkb.sql
+\ir ../migrations/20261225100005_xuat_lich_tkb.sql
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', :tv1, false);

@@ -18,7 +18,7 @@ export default async function CoreTkbPage({ searchParams }: { searchParams: Prom
     supabase.from('core_tkb').select('id, title, course_code, class_code, lecturer, weekday, starts, ends, room, weeks, note, kind')
       .eq('user_id', userId).eq('term', term).order('weekday').order('starts').order('title').order('id').limit(TKB_MAX).returns<TkbRow[]>(),
     supabase.from('core_registrations').select('course_code, course_name, status').limit(2000).returns<{ course_code: string | null; course_name: string | null; status: string | null }[]>(),
-    // Chưa chạy SQL 20261225100004 thì count là null.
+    // Chưa chạy SQL 20261225100005 thì count là null.
     supabase.from('personal_items').select('id', { count: 'exact', head: true }).eq('owner_id', userId).eq('tkb_term', term),
   ]);
   const rows = (rowsRes.data ?? []).map((r) => ({ ...r, starts: r.starts?.slice(0, 5) ?? null, ends: r.ends?.slice(0, 5) ?? null }));
