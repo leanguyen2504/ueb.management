@@ -99,6 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link role="menuitem" href="/tai-khoan" className="menu-item">Hồ sơ cá nhân</Link>
             <Link role="menuitem" href="/jira" className="menu-item">Jira của tôi</Link>
             <Link role="menuitem" href="/core" className="menu-item">Thông tin CORE</Link>
+            <Link role="menuitem" href="/nckh" className="menu-item">Cổng NCKH</Link>
             {/* Máy tính đã có Soạn thảo, Hành chính ở thanh bên; chỉ giữ trong menu trên điện thoại (thanh dưới không có chỗ). */}
             <Link role="menuitem" href="/soan-thao" className="menu-item md:hidden">Soạn thảo văn bản</Link>
             <Link role="menuitem" href="/hanh-chinh" className="menu-item md:hidden">Thủ tục hành chính</Link>
