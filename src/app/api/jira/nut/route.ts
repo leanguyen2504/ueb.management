@@ -190,7 +190,7 @@ export function GET() {
     window.__uebCoreTimer = setInterval(function () { if (!document.hidden) run(true); }, 600000);
   }
 
-  // Cổng NCKH: đọc bảng đang mở bằng phiên đăng nhập của người bấm. Cổng không cho gửi dữ liệu sang web khác,
+  // Cổng NCKH: đọc các bảng chung và trang đang mở bằng phiên đăng nhập của người bấm. Cổng không cho gửi dữ liệu sang web khác,
   // nên mở trang /nckh/nhan của web UEB và chuyển dữ liệu qua cửa sổ đó. Không ghi gì lên Cổng.
   function syncNckh() {
     if (window.__uebNckhBusy) return;
@@ -208,10 +208,12 @@ export function GET() {
     box.style.display = '';
     say('Đang đọc Cổng NCKH…');
     read(say).then(function (d) {
-      var n = d.tables.reduce(function (s, t) { return s + t.rows.length; }, 0);
-      if (!n) {
-        say('Không thấy bảng dữ liệu nào trên trang này. Hãy mở trang có danh sách rồi bấm lại. Nếu trang có danh sách mà vẫn báo vậy, chép khung trang (chỉ tên cột, tên ô, không có dữ liệu) để người làm web chỉnh nút.');
-        link('Chép khung trang', function () { navigator.clipboard.writeText(d.outline).then(function () { say('Đã chép khung trang.'); link('Ẩn', hide); }); });
+      var all = [];
+      d.pages.forEach(function (p) { p.tables.forEach(function (t) { all.push((t.title || p.title) + ': ' + t.rows.length + ' dòng' + (p.truncated ? ' (mới đọc 100 trang đầu, hãy lọc theo từng khoa)' : '')); }); });
+      function copyOutline() { navigator.clipboard.writeText(d.outline).then(function () { alert('Đã chép khung trang (chỉ tên cột, tên ô, không có dữ liệu). Dán gửi cho người làm web để chỉnh nút.'); }); }
+      if (!all.length) {
+        say('Không thấy bảng dữ liệu nào. ' + d.notes.join(' '));
+        if (d.outline) link('Chép khung trang', copyOutline);
         link('Ẩn', hide);
         return;
       }
@@ -219,7 +221,7 @@ export function GET() {
       if (window.__uebNckhListener) window.removeEventListener('message', window.__uebNckhListener);
       window.__uebNckhListener = function (e) {
         if (e.origin !== target || !win || e.source !== win || !e.data) return;
-        if (e.data.type === 'ueb-nckh-ready') win.postMessage({ type: 'ueb-nckh-data', data: { page: d.page, title: d.title, khoa: d.khoa, tables: d.tables } }, target);
+        if (e.data.type === 'ueb-nckh-ready') win.postMessage({ type: 'ueb-nckh-data', data: { pages: d.pages } }, target);
         if (e.data.type === 'ueb-nckh-done') {
           say(e.data.ok ? 'Đã cập nhật ' + e.data.rows + ' dòng cho cả website, ' + e.data.added + ' dòng mới.' : 'Lỗi: ' + e.data.error);
           if (!e.data.ok) link('Gửi lại', send);
@@ -231,8 +233,9 @@ export function GET() {
         win = window.open(APP + '/nckh/nhan', 'ueb-nckh');
         if (!win) alert('Trình duyệt đang chặn cửa sổ mới. Hãy cho phép cửa sổ bật lên cho trang này rồi bấm lại.');
       }
-      say('Đã đọc ' + n + ' dòng ở ' + d.pagesRead + ' trang' + (d.truncated ? ' (Cổng còn nhiều trang hơn, chỉ đọc 100 trang đầu; hãy lọc theo từng khoa)' : '') + '. Hãy so với tổng số trên Cổng. Khi gửi, mọi tài khoản web UEB đều xem được. Nếu web UEB hỏi đăng nhập, đăng nhập xong bấm gửi lại.');
+      say('Đã đọc ' + all.join('; ') + '. ' + d.notes.join(' ') + ' Khi gửi, mọi tài khoản web UEB đều xem được. Nếu web UEB hỏi đăng nhập, đăng nhập xong bấm gửi lại.');
       link('Gửi về web UEB', send);
+      if (d.outline) link('Chép khung trang thiếu bảng', copyOutline);
       link('Ẩn', hide);
     }).catch(function (e) {
       say('Lỗi: ' + (e && e.message ? e.message : e));
