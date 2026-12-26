@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { bookPublic, saveBookingPage } from '@/lib/work';
-import { FormMessage } from '@/components/FormMessage';
+import { FormMessage, keepOnError } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
 import { ALL_DURATIONS, DAY_NAMES, durationLabel } from '@/lib/booking-slots';
 import type { BookingPage } from '@/lib/types';
@@ -29,7 +29,7 @@ export function BookingSettingsForm({ page, defaultSlug, defaultTitle }: { page:
   const durations = page?.durations ?? [15, 30, 45, 60, 90, 120];
   const weekly = page?.weekly_hours ?? { '1': ['08:00', '17:00'], '2': ['08:00', '17:00'], '3': ['08:00', '17:00'], '4': ['08:00', '17:00'], '5': ['08:00', '17:00'] };
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepOnError} className="space-y-4">
       <div><label className="label" htmlFor="bp-title">Tiêu đề trang</label><input id="bp-title" name="title" defaultValue={page?.title ?? defaultTitle} maxLength={200} className="input" /></div>
       <div><label className="label" htmlFor="bp-intro">Lời giới thiệu (không bắt buộc)</label><textarea id="bp-intro" name="intro" rows={3} defaultValue={page?.intro ?? ''} className="input" /></div>
       <div>
@@ -95,7 +95,7 @@ export function BookingSettingsForm({ page, defaultSlug, defaultTitle }: { page:
 export function PublicBookingForm({ slug, startsAt, minutes, name, email }: { slug: string; startsAt: string; minutes: number; name?: string; email?: string }) {
   const [state, action] = useActionState(bookPublic, null);
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepOnError} className="space-y-3">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="starts_at" value={startsAt} />
       <input type="hidden" name="minutes" value={minutes} />

@@ -47,7 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       <form id={formId} action={setUser}><input type="hidden" name="user_id" value={u.id} /><input type="hidden" name="email" value={u.email} /></form>
                     </td>
                     <td>
-                      <select name="system_role" form={formId} defaultValue={u.system_role} className="input py-1" aria-label="Vai trò">
+                      <select name="system_role" form={formId} defaultValue={u.system_role} className="input min-w-34 py-1" aria-label="Vai trò">
                         {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </select>
                     </td>

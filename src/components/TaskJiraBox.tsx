@@ -61,7 +61,7 @@ export function TaskJiraBox({ taskId, jiraKey, href, brief, canEdit, base }: {
           <a href={`/jira/cay?q=${encodeURIComponent(brief.parent?.key ?? jiraKey)}`} className="text-brand-600 hover:underline dark:text-brand-300">Xem cây</a>
         )}
         {canEdit && (
-          <button type="button" className="rounded px-1 text-slate-400 hover:text-brand-600 dark:hover:text-brand-300" aria-label="Sửa mã Jira" title="Sửa mã Jira"
+          <button type="button" className="rounded px-1 text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300" aria-label="Sửa mã Jira" title="Sửa mã Jira"
             onClick={() => { setEditing(true); setTimeout(() => input.current?.focus(), 0); }}>✎</button>
         )}
       </div>
@@ -70,7 +70,7 @@ export function TaskJiraBox({ taskId, jiraKey, href, brief, canEdit, base }: {
   if (!canEdit) return null;
   if (!open && !editing) {
     return (
-      <button type="button" className="mt-1 text-xs text-slate-400 hover:text-brand-600 hover:underline dark:hover:text-brand-300"
+      <button type="button" className="mt-1 text-xs text-slate-500 dark:text-slate-400 hover:text-brand-600 hover:underline dark:hover:text-brand-300"
         onClick={() => { setOpen(true); setTimeout(() => input.current?.focus(), 0); }}>+ Gắn mã Jira</button>
     );
   }

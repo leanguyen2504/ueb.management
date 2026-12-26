@@ -176,8 +176,8 @@ export default async function CorePage() {
             <thead>
               <tr className="text-left muted">
                 <th className="py-1 pr-3 font-medium">Mã</th>
-                <th className="py-1 pr-3 font-medium">Tiêu chuẩn</th>
-                <th className="py-1 pr-3 font-medium">Minh chứng cần có trên CORE</th>
+                <th className="py-1 pr-3 font-medium min-w-32">Tiêu chuẩn</th>
+                <th className="py-1 pr-3 font-medium min-w-56">Minh chứng cần có trên CORE</th>
                 {sync && <th className="py-1 pr-3 font-medium whitespace-nowrap">Đã hoàn thành</th>}
                 {sync && <th className="py-1 font-medium whitespace-nowrap">Đã đặt hạn</th>}
               </tr>

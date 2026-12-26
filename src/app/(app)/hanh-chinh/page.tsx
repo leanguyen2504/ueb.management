@@ -63,7 +63,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
       </div>
 
       {xem === 'danh-ba' ? <DanhBa rows={staffRows} /> : xem === 'thu-vien' ? <Library rows={libRows} /> : (<>
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
         {KEY_DEADLINES.map((d) => (
           <div key={d.label} className="card !py-3">
             <div className="text-xs muted">{d.label}</div>
@@ -72,7 +72,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      <div className="card mb-5 grid gap-3 md:grid-cols-3" aria-label="Chọn thủ tục">
+      <div className="card mb-5 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3" aria-label="Chọn thủ tục">
         {groups.map((g) => (
           <div key={g}>
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide muted">{g}</div>
@@ -94,7 +94,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
 
       {cur.widget === 'contract' && <div className="mb-5"><ContractChecklist /></div>}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="card">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">

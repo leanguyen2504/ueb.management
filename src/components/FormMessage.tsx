@@ -1,5 +1,13 @@
 export type FormState = { error?: string; ok?: string } | null;
 
+/**
+ * React 19 tự xóa trắng biểu mẫu sau khi gửi, kể cả khi máy chủ báo lỗi. Gắn vào onReset của <form>:
+ * còn thông báo lỗi của FormMessage thì giữ nguyên những gì người dùng đã nhập để sửa rồi gửi lại.
+ */
+export function keepOnError(e: React.FormEvent<HTMLFormElement>) {
+  if (e.currentTarget.querySelector('[role=alert]')) e.preventDefault();
+}
+
 export function FormMessage({ state }: { state: FormState }) {
   if (!state?.error && !state?.ok) return null;
   return (

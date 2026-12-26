@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { coWorkOptions, groupDirectory } from '@/lib/directory';
 import Link from 'next/link';
+import { sortTasks } from '@/lib/task-order';
+import { LinkPending } from '@/components/LinkPending';
 import { notFound } from 'next/navigation';
 import { requireSession } from '@/lib/session';
 import { AddMemberForm, EditGroupForm, GroupUnitsForm } from '../GroupForms';
@@ -9,7 +11,7 @@ import { PublicGroup, type DirGroup } from './PublicGroup';
 import { PrincipalGroup } from './PrincipalGroup';
 import { OpenFromHash } from '@/components/OpenFromHash';
 import { KIND_LABEL, PERMS, groupTypeLabel, ROLE_LABEL, type Group, type GroupMember, type Profile } from '@/lib/types';
-import { fmtDateTime, fmtTime } from '@/lib/format';
+import { fmtDateTime, fmtTime, vnDay } from '@/lib/format';
 import { TaskList } from '@/components/TaskList';
 import { loadPeople } from '@/lib/people';
 import { loadJiraBriefs } from '@/lib/jira/brief';
@@ -192,11 +194,11 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   // Không gian cá nhân: chỉ chủ sở hữu, không có thành viên hay đơn vị cùng làm.
   const isPersonal = Boolean(group.owner_id);
   const sortedMembers = [...(members ?? [])].sort((a, b) => rankMember({ ...a, profile: person.get(a.user_id) }) - rankMember({ ...b, profile: person.get(b.user_id) }));
-  const openTasks = (tasks ?? []).filter((t) => t.status !== 'done');
+  const openTasks = sortTasks((tasks ?? []).filter((t) => t.status !== 'done'), vnDay());
   // Việc trong các không gian con: hiện ở nhóm cha, theo từng không gian con.
   const subTasks = childTasks ?? [];
   const subOpen = subTasks.filter((t) => t.status !== 'done');
-  const allOpen = [...openTasks, ...subOpen].sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'));
+  const allOpen = sortTasks([...openTasks, ...subOpen], vnDay());
   const subPath = (gid: string) => {
     const parts: string[] = [];
     for (let g = dirById.get(gid), i = 0; g && g.id !== id && i < 6; g = g.parent_id ? dirById.get(g.parent_id) : undefined, i++) parts.unshift(g.name);
@@ -221,7 +223,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const subPeople = await loadPeople(supabase, [...subTasks.map((t) => t.assignee_id), ...subDocs.map((d) => d.created_by), ...(subMemberRows ?? []).map((m) => m.user_id)].filter((a) => a && !person.has(a)));
   const anyName = (uid: string | null) => (uid && !person.has(uid) ? subPeople.name(uid) || 'Người dùng' : name(uid));
   const subGroups = [...new Set(subOpen.map((t) => t.group_id))]
-    .map((gid) => ({ gid, path: subPath(gid), list: subOpen.filter((t) => t.group_id === gid) }))
+    .map((gid) => ({ gid, path: subPath(gid), list: sortTasks(subOpen.filter((t) => t.group_id === gid), vnDay()) }))
     .sort((a, b) => a.path.localeCompare(b.path, 'vi'));
   const doneTasks = (tasks ?? []).filter((t) => t.status === 'done');
   // Người thực hiện để chọn khi sửa việc ở không gian con: thành viên của chính không gian đó.
@@ -403,6 +405,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         {TABS.map((t) => (
           <Link key={t.key} href={tabHref(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
             {t.label}{t.count ? <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs dark:bg-slate-800">{t.count}</span> : null}
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -461,7 +464,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           </div>
           <div className="space-y-5">
             <section className="card">
-              <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-semibold">Việc sắp đến hạn</h2><Link href={tabHref('viec')} className="link text-sm">{allOpen.length} việc mở</Link></div>
+              <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-semibold">Việc cần làm trước</h2><Link href={tabHref('viec')} className="link text-sm">{allOpen.length} việc mở</Link></div>
               <TaskList tasks={allOpen.slice(0, 5)} name={anyName} groupName={(gid) => (gid === group.id ? group.name : subPath(gid))} empty="Chưa có việc đang mở." me={userId} canEdit={canEditAny} people={peopleAny} />
             </section>
             <section className="card">
@@ -697,7 +700,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 return (
                   <li key={`${m.user_id}-${m.is_manager}-${m.is_clerk}-${EDIT_PERMS.map(([k]) => (m[k] ? 1 : 0)).join("")}`} className="relative py-2.5">
                     <div className="flex flex-wrap items-center gap-3">
-                      <Avatar name={display} url={avatars.get(p?.avatar_path ?? '')} size={36} className={['bg-brand-600', 'bg-teal-600', 'bg-gold-500', 'bg-sky-700'][i % 4]} />
+                      <Avatar name={display} url={avatars.get(p?.avatar_path ?? '')} size={36} className={['bg-brand-600', 'bg-teal-600', 'bg-gold-600', 'bg-sky-700'][i % 4]} />
                       <div className="min-w-0 flex-1">
                         <Link href={`/nguoi/${m.user_id}`} className="font-semibold hover:underline">{display}</Link>
                         <div className="text-xs muted">{p?.email}{p ? ` · ${ROLE_LABEL[p.system_role]}` : ''}{p && !p.is_active ? ' · Đã khóa' : ''}</div>

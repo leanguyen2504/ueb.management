@@ -12,7 +12,7 @@ if [ -z "${DATABASE_URL:-}" ]; then
   AS=()
   # initdb không chạy được bằng root: dùng tài khoản postgres nếu có.
   if [ "$(id -u)" = 0 ]; then chown postgres "$TMP"; AS=(runuser -u postgres --); fi
-  "${AS[@]}" "$PGBIN/initdb" -D "$TMP/data" -U postgres -A trust >/dev/null
+  "${AS[@]}" "$PGBIN/initdb" -D "$TMP/data" -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
   "${AS[@]}" "$PGBIN/pg_ctl" -D "$TMP/data" -o "-p 54329 -k $TMP -c listen_addresses=''" -l "$TMP/log" -w start >/dev/null
   cleanup() { "${AS[@]}" "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null || true; rm -rf "$TMP"; }
   DATABASE_URL="postgresql://postgres@/postgres?host=$TMP&port=54329"

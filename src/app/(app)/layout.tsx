@@ -71,12 +71,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/" className="flex h-9 w-8 items-center justify-center rounded-t-md rounded-b-2xl bg-[#8b1c24] text-[10px] font-semibold text-white ring-2 ring-inset ring-gold-500 md:hidden" aria-label="Hôm nay">UEB</Link>
           {/* Ô tìm kiếm chung: tìm cuộc họp, mã Jira, tài liệu, nhóm, việc, lịch và người. */}
           <form action="/tim" method="get" role="search" className="flex min-w-0 flex-1 items-center">
-            <label htmlFor="top-q" className="flex w-full max-w-md items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-400 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-brand-300 dark:focus-within:ring-brand-900">
+            <label htmlFor="top-q" className="flex w-full max-w-md items-center gap-2 rounded-xl border border-[#948079] bg-white px-3 py-2 text-slate-500 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-400 dark:focus-within:border-brand-300 dark:focus-within:ring-brand-900">
               <Icon name="search" className="h-4 w-4" />
               <span className="sr-only">Tìm kiếm</span>
-              <input id="top-q" name="q" type="search" placeholder="Tìm cuộc họp, mã Jira, tài liệu, người…" className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100" />
+              <input id="top-q" name="q" type="search" placeholder="Tìm cuộc họp, mã Jira, tài liệu, người…" className="w-full min-w-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-slate-400" />
               {/* Chọn mảng để lọc ngay khi tìm; trên trang kết quả vẫn đổi mảng được bằng chip. */}
-              <select name="loai" aria-label="Tìm trong mảng" defaultValue="" className="hidden shrink-0 cursor-pointer border-l border-slate-200 bg-transparent pl-2 text-xs text-slate-500 outline-none sm:block dark:border-slate-700 dark:text-slate-400">
+              <select name="loai" aria-label="Tìm trong mảng" defaultValue="" className="hidden shrink-0 cursor-pointer border-l border-slate-200 bg-transparent pl-2 text-xs text-slate-500 outline-none lg:block dark:border-slate-700 dark:text-slate-400">
                 <option value="">Tất cả</option>
                 {SEARCH_SCOPES.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
               </select>
@@ -94,8 +94,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Icon name="bell" />
             {Boolean(unread) && <span className={`absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white ${urgentAlert ? 'bg-red-600' : 'bg-orange-700'} px-1 text-[10px] font-semibold text-white dark:border-slate-950`}>{unread > 99 ? '99+' : unread}</span>}
           </Link>
-          <TopMenu label="Tài khoản" buttonClass="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 sm:pr-3 dark:border-slate-700 dark:bg-slate-900"
-            button={<>{me}<span className="hidden text-left leading-tight sm:block"><span className="block max-w-40 truncate text-[13px] font-semibold">{name}</span><span className="block text-[11px] muted">{roleText}</span></span></>}>
+          <TopMenu label="Tài khoản" buttonClass="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 lg:pr-3 dark:border-slate-700 dark:bg-slate-900"
+            button={<>{me}<span className="hidden text-left leading-tight lg:block"><span className="block max-w-40 truncate text-[13px] font-semibold">{name}</span><span className="block text-[11px] muted">{roleText}</span></span></>}>
             <Link role="menuitem" href="/tai-khoan" className="menu-item">Hồ sơ cá nhân</Link>
             <Link role="menuitem" href="/jira" className="menu-item">Jira của tôi</Link>
             <Link role="menuitem" href="/core" className="menu-item">Thông tin CORE</Link>

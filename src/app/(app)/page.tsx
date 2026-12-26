@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { sortTasks } from '@/lib/task-order';
+import { LinkPending } from '@/components/LinkPending';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { TaskList } from '@/components/TaskList';
@@ -53,7 +55,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [{ data: groups }, { data: mine }, { data: tasks }, { data: groupTasks }, { data: pendingBookings }, { count: unreadCount }, meetings, { data: rangeEvents }] = await Promise.all([
     supabase.from('groups').select('*').is('archived_at', null).order('name').returns<Group[]>(),
     supabase.from('group_members').select('group_id, is_manager, can_edit').eq('user_id', userId),
-    supabase.from('tasks').select('*').eq('assignee_id', userId).neq('status', 'done').order('due_date', { ascending: true, nullsFirst: false }).limit(50).returns<Task[]>(),
+    supabase.from('tasks').select('*').eq('assignee_id', userId).neq('status', 'done').order('due_date', { ascending: true, nullsFirst: false }).limit(300).returns<Task[]>(),
     supabase.from('group_members').select('group_id').eq('user_id', userId).then(async ({ data }) => {
       const ids = (data ?? []).map((d) => d.group_id);
       return ids.length ? supabase.from('tasks').select('group_id, status, due_date').in('group_id', ids) : { data: [] as Pick<Task, 'group_id' | 'status' | 'due_date'>[] };
@@ -65,9 +67,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     supabase.from('events').select('*').gte('ends_at', rangeFromIso).lt('starts_at', rangeToIso).order('starts_at').limit(300).returns<CalEvent[]>(),
   ]);
   const mineIds = new Map((mine ?? []).map((m) => [m.group_id, m.is_manager]));
-  const myGroups = (groups ?? []).filter((g) => mineIds.has(g.id));
+  const groupProgress = new Map([...mineIds.keys()].map((id) => [id, progressOf((groupTasks ?? []).filter((t) => t.group_id === id))]));
+  // Dự án còn việc quá hạn, rồi còn nhiều việc mở, đứng trước.
+  const openIn = (id: string) => { const p = groupProgress.get(id)!; return { open: p.total - p.done, overdue: p.overdue }; };
+  const myGroups = (groups ?? []).filter((g) => mineIds.has(g.id))
+    .sort((a, b) => openIn(b.id).overdue - openIn(a.id).overdue || openIn(b.id).open - openIn(a.id).open);
   const groupName = new Map((groups ?? []).map((g) => [g.id, g.name]));
-  const openTasks = tasks ?? [];
+  const openTasks = sortTasks(tasks ?? [], today);
   // Sửa thông tin việc: như trang Việc (quyền Sửa hoặc Trưởng nhóm, chủ mục Cá nhân, quản trị, thư ký toàn trường).
   // Không hiện ô Người thực hiện ở đây; đổi người làm trong trang nhóm hoặc trang Việc.
   const groupById = new Map((groups ?? []).map((g) => [g.id, g]));
@@ -134,19 +140,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     { n: pendingBookings?.length ?? 0, text: 'yêu cầu gặp chờ bạn xác nhận', href: '/dat-lich', tone: '' },
     { n: unreadCount ?? 0, text: 'thông báo chưa đọc', href: '/thong-bao', tone: '' },
   ];
-  const groupProgress = (id: string) => progressOf((groupTasks ?? []).filter((t) => t.group_id === id));
   return (
     <>
       <PageHead eyebrow={todayLabel()} title={`${greeting()}, ${profile.full_name || profile.email}`} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {attention.map((a) => (
           <Link key={a.text} href={a.href} className="card flex items-center gap-3 py-3 hover:border-brand-600 md:py-3.5 dark:hover:border-brand-300">
-            <span className={`font-display text-2xl font-semibold tabular-nums ${a.n ? a.tone : 'text-slate-400'}`}>{a.n}</span>
+            <span className={`font-display text-2xl font-semibold tabular-nums ${a.n ? a.tone : 'text-slate-500 dark:text-slate-400'}`}>{a.n}</span>
             <span className="text-sm leading-snug muted">{a.text}</span>
           </Link>
         ))}
       </div>
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1.55fr_1fr]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       <section className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Họp {range.label}</h2>
@@ -155,7 +160,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="mb-3 flex flex-wrap items-start gap-2">
           <div className="seg" role="group" aria-label="Chọn khoảng ngày">
             {RANGES.map((r) => (
-              <Link key={r.key} href={qs({ khoang: r.key })} aria-current={range.key === r.key ? 'true' : undefined} className={pill(range.key === r.key)}>{r.label}</Link>
+              <Link key={r.key} href={qs({ khoang: r.key })} aria-current={range.key === r.key ? 'true' : undefined} className={pill(range.key === r.key)}>{r.label}<LinkPending /></Link>
             ))}
           </div>
           <details className="relative" open={range.key === 'tuy-chon' ? true : undefined}>
@@ -201,8 +206,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Link href={`/hop?ngay=${range.from}${multiDay ? '&xem=tuan' : ''}`} className="link">Hồ sơ cuộc họp</Link>
         </div>
       </section>
-      <div className="space-y-5">
-        <section className="card">
+      {/* Điện thoại: Việc cần làm lên trước lịch họp; máy tính: cột bên phải. */}
+      <div className="contents lg:block lg:space-y-5">
+        <section className="card order-first lg:order-none">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Việc cần làm</h2>
             <Link href="/viec" className="link text-sm">Tất cả {openTasks.length}</Link>
@@ -217,13 +223,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {myGroups.length ? (
             <ul className="divide-y divide-slate-200 dark:divide-slate-800">
               {myGroups.map((g) => {
-                const p = groupProgress(g.id);
+                const p = openIn(g.id);
                 return (
                   <li key={g.id}>
                     <Link href={`/nhom/${g.id}`} className="group flex items-center gap-3 py-2.5">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium group-hover:text-brand-600 dark:group-hover:text-brand-300">{g.name}</span>
-                        {p.total > 0 && <span className="mt-1 flex items-center gap-2 text-xs muted"><ProgressBar pct={p.pct} className="h-1.5 w-24" />{p.pct}% · {p.total - p.done} việc mở</span>}
+                        {p.open > 0 && <span className="mt-0.5 block text-xs muted">{p.overdue > 0 && <b className="font-semibold text-orange-600 dark:text-orange-400">{p.overdue} quá hạn · </b>}{p.open} việc cần làm</span>}
                       </span>
                       <span className="chip">{mineIds.get(g.id) ? 'Trưởng nhóm' : groupTypeLabel(g)}</span>
                     </Link>

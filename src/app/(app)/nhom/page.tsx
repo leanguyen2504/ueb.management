@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { coWorkOptions, groupDirectory } from '@/lib/directory';
 import Link from 'next/link';
+import { sortTasks } from '@/lib/task-order';
+import { LinkPending } from '@/components/LinkPending';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { CreateGroupForm } from './GroupForms';
@@ -8,7 +10,7 @@ import { PersonalProjectForm } from '@/components/WorkForms';
 import { GroupTable } from './GroupTable';
 import { KIND_LABEL, groupTypeLabel, type Group, type Task } from '@/lib/types';
 import { TaskList } from '@/components/TaskList';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, vnDay } from '@/lib/format';
 import { requestJoin } from './actions';
 
 type DirRow = { id: string; name: string; description: string | null; kind: string; unit_category: string | null; parent_id: string | null; parent_name: string | null; member_count: number; open_tasks: number | null; is_member: boolean; can_view: boolean };
@@ -64,7 +66,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
       <nav className="seg" aria-label="Lọc theo loại">
         {[['', 'Tất cả'], ...Object.entries(KIND_LABEL), ['ca-nhan', 'Cá nhân']].map(([k, label]) => (
           <Link key={k} href={`/nhom?${new URLSearchParams({ ...(k ? { loai: k } : {}), ...(luu_tru ? { luu_tru } : {}) })}`}
-            aria-current={loai === k ? 'page' : undefined}>{label}</Link>
+            aria-current={loai === k ? 'page' : undefined}>{label}<LinkPending /></Link>
         ))}
       </nav>
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -102,7 +104,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
         {loai === 'ca-nhan' && (
           <section className="card">
             <h2 className="mb-3 text-lg font-semibold">Việc cá nhân chưa xong <span className="chip ml-1 align-middle">{personalTasks?.length ?? 0}</span></h2>
-            <TaskList tasks={personalTasks ?? []} name={() => 'Bạn'} groupName={(gid) => { const g = (groups ?? []).find((x) => x.id === gid); return g ? (g.parent_id ? `Cá nhân › ${g.name}` : 'Cá nhân') : 'Cá nhân'; }} showProgress me={userId} canEdit empty="Chưa có việc cá nhân nào. Tạo nhanh ở trang Việc." />
+            <TaskList tasks={sortTasks(personalTasks ?? [], vnDay())} name={() => 'Bạn'} groupName={(gid) => { const g = (groups ?? []).find((x) => x.id === gid); return g ? (g.parent_id ? `Cá nhân › ${g.name}` : 'Cá nhân') : 'Cá nhân'; }} showProgress me={userId} canEdit empty="Chưa có việc cá nhân nào. Tạo nhanh ở trang Việc." />
           </section>
         )}
         {others.length > 0 && (

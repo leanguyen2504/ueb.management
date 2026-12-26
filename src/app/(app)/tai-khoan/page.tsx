@@ -21,7 +21,7 @@ export default async function AccountPage() {
         sub="Đồng nghiệp đã đăng nhập xem được hồ sơ này. Vai trò và quyền do quản trị hệ thống, Trưởng nhóm và Văn thư cấp."
         actions={<Link href={`/nguoi/${userId}`} className="btn-secondary">Xem như người khác thấy</Link>}
       />
-      <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <ProfileCard profile={profile} isMe {...extras} />
         <div className="space-y-4">
           <AvatarForm hasAvatar={Boolean(extras.avatarUrl)} />

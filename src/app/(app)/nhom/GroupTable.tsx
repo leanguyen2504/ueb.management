@@ -156,7 +156,7 @@ export function GroupTable({ rows, hideTasks = false }: { rows: GroupRow[]; hide
                   switch (c.key) {
                     case 'name':
                       return (
-                        <td key={c.key}>
+                        <td key={c.key} className="min-w-48">
                           <Link href={`/nhom/${r.id}`} className="font-medium text-brand-600 hover:underline dark:text-brand-300">{r.name}</Link>
                           {r.parent && <div className="text-xs muted">{r.parent}</div>}
                         </td>

@@ -103,15 +103,15 @@ export function AudioTranscribe({ incoming, onToNote }: { incoming?: File | null
         {file ? <span className="min-w-0 truncate"><b>{file.name}</b> <span className="muted">({(file.size / 1048576).toFixed(1)} MB)</span></span> : <span className="muted">hoặc bấm “Chuyển thành chữ” ở một bản ghi âm phía trên</span>}
       </div>
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <label className="inline-flex items-center gap-2 whitespace-nowrap">Ngôn ngữ
-          <select className="input w-auto py-1" value={lang} disabled={busy} onChange={(e) => setLang(e.target.value as Lang)}>
+        <label className="inline-flex max-w-full items-center gap-2"><span className="shrink-0">Ngôn ngữ</span>
+          <select className="input w-auto min-w-0 max-w-full py-1" value={lang} disabled={busy} onChange={(e) => setLang(e.target.value as Lang)}>
             <option value="auto">Tiếng Việt xen tiếng Anh (tự nhận)</option>
             <option value="vi">Tiếng Việt</option>
             <option value="en">Tiếng Anh</option>
           </select>
         </label>
-        <label className="inline-flex items-center gap-2 whitespace-nowrap">Chế độ
-          <select className="input w-auto py-1" value={model} disabled={busy} onChange={(e) => setModel(e.target.value as ModelId)}>
+        <label className="inline-flex max-w-full items-center gap-2"><span className="shrink-0">Chế độ</span>
+          <select className="input w-auto min-w-0 max-w-full py-1" value={model} disabled={busy} onChange={(e) => setModel(e.target.value as ModelId)}>
             {MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </label>
@@ -124,7 +124,7 @@ export function AudioTranscribe({ incoming, onToNote }: { incoming?: File | null
       {(stage || prog) && (
         <div className="space-y-1 text-sm">
           <p className="muted">{stage}{prog && ` · đoạn ${prog[0] + 1}/${prog[1]}`}</p>
-          {prog && <div className="h-1.5 overflow-hidden rounded bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600 transition-all" style={{ width: `${(prog[0] / prog[1]) * 100}%` }} /></div>}
+          {prog && <div className="h-1.5 overflow-hidden rounded bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600 transition-all dark:bg-brand-300" style={{ width: `${(prog[0] / prog[1]) * 100}%` }} /></div>}
         </div>
       )}
       {err && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{err}</p>}

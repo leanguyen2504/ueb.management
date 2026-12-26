@@ -58,7 +58,7 @@ export function LinkTask({ jiraKey, groups }: { jiraKey: string; groups: PickGro
         <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
           {shown.map((g) => (
             <div key={g.label}>
-              <div className="px-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{g.label}</div>
+              <div className="px-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{g.label}</div>
               {g.tasks.map((t) => (
                 <button key={t.id} type="button" disabled={pending} onClick={() => link(t.id)}
                   className="block w-full rounded px-1.5 py-1 text-left hover:bg-brand-50 disabled:opacity-50 dark:hover:bg-brand-900">{t.label}</button>
@@ -80,6 +80,6 @@ export function UnlinkTask({ taskId }: { taskId: string }) {
   return (
     <button type="button" disabled={pending} title="Bỏ link" aria-label="Bỏ link"
       onClick={() => start(async () => { await saveTaskJira({ id: taskId, value: '' }); })}
-      className="text-slate-400 hover:text-orange-600 disabled:opacity-50">×</button>
+      className="text-slate-500 dark:text-slate-400 hover:text-orange-600 disabled:opacity-50">×</button>
   );
 }

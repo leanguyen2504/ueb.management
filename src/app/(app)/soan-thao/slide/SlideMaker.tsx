@@ -279,7 +279,7 @@ export function SlideMaker() {
           <div ref={strip} className="flex gap-2 overflow-x-auto pb-2" aria-label="Tất cả các trang">
             {slides.map((s, i) => (
               <button key={i} type="button" onClick={() => pick(i)} aria-label={`Trang ${i + 1}`} aria-current={i === cur ? 'true' : undefined}
-                className={`w-36 shrink-0 rounded-md p-0.5 text-left ${i === cur ? 'ring-2 ring-brand-600' : 'opacity-80 hover:opacity-100'}`}>
+                className={`w-36 shrink-0 rounded-md p-0.5 text-left ${i === cur ? 'ring-2 ring-brand-600' : 'hover:ring-1 hover:ring-slate-300'}`}>
                 <SlideView slide={s} n={i + 1} />
                 <span className="mt-0.5 block text-center text-[11px] muted">{i + 1}</span>
               </button>
