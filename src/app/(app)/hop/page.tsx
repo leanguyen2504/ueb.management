@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LinkPending } from '@/components/LinkPending';
 import { requireSession } from '@/lib/session';
 import { HopTabs, PageHead } from '@/components/PageHead';
 import { addDays, dayStartIso, fmtDate, fmtDateTime, fmtTime, vnDay, weekdayShort } from '@/lib/format';
@@ -36,8 +37,9 @@ function href(sp: SP, patch: Partial<SP>) {
 function Toggle({ on, to, children }: { on: boolean; to: string; children: React.ReactNode }) {
   return (
     <Link href={to} aria-current={on ? 'true' : undefined}
-      className={`rounded-xl px-3 py-1.5 text-sm ${on ? 'bg-brand-600 font-semibold text-white dark:bg-brand-300 dark:text-brand-900' : 'border border-slate-200 bg-white font-medium hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900'}`}>
+      className={`relative rounded-xl px-3 py-1.5 text-sm ${on ? 'bg-brand-600 font-semibold text-white dark:bg-brand-300 dark:text-brand-900' : 'border border-slate-200 bg-white font-medium hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900'}`}>
       {children}
+      <LinkPending />
     </Link>
   );
 }
@@ -322,7 +324,7 @@ function MeetingCard({ m, v }: { m: Meeting; v: View }) {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-xs font-semibold tabular-nums dark:bg-slate-900">{p.preDone}/{p.preTotal}</span>
             </span>
           ) : <span className="chip">{m.attachments.length ? `${m.attachments.length} tài liệu` : 'Chưa có tài liệu'}</span>}
-          <svg className="h-5 w-5 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <svg className="h-5 w-5 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </div>
       </summary>
 

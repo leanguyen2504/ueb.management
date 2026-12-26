@@ -112,7 +112,7 @@ export function SpaceGrid({ groupId, items, up, canMove, canDelete }: { groupId:
                   disabled={pending}
                   onChange={(e) => choose(it, e.target.value)}
                   title="Sửa, chuyển, xóa…"
-                  className="w-7 cursor-pointer appearance-none rounded-md border border-transparent bg-transparent px-1 text-center text-xs text-slate-500 hover:border-slate-300 dark:hover:border-slate-700"
+                  className="min-h-6 w-7 cursor-pointer appearance-none rounded-md border border-transparent bg-transparent px-1 text-center text-xs text-slate-500 hover:border-slate-300 dark:hover:border-slate-700"
                 >
                   <option value="">⋯</option>
                   {it.canEdit && <option value={EDIT}>Sửa tên, mô tả…</option>}

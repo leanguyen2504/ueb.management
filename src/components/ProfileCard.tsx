@@ -67,7 +67,7 @@ export function ProfileCard({ profile, isAdmin, groups, bookingSlug, isMe, avata
           <ul className="space-y-1.5 text-sm">
             {docs.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <svg className="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5" /></svg>
+                <svg className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5" /></svg>
                 {l.file_path ? (
                   <>
                     <FileLink href={fileHref(l.file_path)} label={l.file_name} className="min-w-0 break-words text-brand-700 hover:underline dark:text-brand-300">{linkTitle(l)}</FileLink>
@@ -90,7 +90,7 @@ export function ProfileCard({ profile, isAdmin, groups, bookingSlug, isMe, avata
         {groups.length ? (
           <ul className="flex flex-wrap gap-2">
             {groups.map((g) => (
-              <li key={g.id}><Link href={`/nhom/${g.id}`} className="chip hover:border-brand-600">{g.name}{g.role ? ` · ${g.role}` : ''}</Link></li>
+              <li key={g.id}><Link href={`/nhom/${g.id}`} className="chip max-w-full whitespace-normal hover:border-brand-600">{g.name}{g.role ? ` · ${g.role}` : ''}</Link></li>
             ))}
           </ul>
         ) : <p className="text-sm muted">{isMe ? 'Bạn chưa có nhóm, dự án nào đang hoạt động.' : 'Không có nhóm, dự án đang hoạt động nào bạn cùng xem được.'}</p>}

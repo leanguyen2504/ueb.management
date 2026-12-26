@@ -14,7 +14,7 @@ export function progressOf(tasks: Pick<Task, 'status' | 'due_date'>[]) {
 export function ProgressBar({ pct, className = '' }: { pct: number; className?: string }) {
   return (
     <div className={`h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800 ${className}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -41,7 +41,7 @@ export function TaskProgress({ tasks, name, groupId, canNudge }: { tasks: Task[]
   return (
     <section className="card mb-4" aria-labelledby="tien-do-h">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="tien-do-h" className="font-semibold">Tiến độ: {p.done}/{p.total} việc xong ({p.pct}%)</h2>
+        <h2 id="tien-do-h" className="font-semibold">Còn {p.total - p.done} việc cần làm <span className="ml-1 text-xs font-normal muted">đã xong {p.done}/{p.total}</span></h2>
         {canNudge && p.overdue > 0 && (
           <form action={nudgeOverdue}>
             <input type="hidden" name="group_id" value={groupId} />
@@ -51,22 +51,22 @@ export function TaskProgress({ tasks, name, groupId, canNudge }: { tasks: Task[]
       </div>
       <ProgressBar pct={p.pct} className="mb-3" />
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stat('Quá hạn', p.overdue, p.overdue ? 'text-orange-600 dark:text-orange-400' : '')}
         {stat('Chưa làm', p.todo)}
         {stat('Đang làm / chờ duyệt', p.doing, 'text-sky-600 dark:text-sky-400')}
-        {stat('Đã xong', p.done, 'text-emerald-600 dark:text-emerald-400')}
-        {stat('Quá hạn', p.overdue, p.overdue ? 'text-orange-600 dark:text-orange-400' : '')}
+        {stat('Đã xong', p.done, 'muted')}
       </div>
       <details open={rows.length <= 8}>
         <summary className="cursor-pointer text-sm font-medium">Theo từng người</summary>
         <table className="table mt-2">
-          <thead><tr><th>Người làm</th><th>Xong</th><th>Còn lại</th><th>Quá hạn</th><th className="w-1/3">Tiến độ</th></tr></thead>
+          <thead><tr><th>Người làm</th><th>Quá hạn</th><th>Còn lại</th><th>Xong</th><th className="w-1/3">Tiến độ</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.uid || 'none'}>
                 <td>{r.uid ? name(r.uid) : <span className="muted">Chưa giao</span>}</td>
-                <td>{r.done}</td>
-                <td>{r.total - r.done}</td>
                 <td className={r.overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>{r.overdue}</td>
+                <td>{r.total - r.done}</td>
+                <td className="muted">{r.done}</td>
                 <td><ProgressBar pct={r.pct} /></td>
               </tr>
             ))}

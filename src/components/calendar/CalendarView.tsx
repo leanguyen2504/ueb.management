@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { LinkPending } from '@/components/LinkPending';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { VIEW_LABEL, type CalItem, type CalSource, type CalView, type ConvertAction, type HappenedAction, type MoveAction } from './types';
 import { ConvertForm, type GroupOption } from './ConvertForm';
@@ -118,10 +119,13 @@ export function CalendarView(props: Props) {
   const { view, anchor, today, title, items, sources, extraQuery = '', deleteAction, createForm, sideExtra, basePath = '/lich', createTitle = 'Thêm lịch nhóm', editForm, moveAction, happenedAction, convertAction, convertGroups = [] } = props;
   const router = useRouter();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [selected, setSelected] = useState<{ it: CalItem; x: number; y: number } | null>(null);
+  const [selected, setSelected] = useState<Selected | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const counter = useRef(0);
+  // Phần tử vừa mở khung chi tiết / hộp thoại: đóng lại thì trả tiêu điểm bàn phím về đó.
+  const trigger = useRef<HTMLElement | null>(null);
   const openDialog = (d: Omit<Dialog, 'n'>) => {
+    if (!selected) trigger.current = document.activeElement as HTMLElement | null;
     setSelected(null);
     setDialog({ ...d, n: ++counter.current });
   };
@@ -134,8 +138,23 @@ export function CalendarView(props: Props) {
     const t = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(t);
   }, [toast]);
-  // Mở sẵn hộp thoại thêm lịch khi đến từ nút Tạo mới (/lich?them=1).
-  useEffect(() => { if (createForm && new URLSearchParams(window.location.search).get('them') === '1') openDialog({}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const anyOpen = Boolean(selected || dialog || converting);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    // Khung vừa đóng làm tiêu điểm rơi về <body>; nếu người dùng đã bấm sang chỗ khác thì giữ nguyên chỗ đó.
+    if (wasOpen.current && !anyOpen && document.activeElement === document.body && trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
+    wasOpen.current = anyOpen;
+  }, [anyOpen]);
+  // Mở hộp thoại thêm lịch khi đến từ nút Tạo mới (/lich?them=1), kể cả khi đang ở sẵn trang này.
+  // Gỡ `them` khỏi địa chỉ ngay để bấm lần nữa vẫn mở và tải lại trang không tự mở.
+  const them = useSearchParams().get('them');
+  useEffect(() => {
+    if (!createForm || them !== '1') return;
+    openDialog({});
+    const url = new URL(window.location.href);
+    url.searchParams.delete('them');
+    window.history.replaceState(null, '', url);
+  }, [them]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Giờ mới của các mục vừa kéo thả, hiện ngay trong lúc chờ máy chủ lưu.
   const [moved, setMoved] = useState<Record<string, { starts_at: string; ends_at: string }>>({});
@@ -225,7 +244,10 @@ export function CalendarView(props: Props) {
 
   const open = (it: CalItem) => (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelected({ it, x: e.clientX, y: e.clientY });
+    trigger.current = e.currentTarget as HTMLElement;
+    // Mở bằng bàn phím (detail = 0) không có tọa độ chuột: đặt khung cạnh chính mục đó.
+    const r = e.currentTarget.getBoundingClientRect();
+    setSelected(e.detail === 0 ? { it, x: r.right, left: r.left, y: r.top + 40 } : { it, x: e.clientX, y: e.clientY });
   };
 
   return (
@@ -239,21 +261,24 @@ export function CalendarView(props: Props) {
             Tạo
           </button>
         )}
-        <Link href={href(view, today)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">Hôm nay</Link>
+        <Link href={href(view, today)} className="relative rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">Hôm nay<LinkPending /></Link>
         <div className="flex">
-          <Link href={href(view, step(-1))} aria-label="Trước" className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <Link href={href(view, step(-1))} aria-label="Trước" className="relative rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
             <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <LinkPending />
           </Link>
-          <Link href={href(view, step(1))} aria-label="Sau" className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <Link href={href(view, step(1))} aria-label="Sau" className="relative rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
             <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <LinkPending />
           </Link>
         </div>
         <h1 className="mr-auto text-lg font-normal md:text-xl">{title}</h1>
         <nav className="flex rounded-md border border-slate-300 text-sm dark:border-slate-700" aria-label="Kiểu xem">
           {VIEWS.map((v) => (
             <Link key={v} href={href(v, anchor)} onClick={() => rememberView(v)} aria-current={v === view ? 'page' : undefined}
-              className={`px-3 py-1.5 first:rounded-l-md last:rounded-r-md ${v === view ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-slate-700 dark:text-white' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}>
+              className={`relative px-3 py-1.5 first:rounded-l-md last:rounded-r-md ${v === view ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-slate-700 dark:text-white' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}>
               {VIEW_LABEL[v]}
+              <LinkPending />
             </Link>
           ))}
         </nav>
@@ -272,8 +297,8 @@ export function CalendarView(props: Props) {
           <div className="flex gap-2 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-slate-200 px-4 py-2 lg:hidden dark:border-slate-800">
             {sources.map((s) => (
               <button key={s.key} type="button" onClick={() => toggle(s.key)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${hidden.has(s.key) ? 'border-slate-300 muted dark:border-slate-700' : 'border-transparent text-white'}`}
-                style={hidden.has(s.key) ? undefined : { background: s.color }}>
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${hidden.has(s.key) ? 'border-slate-300 muted dark:border-slate-700' : 'cal-chip font-medium'}`} aria-pressed={!hidden.has(s.key)}
+                style={{ '--ev': s.color } as CSSProperties}>
                 {s.label}
               </button>
             ))}
@@ -353,6 +378,7 @@ function DraftProvider({ dialog, close, children }: { dialog: Dialog; close: () 
   return <CalDraftContext.Provider value={value}><div key={dialog.n}>{children}</div></CalDraftContext.Provider>;
 }
 
+type Selected = { it: CalItem; x: number; y: number; left?: number };
 type Href = (v: CalView, d: string) => string;
 type Opener = (it: CalItem) => (e: React.MouseEvent) => void;
 
@@ -424,7 +450,7 @@ function DayHeader({ day, today, href, big }: { day: string; today: string; href
 function Chip({ it, color, open }: { it: CalItem; color: string; open: Opener }) {
   return (
     <button type="button" onClick={open(it)} title={it.title}
-      className={`cal-ev ${it.planned ? 'cal-ev-planned' : ''} block w-full truncate rounded-r px-1.5 py-0.5 text-left text-xs font-medium`} style={{ '--ev': color } as CSSProperties}>
+      className={`cal-ev ${it.planned ? 'cal-ev-planned' : ''} block w-full truncate rounded-r px-1.5 py-0.5 pointer-coarse:min-h-6 text-left text-xs font-medium`} style={{ '--ev': color } as CSSProperties}>
       {it.title}
     </button>
   );
@@ -451,11 +477,14 @@ function newRange(a: number, b: number, moved: boolean): [number, number] {
   return [snapDown(b), a + SNAP];
 }
 
+const HOUR_COL = 56;
+
 function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMove, ghost }: {
   days: string[]; today: string; items: CalItem[]; color: Map<string, string>; href: Href; open: Opener;
   busy: boolean; onCreate?: CreateFn; onMove?: MoveFn; ghost: { start: string; end: string; allDay: boolean } | null;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const cols = useRef<(HTMLDivElement | null)[]>([]);
   const allDayCols = useRef<(HTMLDivElement | null)[]>([]);
   const [now, setNow] = useState<number | null>(null);
@@ -476,7 +505,13 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
     // Cuộn tới 7 giờ sáng, hoặc tới mục sớm nhất nếu sớm hơn.
     const timed = items.filter((i) => !isAllDayLike(i) && days.includes(vnDayOf(i.starts_at)));
     const earliest = Math.min(7 * 60, ...timed.map((i) => vnMinutesOf(i.starts_at)));
-    if (scroller.current) scroller.current.scrollTop = (Math.max(earliest - 30, 0) / 60) * HOUR_PX;
+    const sc = scroller.current;
+    if (sc) {
+      sc.scrollTop = (Math.max(earliest - 30, 0) / 60) * HOUR_PX;
+      // Màn hình hẹp chỉ đủ vài ngày: cuộn ngang để hôm nay nằm ngay cạnh cột giờ.
+      const col = cols.current[days.indexOf(today)];
+      sc.scrollLeft = col ? col.offsetLeft - HOUR_COL : 0;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days.join()]);
 
@@ -506,7 +541,7 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
       if (sc && d.kind !== 'newAllDay') {
         const r = sc.getBoundingClientRect();
         if (e.clientY > r.bottom - 32) sc.scrollTop += 12;
-        else if (e.clientY < r.top + 32) sc.scrollTop -= 12;
+        else if (e.clientY < r.top + (head.current?.offsetHeight ?? 0) + 32) sc.scrollTop -= 12;
       }
       if (d.kind === 'new') {
         const b = minuteAt(e.clientY);
@@ -604,7 +639,7 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
   const shown = active ? items.map((i) => (i.key === active.it.key ? { ...i, ...preview(active) } : i)) : items;
   const allDay = shown.filter(isAllDayLike);
   const timed = shown.filter((i) => !isAllDayLike(i));
-  const grid = { gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` };
+  const grid = { gridTemplateColumns: `${HOUR_COL}px repeat(${days.length}, minmax(0, 1fr))` };
   const minW = days.length > 1 ? 'min-w-[640px]' : '';
 
   // Khối mờ cho khung giờ đang chọn (đang kéo, hoặc hộp thoại tạo đang mở).
@@ -622,22 +657,22 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
   const label = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 
   return (
-    <div className={`overflow-x-auto ${drag ? 'select-none' : ''} ${active?.kind === 'resize' ? 'cursor-ns-resize' : active ? 'cursor-grabbing' : ''}`}>
+    // Một khung cuộn chung cho cả hai chiều để đầu ngày dính trên, cột giờ dính trái.
+    <div ref={scroller} className={`isolate h-[calc(100dvh-132px)] min-h-[480px] overflow-auto ${drag ? 'select-none' : ''} ${active?.kind === 'resize' ? 'cursor-ns-resize' : active ? 'cursor-grabbing' : ''}`}>
       <div className={minW}>
-        <div className="grid overflow-y-hidden border-b border-slate-200 [scrollbar-gutter:stable] dark:border-slate-800" style={grid}>
-          <div className="self-end pb-1 pr-2 text-right text-[10px] muted">GMT+07</div>
+        <div ref={head} className="sticky top-0 z-30 grid border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950" style={grid}>
+          <div className="sticky left-0 z-10 flex items-end justify-end bg-slate-50 pb-1 pr-2 text-[10px] muted dark:bg-slate-950">GMT+07</div>
           {days.map((d) => <div key={d} className="border-l border-slate-200 dark:border-slate-800"><DayHeader day={d} today={today} href={href} big={days.length === 1} /></div>)}
-          <div />
+          <div className="sticky left-0 z-10 bg-slate-50 dark:bg-slate-950" />
           {days.map((d, i) => (
             <div key={d} ref={(el) => { allDayCols.current[i] = el; }} onPointerDown={startAllDay(i)} onClick={tapAllDay(i)}
-              className={`min-h-6 space-y-0.5 border-l border-slate-200 p-0.5 dark:border-slate-800 ${selDays && i >= selDays[0] && i <= selDays[1] && selDays[0] >= 0 ? 'bg-brand-50 dark:bg-slate-800' : ''}`}>
+              className={`max-h-24 min-h-6 space-y-0.5 overflow-y-auto border-l md:max-h-40 border-slate-200 p-0.5 dark:border-slate-800 ${selDays && i >= selDays[0] && i <= selDays[1] && selDays[0] >= 0 ? 'bg-brand-50 dark:bg-slate-800' : ''}`}>
               {allDay.filter((it) => daysOf(it).includes(d)).map((it) => <Chip key={it.key} it={it} color={it.color ?? color.get(it.source) ?? '#039be5'} open={open} />)}
             </div>
           ))}
         </div>
-        <div ref={scroller} className="h-[calc(100dvh-230px)] min-h-[420px] overflow-y-auto [scrollbar-gutter:stable]">
           <div className="relative grid" style={{ ...grid, height: 24 * HOUR_PX }}>
-            <div className="relative">
+            <div className="sticky left-0 z-[25] bg-slate-50 dark:bg-slate-950">
               {Array.from({ length: 23 }, (_, h) => (
                 <span key={h} className="absolute right-2 -translate-y-1/2 text-[10px] muted" style={{ top: (h + 1) * HOUR_PX }}>{String(h + 1).padStart(2, '0')}:00</span>
               ))}
@@ -696,7 +731,6 @@ function TimeGrid({ days, today, items, color, href, open, busy, onCreate, onMov
               </div>
             ))}
           </div>
-        </div>
       </div>
     </div>
   );
@@ -721,8 +755,14 @@ function MonthGrid({ anchor, today, items, color, href, open, busy, onCreate }: 
     byDay.get(d)!.push(it);
   }
   for (const list of byDay.values()) list.sort((a, b) => Number(isAllDayLike(b)) - Number(isAllDayLike(a)) || a.starts_at.localeCompare(b.starts_at));
+  // Màn hình hẹp: cuộn ngang tới cột của hôm nay.
+  const box = useRef<HTMLDivElement>(null);
+  const todayCell = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.scrollLeft = todayCell.current ? todayCell.current.offsetLeft - box.current.offsetLeft - 8 : 0;
+  }, [start]);
   return (
-    <div className="overflow-x-auto">
+    <div ref={box} className="overflow-x-auto">
       <div className="grid min-w-[640px] grid-cols-7" style={{ gridTemplateRows: `auto repeat(${weeks}, minmax(110px, 1fr))` }}>
         {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => (
           <div key={d} className="border-b border-r border-slate-200 py-1 text-center text-[11px] font-medium muted dark:border-slate-800">{d}</div>
@@ -730,7 +770,7 @@ function MonthGrid({ anchor, today, items, color, href, open, busy, onCreate }: 
         {days.map((d) => {
           const list = byDay.get(d) ?? [];
           return (
-            <div key={d} onClick={create(d)} className={`min-w-0 border-b border-r border-slate-200 p-1 dark:border-slate-800 ${onCreate ? 'cursor-pointer hover:bg-slate-50/60 dark:hover:bg-slate-800/40' : ''}`}>
+            <div key={d} ref={d === today ? todayCell : undefined} onClick={create(d)} className={`min-w-0 border-b border-r border-slate-200 p-1 dark:border-slate-800 ${onCreate ? 'cursor-pointer hover:bg-slate-50/60 dark:hover:bg-slate-800/40' : ''}`}>
               <div className="mb-0.5 text-center">
                 <Link href={href('ngay', d)} className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs ${d === today ? 'bg-brand-600 font-semibold text-white' : d.startsWith(month) ? 'hover:bg-slate-100 dark:hover:bg-slate-800' : 'muted'}`}>
                   {d.endsWith('-01') ? `${Number(d.slice(8))} thg ${Number(d.slice(5, 7))}` : Number(d.slice(8))}
@@ -742,7 +782,7 @@ function MonthGrid({ anchor, today, items, color, href, open, busy, onCreate }: 
                     <Chip key={it.key} it={it} color={it.color ?? color.get(it.source) ?? '#039be5'} open={open} />
                   ) : (
                     <button key={it.key} type="button" onClick={open(it)} title={`${hhmm(it.starts_at)} ${it.title}`}
-                      className="flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+                      className="flex w-full items-center gap-1 truncate rounded px-1 py-0.5 pointer-coarse:min-h-6 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.color ?? color.get(it.source) ?? '#039be5' }} />
                       <span className="shrink-0 muted">{hhmm(it.starts_at)}</span>
                       <span className="truncate font-medium">{it.title}</span>
@@ -750,7 +790,7 @@ function MonthGrid({ anchor, today, items, color, href, open, busy, onCreate }: 
                   ),
                 )}
                 {list.length > 3 && (
-                  <Link href={href('ngay', d)} className="block rounded px-1 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">{list.length - 3} mục khác</Link>
+                  <Link href={href('ngay', d)} className="block rounded px-1 text-xs font-medium pointer-coarse:py-1 hover:bg-slate-100 dark:hover:bg-slate-800">{list.length - 3} mục khác</Link>
                 )}
               </div>
             </div>
@@ -796,7 +836,7 @@ function Agenda({ anchor, today, items, color, href, open }: { anchor: string; t
 }
 
 function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConvert, onHappened }: {
-  sel: { it: CalItem; x: number; y: number }; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void; onConvert?: () => void; onHappened?: (on: boolean) => Promise<void>;
+  sel: Selected; color: string; sourceLabel: string; onClose: () => void; deleteAction?: (f: FormData) => Promise<void>; onEdit?: () => void; onConvert?: () => void; onHappened?: (on: boolean) => Promise<void>;
 }) {
   const { it } = sel;
   const ref = useRef<HTMLDivElement>(null);
@@ -805,13 +845,14 @@ function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConv
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.focus({ preventScroll: true });
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (vw < 640) return setPos(null);
     let left = sel.x + 12;
-    if (left + w > vw - 8) left = Math.max(8, sel.x - w - 12);
+    if (left + w > vw - 8) left = Math.max(8, (sel.left ?? sel.x) - w - 12);
     const top = Math.min(Math.max(8, sel.y - 40), vh - h - 8);
     setPos({ left, top });
   }, [sel]);
@@ -819,8 +860,8 @@ function Detail({ sel, color, sourceLabel, onClose, deleteAction, onEdit, onConv
     <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 muted" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
   );
   return (
-    <div ref={ref} role="dialog" aria-label={it.title} onClick={(e) => e.stopPropagation()}
-      className={`fixed z-40 w-[min(420px,calc(100vw-16px))] rounded-xl bg-white p-4 shadow-2xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700 ${pos ? '' : 'inset-x-2 bottom-2 mx-auto'}`}
+    <div ref={ref} role="dialog" tabIndex={-1} aria-label={it.title} onClick={(e) => e.stopPropagation()}
+      className={`fixed z-40 outline-none w-[min(420px,calc(100vw-16px))] rounded-xl bg-white p-4 shadow-2xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700 ${pos ? '' : 'inset-x-2 bottom-2 mx-auto'}`}
       style={pos ?? undefined}>
       <div className="mb-2 flex justify-end gap-1">
         {onEdit && (

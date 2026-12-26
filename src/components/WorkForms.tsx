@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { createEvent, createPersonalProject, createTask, updateEvent, updateTask } from '@/lib/work';
 import { useCalDraft, vnLocalInput } from '@/components/calendar/draft';
-import { FormMessage } from '@/components/FormMessage';
+import { FormMessage, keepOnError } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
 import { EVENT_KIND_LABEL, REPEAT_RULE_LABEL, REPEAT_UNIT, TASK_PRIORITY_LABEL, WEEKDAY_SHORT, type CalEvent, type RepeatRule, type Task } from '@/lib/types';
 
@@ -75,7 +75,7 @@ function RepeatFields({ id, task }: { id: string; task?: Task }) {
 export function TaskForm({ groupId, groups, people, self }: { groupId?: string; groups?: Option[]; people?: Option[]; self?: string }) {
   const [state, action] = useActionState(createTask, null);
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepOnError} className="space-y-3">
       <GroupField groupId={groupId} groups={groups} id="t-group" />
       <div><label className="label" htmlFor="t-title">Tên việc</label><input id="t-title" name="title" required maxLength={300} className="input" placeholder="Ví dụ: Chuẩn bị tờ trình" /></div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -123,7 +123,7 @@ export function EventForm({ groupId, groups, personal }: { groupId?: string; gro
   const startVal = ed ? vnLocalInput(ed.starts_at) : draft.start ? (draft.allDay ? `${day}T08:00` : vnLocalInput(draft.start)) : undefined;
   const endVal = ed ? vnLocalInput(ed.ends_at) : draft.end ? (draft.allDay ? `${day}T09:00` : vnLocalInput(draft.end)) : undefined;
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepOnError} className="space-y-3">
       {ed ? <input type="hidden" name="id" value={ed.editId?.split(':')[1] ?? ''} /> : <GroupField groupId={groupId} groups={groups} id="e-group" />}
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
         <div><label className="label" htmlFor="ev-title">Tiêu đề</label><input id="ev-title" name="title" required maxLength={300} className="input" autoFocus={Boolean(close)} defaultValue={ed ? String(raw.title ?? ed.title) : ''} placeholder="Ví dụ: Họp giao ban tuần" /></div>
@@ -150,7 +150,7 @@ export function EventForm({ groupId, groups, personal }: { groupId?: string; gro
 export function PersonalProjectForm() {
   const [state, action] = useActionState(createPersonalProject, null);
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} onReset={keepOnError} className="space-y-2">
       <div className="flex gap-2">
         <input name="name" required maxLength={200} className="input flex-1" placeholder="Ví dụ: Nghiên cứu khoa học cá nhân" aria-label="Tên dự án cá nhân" />
         <SubmitButton pendingText="Đang tạo…">Tạo</SubmitButton>
@@ -179,7 +179,7 @@ export function TaskEditButton({ task, people, projects }: { task: Task; people?
         {open ? 'Đóng' : 'Sửa'}
       </button>
       {open && (
-        <form action={action} className="basis-full space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <form action={action} onReset={keepOnError} className="basis-full space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <input type="hidden" name="id" value={task.id} />
           <div><label className="label" htmlFor={`${p}-title`}>Tên việc</label><input id={`${p}-title`} name="title" required maxLength={300} defaultValue={task.title} className="input" autoFocus /></div>
           {/* Việc cá nhân: chuyển sang dự án cá nhân khác (ví dụ tách Luận án khỏi NCKH). */}
@@ -247,7 +247,7 @@ export function EventEditButton({ event }: { event: CalEvent }) {
         {open ? 'Đóng' : 'Sửa'}
       </button>
       {open && (
-        <form action={action} className="basis-full space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+        <form action={action} onReset={keepOnError} className="basis-full space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <input type="hidden" name="id" value={event.id} />
           <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
             <div><label className="label" htmlFor={`${p}-title`}>Tiêu đề</label><input id={`${p}-title`} name="title" required maxLength={300} defaultValue={event.title} className="input" autoFocus /></div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { FormMessage } from '@/components/FormMessage';
+import { FormMessage, keepOnError } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
 import { CHECKIN_LABEL, KIND_LABEL, PLACE_LABEL, ROLE_LABEL, TEACH_LABEL, type CheckinPlace, type PersonalKind } from '@/lib/attendance';
 import { useCalDraft, vnDateInput, vnLastDay, vnLocalInput } from '@/components/calendar/draft';
@@ -34,7 +34,7 @@ export function PersonalItemForm({ people, defaultDay, assign, cores = [], defau
   const d1 = s0 ? vnDateInput(s0) : defaultDay;
   const d2 = s0 && e0 ? (wasAllDay ? vnLastDay(s0, e0) : vnDateInput(e0)) : defaultDay;
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepOnError} className="space-y-3">
       {ed && <input type="hidden" name="id" value={ed.editId?.split(':')[1] ?? ''} />}
       <div>
         <label className="label" htmlFor="pi-title">Tiêu đề</label>
@@ -151,7 +151,7 @@ export function PersonalItemForm({ people, defaultDay, assign, cores = [], defau
 export function CheckInForm({ day, current, note }: { day: string; current: CheckinPlace | null; note: string | null }) {
   const [state, action] = useActionState(checkIn, null);
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepOnError} className="space-y-3">
       <input type="hidden" name="day" value={day} />
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Nơi làm việc">
         {(Object.entries(CHECKIN_LABEL) as [CheckinPlace, string][]).map(([k, v]) => (

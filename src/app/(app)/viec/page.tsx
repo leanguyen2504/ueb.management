@@ -11,6 +11,7 @@ import { loadPeople } from '@/lib/people';
 import { loadJiraBriefs, type JiraBrief } from '@/lib/jira/brief';
 import { serverEnv } from '@/lib/env';
 import { addDays, fmtDate, vnDay } from '@/lib/format';
+import { sortTasks, taskTier } from '@/lib/task-order';
 import { KIND_LABEL, TASK_STATUS_LABEL, type Group, type GroupKind, type Task, type TaskStatus } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Việc của tôi' };
@@ -80,7 +81,8 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
   };
   const filterIds = nhom === 'ca-nhan' ? new Set(personalIds) : nhom && groupMap.has(nhom) ? subtree(nhom) : null;
   const nhomValue = filterIds ? nhom : '';
-  const list = filterIds ? allTasks.filter((t) => filterIds.has(t.group_id)) : allTasks;
+  // Quan trọng và gấp lên đầu, việc đã xong xuống cuối.
+  const list = sortTasks(filterIds ? allTasks.filter((t) => filterIds.has(t.group_id)) : allTasks, vnDay());
 
   // Sửa thông tin việc: mục Cá nhân, nhóm tôi có quyền Sửa hoặc là Trưởng nhóm, quản trị và thư ký toàn trường.
   const editIn = new Set([...personalIds, ...(mine ?? []).filter((m) => m.can_edit || m.is_manager).map((m) => m.group_id)]);
@@ -174,7 +176,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
     ? {
         today: vnDay(),
         tasks: list.map((t): GanttTask => ({
-          id: t.id, title: t.title, group_id: t.group_id, status: t.status, start_date: t.start_date, due_date: t.due_date,
+          id: t.id, title: t.title, group_id: t.group_id, status: t.status, priority: t.priority, start_date: t.start_date, due_date: t.due_date,
           progress: t.progress, assignee_id: t.assignee_id, assignee: t.assignee_id ? name(t.assignee_id) : '', canEdit: canEditTask(t),
         })),
         groups: allGroups.map((g): GanttGroup => ({ id: g.id, name: g.owner_id && !g.parent_id ? 'Cá nhân' : g.name, parent_id: g.parent_id })),
@@ -240,6 +242,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                 name={name}
                 groupName={label}
                 showProgress={xem === ''}
+                tiers={xem !== 'xong'}
                 me={userId}
                 deleteState={deleteState}
                 back={back}
@@ -300,23 +303,24 @@ function Progress({ tasks, label, me, deleteState, back, canEdit, people, projec
     }
     rows.set(t.group_id, r);
   }
-  const sorted = [...rows.entries()].sort((a, b) => b[1].overdue - a[1].overdue || b[1].urgent - a[1].urgent || label(a[0]).localeCompare(label(b[0]), 'vi'));
+  const sorted = [...rows.entries()].sort((a, b) => b[1].overdue - a[1].overdue || b[1].urgent - a[1].urgent || (b[1].total - b[1].done) - (a[1].total - a[1].done) || label(a[0]).localeCompare(label(b[0]), 'vi'));
   const open = tasks.filter((t) => t.status !== 'done');
   const total = tasks.length;
-  const done = total - open.length;
   const overdue = open.filter((t) => t.due_date && t.due_date < today);
   const upcoming = open.filter((t) => t.due_date && t.due_date >= today && t.due_date <= week);
-  const attention = [...overdue, ...upcoming].filter((t) => t.assignee_id === me || !t.assignee_id);
+  // Việc cần làm trước: quan trọng, gấp, hoặc hạn trong 7 ngày.
+  const attention = sortTasks(open.filter((t) => (t.assignee_id === me || !t.assignee_id) && (taskTier(t, today) < 3 || (t.due_date && t.due_date <= week))), today);
+  const first = open.filter((t) => taskTier(t, today) === 0).length;
 
   if (!total) return <section className="card"><p className="text-sm muted">Chưa có việc nào để theo dõi.</p></section>;
   return (
     <>
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([
-          ['Tổng số việc', total, ''],
-          ['Đã xong', `${done} (${Math.round((done / total) * 100)}%)`, ''],
+          ['Quan trọng và gấp', first, first ? 'text-red-700 dark:text-red-300' : ''],
           ['Quá hạn', overdue.length, overdue.length ? 'text-orange-600 dark:text-orange-400' : ''],
           ['Hạn trong 7 ngày', upcoming.length, ''],
+          ['Đang mở', open.length, ''],
         ] as const).map(([k, v, c]) => (
           <div key={k} className="card py-3">
             <div className="text-xs muted">{k}</div>
@@ -324,17 +328,21 @@ function Progress({ tasks, label, me, deleteState, back, canEdit, people, projec
           </div>
         ))}
       </section>
+      <section className="card">
+        <h2 className="mb-3 text-lg font-semibold">Cần làm trước</h2>
+        <TaskList tiers tasks={attention} name={() => 'Bạn'} groupName={label} showProgress me={me} deleteState={deleteState} back={back} canEdit={canEdit} people={people} projects={projects} jira={jira} empty="Không có việc quan trọng, quá hạn hay sắp đến hạn." />
+      </section>
       {gantt && (
         <section className="card">
-          <h2 className="mb-3 text-lg font-semibold">Gantt 4 tuần tới</h2>
+          <h2 className="mb-3 text-lg font-semibold">Việc cần làm trong 4 tuần tới</h2>
           {gantt}
         </section>
       )}
       <section className="card overflow-x-auto">
-        <h2 className="mb-3 text-lg font-semibold">Tiến độ theo nhóm, dự án</h2>
+        <h2 className="mb-3 text-lg font-semibold">Theo nhóm, dự án</h2>
         <table className="w-full text-sm">
           <thead className="text-left text-xs muted">
-            <tr><th className="py-1 pr-3 font-medium">Nhóm / dự án</th><th className="pr-3 font-medium">Hoàn thành</th><th className="pr-3 font-medium">Còn lại</th><th className="pr-3 font-medium">Quá hạn</th><th className="pr-3 font-medium">Gấp (≤3 ngày)</th><th className="font-medium">Hạn gần nhất</th></tr>
+            <tr><th className="py-1 pr-3 font-medium">Nhóm / dự án</th><th className="pr-3 font-medium">Còn lại</th><th className="pr-3 font-medium">Quá hạn</th><th className="pr-3 font-medium">Gấp (≤3 ngày)</th><th className="pr-3 font-medium">Hạn gần nhất</th><th className="font-medium">Hoàn thành</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {sorted.map(([gid, r]) => {
@@ -342,29 +350,25 @@ function Progress({ tasks, label, me, deleteState, back, canEdit, people, projec
               return (
                 <tr key={gid}>
                   <td className="py-2 pr-3"><Link href={`/nhom/${gid}`} className="font-medium hover:underline">{label(gid)}</Link></td>
+                  <td className="pr-3 tabular-nums">{r.total - r.done}</td>
+                  <td className={`pr-3 tabular-nums ${r.overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}`}>{r.overdue}</td>
+                  <td className="pr-3 tabular-nums">{r.urgent}</td>
+                  <td className="pr-3 tabular-nums">{r.next ? fmtDate(r.next) : '—'}</td>
                   <td className="pr-3">
                     <div className="flex items-center gap-2 whitespace-nowrap">
                       {/* % chỉ hiện khi rê chuột (hoặc chạm) vào thanh tiến độ. */}
                       <div className="group relative py-1.5" tabIndex={0} aria-label={`Hoàn thành ${pct}%`} title={`${pct}%`}>
-                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600" style={{ width: `${pct}%` }} /></div>
+                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600 dark:bg-brand-300" style={{ width: `${pct}%` }} /></div>
                         <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-xs font-medium tabular-nums text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus:opacity-100 dark:bg-slate-100 dark:text-slate-900">{pct}%</span>
                       </div>
                       <span className="tabular-nums">{r.done}/{r.total}</span>
                     </div>
                   </td>
-                  <td className="pr-3 tabular-nums">{r.total - r.done}</td>
-                  <td className={`pr-3 tabular-nums ${r.overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}`}>{r.overdue}</td>
-                  <td className="pr-3 tabular-nums">{r.urgent}</td>
-                  <td className="tabular-nums">{r.next ? fmtDate(r.next) : '—'}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </section>
-      <section className="card">
-        <h2 className="mb-3 text-lg font-semibold">Cần xử lý: quá hạn và hạn trong 7 ngày</h2>
-        <TaskList tasks={attention} name={() => 'Bạn'} groupName={label} showProgress me={me} deleteState={deleteState} back={back} canEdit={canEdit} people={people} projects={projects} jira={jira} empty="Không có việc quá hạn hay sắp đến hạn." />
       </section>
     </>
   );

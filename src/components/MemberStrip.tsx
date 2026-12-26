@@ -23,7 +23,7 @@ export function rankMember(m: StripMember): number {
   return 4;
 }
 
-const COLORS = ['bg-brand-600', 'bg-teal-600', 'bg-gold-500', 'bg-sky-700', 'bg-orange-700', 'bg-violet-700'];
+const COLORS = ['bg-brand-600', 'bg-teal-600', 'bg-gold-600', 'bg-sky-700', 'bg-orange-700', 'bg-violet-700'];
 
 function badge(m: StripMember) {
   if (m.is_manager) return { text: 'Trưởng nhóm', cls: 'bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100' };

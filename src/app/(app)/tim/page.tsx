@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import { groupDirectory } from '@/lib/directory';
 import Link from 'next/link';
+import { sortTasks } from '@/lib/task-order';
+import { LinkPending } from '@/components/LinkPending';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { fmtDate, fmtDateTime, vnDay } from '@/lib/format';
 import { meetingAnchor } from '@/lib/meeting-anchor';
+import { boDau } from '@/lib/fold';
 import { SEARCH_SCOPES } from '@/lib/search-scopes';
 import { groupTypeLabel, TASK_STATUS_LABEL, type Group, type Task } from '@/lib/types';
 
@@ -52,7 +55,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   }
 
   const like = `%${q}%`;
-  const or = (...cols: string[]) => cols.map((c) => `${c}.ilike.${like}`).join(',');
+  // Gõ không dấu ("tuyen sinh") thì tìm trên cột tính sẵn bỏ dấu của từng bảng (hàm tim_khong_dau trong CSDL);
+  // gõ có dấu thì giữ cách tìm đúng dấu như cũ.
+  const plain = q.normalize('NFC').toLowerCase() === boDau(q);
   // Áp bộ lọc thời gian lên cột ngày giờ của từng bảng (hạn việc là cột ngày, so theo ngày VN).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const within = <T extends { gte: any; lt: any }>(qb: T, col: string, dateOnly = false): T => {
@@ -63,19 +68,30 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     if (range.to) r = r.lt(col, dateOnly ? vnDay(new Date(new Date(range.to).getTime() + 864e5)) : range.to);
     return r;
   };
-  const [meetings, records, items, groupsRls, tasks, events, people, sources, dir] = await Promise.all([
-    within(supabase.from('calendar_events').select('source_id, google_event_id, title, starts_at, location').or(or('title', 'description', 'location')), 'starts_at').order('starts_at', { ascending: false }).limit(25),
-    within(supabase.from('meeting_records').select('source_id, event_key, meeting_title, meeting_starts_at, jira_key').or(or('jira_key', 'meeting_title', 'follow_up')), 'meeting_starts_at').order('meeting_starts_at', { ascending: false }).limit(25),
-    within(supabase.from('meeting_items').select('id, source_id, event_key, meeting_title, meeting_starts_at, party, title, url, kind').or(or('title', 'party', 'note', 'meeting_title', 'file_name')), 'meeting_starts_at').order('meeting_starts_at', { ascending: false }).limit(40),
-    supabase.from('groups').select('id, name, description, kind, unit_category, archived_at').or(or('name', 'description')).order('name').limit(20).returns<Pick<Group, 'id' | 'name' | 'description' | 'kind' | 'unit_category' | 'archived_at'>[]>(),
-    within(supabase.from('tasks').select('id, group_id, title, status, due_date').or(or('title', 'description')), 'due_date', true).order('due_date', { ascending: true, nullsFirst: false }).limit(25).returns<Pick<Task, 'id' | 'group_id' | 'title' | 'status' | 'due_date'>[]>(),
-    within(supabase.from('events').select('id, group_id, title, starts_at, location').or(or('title', 'description', 'location')), 'starts_at').order('starts_at', { ascending: false }).limit(20),
-    supabase.from('profiles').select('id, full_name, email, position').eq('is_active', true).or(or('full_name', 'email', 'position')).order('full_name').limit(20),
+  const find = (folded: boolean) => {
+    const or = (...cols: string[]) => (folded ? `tim_khong_dau.like.%${boDau(q)}%` : cols.map((c) => `${c}.ilike.${like}`).join(','));
+    return Promise.all([
+      within(supabase.from('calendar_events').select('source_id, google_event_id, title, starts_at, location').or(or('title', 'description', 'location')), 'starts_at').order('starts_at', { ascending: false }).limit(25),
+      within(supabase.from('meeting_records').select('source_id, event_key, meeting_title, meeting_starts_at, jira_key').or(or('jira_key', 'meeting_title', 'follow_up')), 'meeting_starts_at').order('meeting_starts_at', { ascending: false }).limit(25),
+      within(supabase.from('meeting_items').select('id, source_id, event_key, meeting_title, meeting_starts_at, party, title, url, kind').or(or('title', 'party', 'note', 'meeting_title', 'file_name')), 'meeting_starts_at').order('meeting_starts_at', { ascending: false }).limit(40),
+      supabase.from('groups').select('id, name, description, kind, unit_category, archived_at').or(or('name', 'description')).order('name').limit(20).returns<Pick<Group, 'id' | 'name' | 'description' | 'kind' | 'unit_category' | 'archived_at'>[]>(),
+      within(supabase.from('tasks').select('id, group_id, title, status, priority, due_date').or(or('title', 'description')), 'due_date', true).order('status').order('due_date', { ascending: true, nullsFirst: false }).limit(25).returns<Pick<Task, 'id' | 'group_id' | 'title' | 'status' | 'priority' | 'due_date'>[]>(),
+      within(supabase.from('events').select('id, group_id, title, starts_at, location').or(or('title', 'description', 'location')), 'starts_at').order('starts_at', { ascending: false }).limit(20),
+      supabase.from('profiles').select('id, full_name, email, position').eq('is_active', true).or(or('full_name', 'email', 'position')).order('full_name').limit(20),
+    ]);
+  };
+  const search = async () => {
+    const res = await find(plain);
+    // Chưa chạy migration tim_khong_dau thì cột chưa có: tìm lại theo cách cũ.
+    return plain && res.some((r) => r.error) ? find(false) : res;
+  };
+  const [[meetings, records, items, groupsRls, tasks, events, people], sources, dir] = await Promise.all([
+    search(),
     supabase.from('calendar_sources').select('id, label'),
     // Danh bạ nhóm: cả nhóm chưa tham gia, để xin tham gia.
     groupDirectory(supabase),
   ]);
-  const fold = (x: string) => x.normalize('NFC').toLowerCase();
+  const fold = plain ? boDau : (x: string) => x.normalize('NFC').toLowerCase();
   const seen = new Set((groupsRls.data ?? []).map((g) => g.id));
   const extra = ((dir.data ?? []) as { id: string; name: string; description: string | null; kind: Group['kind']; unit_category: Group['unit_category']; can_view: boolean }[])
     .filter((g) => !seen.has(g.id) && (fold(g.name).includes(fold(q)) || fold(g.description ?? '').includes(fold(q))))
@@ -149,7 +165,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead title="Tìm kiếm" sub={total ? `${total} kết quả cho “${q}”` : `Không tìm thấy kết quả cho “${q}”. Thử từ khóa ngắn hơn hoặc có dấu tiếng Việt đầy đủ.`} />
+      <PageHead title="Tìm kiếm" sub={total ? `${total} kết quả cho “${q}”` : `Không tìm thấy kết quả cho “${q}”. Thử từ khóa ngắn hơn${plain ? '' : ' hoặc gõ không dấu'}.`} />
       <SearchBox q={raw} loai={loai} tg={tg} />
       <ScopeBar q={raw} loai={loai} tg={tg} total={total} counts={counts} />
       {loai && !counts[loai] && total > 0 && (
@@ -182,7 +198,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </Section>
         )}
         <Section id="viec" title="Việc" n={tasks.data?.length ?? 0}>
-          {pick('viec', tasks.data ?? []).map((t) => (
+          {pick('viec', sortTasks(tasks.data ?? [], vnDay())).map((t) => (
             <Row key={t.id} href={`/nhom/${t.group_id}?tab=viec`} title={t.title}
               sub={`${gName.get(t.group_id) ?? 'Nhóm'}${t.due_date ? ` · hạn ${fmtDate(t.due_date)}` : ''}`}
               right={<span className="chip">{TASK_STATUS_LABEL[t.status]}</span>} />
@@ -228,21 +244,21 @@ function SearchBox({ q, loai, tg }: { q: string; loai?: string; tg?: string }) {
 // Hai hàng chip lọc nhanh: theo mảng và theo thời gian. Luôn hiện, kể cả trước khi gõ từ khóa,
 // để chọn mảng trước rồi mới tìm. Mảng không có kết quả vẫn hiện (mờ) để biết là đã tìm ở đó.
 function ScopeBar({ q, loai, tg, total, counts }: { q: string; loai: string; tg: string; total?: number; counts?: Record<string, number> }) {
-  const n = (k: string) => (counts ? <span className="tabular-nums opacity-70"> {counts[k] ?? 0}</span> : null);
+  const n = (k: string) => (counts ? <span className="tabular-nums"> {counts[k] ?? 0}</span> : null);
   return (
     <div className="mt-4 flex flex-col items-start gap-2">
       <nav className="seg" aria-label="Lọc theo mảng">
-        <Link href={searchHref(q, '', tg)} aria-current={!loai ? 'true' : undefined}>Tất cả{counts && <span className="tabular-nums opacity-70"> {total}</span>}</Link>
+        <Link href={searchHref(q, '', tg)} aria-current={!loai ? 'true' : undefined}>Tất cả{counts && <span className="tabular-nums"> {total}</span>}<LinkPending /></Link>
         {SEARCH_SCOPES.map((f) => (
           <Link key={f.key} href={searchHref(q, f.key, tg)} aria-current={loai === f.key ? 'true' : undefined}
-            className={counts && !counts[f.key] && loai !== f.key ? 'opacity-50' : undefined}>
-            {f.label}{n(f.key)}
+            className={counts && !counts[f.key] && loai !== f.key ? 'font-normal' : undefined}>
+            {f.label}{n(f.key)}<LinkPending />
           </Link>
         ))}
       </nav>
       <nav className="seg" aria-label="Lọc theo thời gian">
         {TIMES.map((t) => (
-          <Link key={t.key || 'all'} href={searchHref(q, loai, t.key)} aria-current={tg === t.key ? 'true' : undefined}>{t.label}</Link>
+          <Link key={t.key || 'all'} href={searchHref(q, loai, t.key)} aria-current={tg === t.key ? 'true' : undefined}>{t.label}<LinkPending /></Link>
         ))}
       </nav>
       {tg && !loai && <p className="text-xs muted">Khi lọc theo thời gian, nhóm và người được ẩn vì không gắn với ngày.</p>}

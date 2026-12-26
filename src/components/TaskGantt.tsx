@@ -1,21 +1,24 @@
 'use client';
 
-// Biểu đồ Gantt cho trang Việc. Cột trái là cây nhóm / dự án (thu gọn được), bên phải là thanh thời
+// Biểu đồ Gantt cho trang Việc. Mở ra là việc cần làm của tôi, xếp quan trọng và gấp lên đầu (cùng thứ tự
+// với danh sách việc), việc đã xong được ẩn. Chuyển "Theo nhóm" thì cột trái là cây nhóm / dự án (thu gọn được), bên phải là thanh thời
 // gian: mỗi nhóm có một thanh tổng từ việc sớm nhất tới việc muộn nhất, bên dưới là thanh của từng
 // việc tô màu theo trạng thái, việc quá hạn viền đỏ, vạch dọc "Hôm nay".
 // Bản đầy đủ: kéo thanh để dời ngày, kéo mép trái / phải để đổi ngày bắt đầu / hạn (chỉ việc mình
 // có quyền Sửa; cơ sở dữ liệu kiểm tra lại). Bản thu nhỏ (Dashboard): 4 tuần từ đầu tuần này, chỉ xem.
 import Link from 'next/link';
-import { useMemo, useRef, useState, useTransition, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type PointerEvent as RPointerEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { moveTaskDates } from '@/lib/work';
-import type { TaskStatus } from '@/lib/types';
+import { compareTasks, sortTasks, taskTier, TIER_LABEL } from '@/lib/task-order';
+import { TASK_PRIORITY_LABEL, type TaskPriority, type TaskStatus } from '@/lib/types';
 
 export type GanttTask = {
   id: string;
   title: string;
   group_id: string;
   status: TaskStatus;
+  priority: TaskPriority;
   start_date: string | null;
   due_date: string | null;
   progress: number | null;
@@ -27,10 +30,10 @@ export type GanttGroup = { id: string; name: string; parent_id: string | null };
 
 const STATUS_LABEL: Record<TaskStatus, string> = { todo: 'Cần làm', doing: 'Đang làm', review: 'Chờ duyệt', done: 'Hoàn thành' };
 const BAR: Record<TaskStatus, string> = {
-  todo: 'bg-slate-400 dark:bg-slate-500',
-  doing: 'bg-sky-500 dark:bg-sky-500',
-  review: 'bg-amber-500 dark:bg-amber-500',
-  done: 'bg-emerald-500/70 dark:bg-emerald-600/70',
+  todo: 'border-2 border-slate-500 bg-white dark:border-slate-400 dark:bg-slate-900',
+  doing: 'bg-sky-600 dark:bg-sky-500',
+  review: 'bg-amber-600 dark:bg-amber-500',
+  done: 'bg-emerald-700 dark:bg-emerald-500',
 };
 const FILL: Record<TaskStatus, string> = {
   todo: 'bg-slate-600',
@@ -47,9 +50,18 @@ const dow = (n: number) => (new Date(n * DAY).getUTCDay() + 6) % 7; // 0 = thứ
 const dm = (n: number) => { const [, m, d] = str(n).split('-'); return `${d}/${m}`; };
 const WD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
+const NARROW = '(max-width: 639px)';
+const isNarrow = () => window.matchMedia(NARROW).matches;
+const onNarrow = (fn: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener('change', fn);
+  return () => m.removeEventListener('change', fn);
+};
+
 type Scale = 'tuan' | 'thang';
 type Drag = { id: string; mode: 'move' | 'start' | 'end'; x0: number; s: number; e: number; d: number };
 type Row =
+  | { kind: 'tier'; tier: number; total: number }
   | { kind: 'group'; g: GanttGroup; depth: number; s: number | null; e: number | null; total: number; done: number; overdue: number; undated: number; hasKids: boolean }
   | { kind: 'task'; t: GanttTask; depth: number; s: number | null; e: number | null };
 
@@ -72,8 +84,11 @@ export function TaskGantt({
 }) {
   const router = useRouter();
   const [scale, setScale] = useState<Scale>('tuan');
-  const [who, setWho] = useState('');
-  const [hideDone, setHideDone] = useState(false);
+  const [by, setBy] = useState<'uu-tien' | 'nhom'>('uu-tien');
+  // Mặc định là việc của tôi; tôi không có việc mở nào thì hiện việc của mọi người.
+  const [who, setWho] = useState(() => (tasks.some((t) => t.assignee_id === me && t.status !== 'done') ? me : ''));
+  const [showDone, setShowDone] = useState(false);
+  const flat = mini || by === 'uu-tien';
   // Mở ra chỉ hiện thanh nhóm gốc (thu gọn hết cho đỡ tràn màn hình); bấm vào nhóm mới mở.
   // `toggled` là các nhóm đang mở.
   const [toggled, setToggled] = useState<Set<string>>(new Set());
@@ -85,16 +100,19 @@ export function TaskGantt({
 
   const t0 = num(today);
   const dayW = mini ? 0 : scale === 'tuan' ? 32 : 9;
-  const leftW = mini ? 240 : 260;
+  // Điện thoại: cột tên hẹp lại và cuộn sát hôm nay hơn để còn chỗ cho thanh thời gian.
+  const narrow = useSyncExternalStore(onNarrow, isNarrow, () => false);
+  const leftW = mini ? 240 : narrow ? 140 : 260;
+  const back = narrow ? 2 : 7;
 
   // Ngày đã đổi trên máy (chờ máy chủ lưu) đè lên dữ liệu gốc.
   const items = useMemo(
     () =>
       tasks
         .map((t) => ({ ...t, ...(moved.get(t.id) ?? {}) }))
-        .filter((t) => (who === '' ? true : who === 'trong' ? !t.assignee_id : t.assignee_id === who))
-        .filter((t) => !(hideDone && t.status === 'done')),
-    [tasks, moved, who, hideDone],
+        .filter((t) => (mini ? !t.assignee_id || t.assignee_id === me : who === '' ? true : who === 'trong' ? !t.assignee_id : t.assignee_id === who))
+        .filter((t) => showDone || t.status !== 'done'),
+    [tasks, moved, who, showDone, mini, me],
   );
 
   const span = (t: { start_date: string | null; due_date: string | null }) => {
@@ -142,6 +160,16 @@ export function TaskGantt({
 
   // Cây nhóm: chỉ nhóm có việc và các nhóm cha của chúng.
   const rows = useMemo(() => {
+    if (flat) {
+      const out: Row[] = [];
+      const sorted = sortTasks(visible, today);
+      for (const tier of TIER_LABEL.keys()) {
+        const list = sorted.filter((t) => taskTier(t, today) === tier);
+        if (list.length) out.push({ kind: 'tier', tier, total: list.length });
+        for (const t of list) out.push({ kind: 'task', t, depth: 0, s: span(t)[0], e: span(t)[1] });
+      }
+      return out;
+    }
     const byId = new Map(groups.map((g) => [g.id, g]));
     const used = new Set<string>();
     for (const t of visible) {
@@ -157,11 +185,24 @@ export function TaskGantt({
       const p = g.parent_id && used.has(g.parent_id) ? g.parent_id : null;
       kids.set(p, [...(kids.get(p) ?? []), g]);
     }
-    for (const v of kids.values()) v.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     const tasksOf = new Map<string, GanttTask[]>();
     for (const t of visible) tasksOf.set(t.group_id, [...(tasksOf.get(t.group_id) ?? []), t]);
     for (const v of tasksOf.values())
-      v.sort((a, b) => (span(a)[0] ?? Infinity) - (span(b)[0] ?? Infinity) || (span(a)[1] ?? Infinity) - (span(b)[1] ?? Infinity) || a.title.localeCompare(b.title, 'vi'));
+      v.sort((a, b) => compareTasks(a, b, today) || a.title.localeCompare(b.title, 'vi'));
+    // Nhóm nào chứa việc quan trọng nhất (kể cả trong nhóm con) thì đứng trước.
+    const top = new Map<string, GanttTask | null>();
+    const topOf = (id: string): GanttTask | null => {
+      if (!top.has(id)) {
+        const all = [tasksOf.get(id)?.[0], ...(kids.get(id) ?? []).map((c) => topOf(c.id))].filter((x): x is GanttTask => Boolean(x));
+        top.set(id, all.sort((a, b) => compareTasks(a, b, today))[0] ?? null);
+      }
+      return top.get(id)!;
+    };
+    for (const v of kids.values())
+      v.sort((a, b) => {
+        const [x, y] = [topOf(a.id), topOf(b.id)];
+        return (x && y ? compareTasks(x, y, today) : 0) || a.name.localeCompare(b.name, 'vi');
+      });
 
     const out: Row[] = [];
     const walk = (g: GanttGroup, depth: number): GanttTask[] => {
@@ -193,7 +234,9 @@ export function TaskGantt({
     };
     for (const g of kids.get(null) ?? []) walk(g, 0);
     return out;
-  }, [groups, visible, toggled, mini, today]);
+  }, [groups, visible, toggled, flat, today]);
+
+  const groupName = useMemo(() => new Map(groups.map((g) => [g.id, g.name])), [groups]);
 
   const people = useMemo(() => {
     const m = new Map<string, string>();
@@ -299,9 +342,14 @@ export function TaskGantt({
     scroller.current = el;
     if (el && !mini && !didScroll.current) {
       didScroll.current = true;
-      el.scrollLeft = Math.max(0, (t0 - from - 7) * dayW);
+      el.scrollLeft = Math.max(0, (t0 - from - back) * dayW);
     }
   };
+
+  useEffect(() => {
+    if (narrow && !mini && scroller.current) scroller.current.scrollLeft = Math.max(0, (t0 - from - 2) * dayW);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narrow]);
 
   const empty = !rows.length;
   const rowH = mini ? 30 : 34;
@@ -314,6 +362,10 @@ export function TaskGantt({
             <button type="button" onClick={() => setScale('tuan')} aria-current={scale === 'tuan' ? 'page' : undefined}>Theo tuần</button>
             <button type="button" onClick={() => { setScale('thang'); didScroll.current = false; }} aria-current={scale === 'thang' ? 'page' : undefined}>Theo tháng</button>
           </nav>
+          <nav className="seg" aria-label="Sắp xếp">
+            <button type="button" onClick={() => setBy('uu-tien')} aria-current={by === 'uu-tien' ? 'page' : undefined}>Quan trọng trước</button>
+            <button type="button" onClick={() => setBy('nhom')} aria-current={by === 'nhom' ? 'page' : undefined}>Theo nhóm</button>
+          </nav>
           <label className="flex items-center gap-1.5">
             <span className="muted">Người làm</span>
             <select className="input w-auto py-1.5" value={who} onChange={(e) => setWho(e.target.value)}>
@@ -323,30 +375,34 @@ export function TaskGantt({
             </select>
           </label>
           <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
-            <span>Ẩn việc đã xong</span>
+            <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
+            <span>Hiện việc đã xong</span>
           </label>
-          <button type="button" className="btn-secondary py-1.5" onClick={() => setToggled(new Set(groups.map((g) => g.id)))}>Mở hết</button>
-          <button type="button" className="btn-secondary py-1.5" onClick={() => setToggled(new Set())}>Thu gọn hết</button>
-          <button type="button" className="btn-secondary py-1.5" onClick={() => { if (scroller.current) scroller.current.scrollLeft = Math.max(0, (t0 - from - 7) * dayW); }}>Hôm nay</button>
+          {!flat && (
+            <>
+              <button type="button" className="btn-secondary py-1.5" onClick={() => setToggled(new Set(groups.map((g) => g.id)))}>Mở hết</button>
+              <button type="button" className="btn-secondary py-1.5" onClick={() => setToggled(new Set())}>Thu gọn hết</button>
+            </>
+          )}
+          <button type="button" className="btn-secondary py-1.5" onClick={() => { if (scroller.current) scroller.current.scrollLeft = Math.max(0, (t0 - from - back) * dayW); }}>Hôm nay</button>
           <span className="ml-auto flex flex-wrap items-center gap-3 text-xs muted">
-            {(['todo', 'doing', 'review', 'done'] as TaskStatus[]).map((s) => (
+            {(['todo', 'doing', 'review', ...(showDone ? ['done'] : [])] as TaskStatus[]).map((s) => (
               <span key={s} className="flex items-center gap-1"><i className={`inline-block h-2.5 w-4 rounded-sm ${BAR[s]}`} />{STATUS_LABEL[s]}</span>
             ))}
-            <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-4 rounded-sm bg-slate-400 ring-2 ring-red-500" />Quá hạn</span>
+            <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-4 rounded-sm border-2 border-slate-500 ring-2 ring-red-500" />Quá hạn</span>
           </span>
         </div>
       )}
       {msg && <p role="status" className="mb-2 rounded-xl bg-slate-100 px-3 py-1.5 text-sm dark:bg-slate-800">{msg}</p>}
       {empty ? (
-        <p className="text-sm muted">{mini ? 'Không có việc nào trong 4 tuần tới.' : 'Không có việc nào để vẽ Gantt.'}</p>
+        <p className="text-sm muted">{mini ? 'Không có việc nào trong 4 tuần tới.' : 'Không có việc nào đang mở.'}</p>
       ) : (
         <div ref={setScroller} className={`relative rounded-xl border border-slate-200 dark:border-slate-800 ${mini ? 'overflow-hidden' : 'max-h-[70vh] overflow-auto'}`}>
           <div className="relative" style={{ width: mini ? '100%' : leftW + (width ?? 0) }}>
             {/* Đầu cột */}
             <div className="sticky top-0 z-20 flex border-b border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="sticky left-0 z-10 flex shrink-0 items-end border-r border-slate-200 bg-white px-3 pb-1.5 font-semibold muted dark:border-slate-800 dark:bg-slate-900" style={{ width: leftW }}>
-                Nhóm / việc
+                {flat ? 'Việc cần làm' : 'Nhóm / việc'}
               </div>
               <div className="relative min-w-0 flex-1" style={{ width }}>
                 {header.top.length > 0 && (
@@ -358,7 +414,7 @@ export function TaskGantt({
                 )}
                 <div className="relative h-6">
                   {header.bottom.map((h) => (
-                    <div key={h.s} className={`absolute top-0 h-full truncate border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-400 dark:bg-slate-800/50' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
+                    <div key={h.s} className={`absolute top-0 h-full truncate border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
                   ))}
                 </div>
               </div>
@@ -366,23 +422,31 @@ export function TaskGantt({
 
             {/* Các hàng */}
             {rows.map((r) => {
+              if (r.kind === 'tier') return (
+                <div key={`m:${r.tier}`} className="flex h-7 items-center border-b border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-800">
+                  <div className={`sticky left-0 whitespace-nowrap px-3 text-xs font-semibold ${r.tier === 0 ? 'text-red-700 dark:text-red-300' : 'text-slate-600 dark:text-slate-300'}`}>{TIER_LABEL[r.tier]} · {r.total}</div>
+                </div>
+              );
               const key = r.kind === 'group' ? `g:${r.g.id}` : `t:${r.t.id}`;
               return (
                 <div key={key} className={`flex border-b border-slate-100 dark:border-slate-800 ${r.kind === 'group' ? 'bg-slate-50/70 dark:bg-slate-800/30' : ''}`} style={{ height: rowH }}>
                   <div className={`sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-slate-200 pr-2 text-sm dark:border-slate-800 ${r.kind === 'group' ? 'bg-slate-50 dark:bg-slate-900' : 'bg-white dark:bg-slate-900'}`} style={{ width: leftW, paddingLeft: 8 + r.depth * 14 }}>
                     {r.kind === 'group' ? (
                       <>
-                        <button type="button" onClick={() => toggle(r.g.id)} className="w-4 shrink-0 text-xs muted hover:text-slate-900 dark:hover:text-white" aria-label={(mini ? toggled.has(r.g.id) : !toggled.has(r.g.id)) ? 'Thu gọn' : 'Mở ra'}>
-                          {(mini ? toggled.has(r.g.id) : !toggled.has(r.g.id)) ? '▾' : '▸'}
+                        <button type="button" onClick={() => toggle(r.g.id)} className="w-4 shrink-0 text-xs muted hover:text-slate-900 dark:hover:text-white" aria-label={toggled.has(r.g.id) ? 'Thu gọn' : 'Mở ra'}>
+                          {toggled.has(r.g.id) ? '▾' : '▸'}
                         </button>
                         <button type="button" onClick={() => toggle(r.g.id)} className="min-w-0 truncate text-left font-semibold" title={r.g.name}>{r.g.name}</button>
-                        <span className="ml-auto shrink-0 text-xs tabular-nums muted" title={mini ? 'Việc chưa xong' : 'Đã xong / tổng số việc'}>{mini ? `${r.total} việc` : `${r.done}/${r.total}`}</span>
+                        <span className="ml-auto shrink-0 text-xs tabular-nums muted" title="Việc chưa xong">{r.total - r.done}{narrow ? '' : ' việc'}</span>
                         {r.overdue > 0 && <span className="shrink-0 rounded-full bg-red-100 px-1.5 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300" title={`${r.overdue} việc quá hạn`}>{r.overdue}</span>}
                       </>
                     ) : (
                       <>
                         <i className={`inline-block h-2 w-2 shrink-0 rounded-full ${BAR[r.t.status]}`} />
-                        <Link href={`/nhom/${r.t.group_id}`} className={`min-w-0 truncate hover:underline ${r.t.status === 'done' ? 'text-slate-400 line-through' : ''}`} title={r.t.title}>{r.t.title}</Link>
+                        <Link href={`/nhom/${r.t.group_id}`} className={`min-w-0 truncate hover:underline ${r.t.status === 'done' ? 'text-slate-500 line-through dark:text-slate-400' : ''}`} title={`${r.t.title}${flat ? `\n${groupName.get(r.t.group_id) ?? ''}` : ''}`}>{r.t.title}</Link>
+                        {!narrow && r.t.status !== 'done' && (r.t.priority === 'urgent' || r.t.priority === 'high') && (
+                          <span className={`shrink-0 rounded px-1 text-[11px] font-semibold ${r.t.priority === 'urgent' ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}`}>{TASK_PRIORITY_LABEL[r.t.priority]}</span>
+                        )}
                         {r.s == null && <span className="ml-auto shrink-0 text-xs italic muted">chưa có ngày</span>}
                       </>
                     )}
@@ -421,11 +485,11 @@ function GroupBar({ r, from, to, pct, days, mini }: { r: Extract<Row, { kind: 'g
   const done = r.total ? r.done / r.total : 0;
   return (
     <div
-      className="absolute top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-sm bg-slate-700/80 dark:bg-slate-300/70"
+      className="absolute top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-sm bg-slate-300 dark:bg-slate-700"
       style={{ left: pct(s), width: `${((e - s + 1) / days) * 100}%` }}
       title={`${r.g.name}: ${dm(r.s)} → ${dm(r.e)} · xong ${r.done}/${r.total}${r.overdue ? ` · ${r.overdue} quá hạn` : ''}`}
     >
-      <div className="h-full bg-emerald-500" style={{ width: `${done * 100}%` }} />
+      <div className="h-full bg-emerald-700 dark:bg-emerald-500" style={{ width: `${done * 100}%` }} />
       {!mini && r.s >= from && <i className="absolute left-0 top-0 h-full w-1 bg-slate-900 dark:bg-white" />}
       {!mini && r.e <= to && <i className="absolute right-0 top-0 h-full w-1 bg-slate-900 dark:bg-white" />}
     </div>

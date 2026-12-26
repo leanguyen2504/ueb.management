@@ -1,14 +1,17 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { TaskDropBox } from '@/components/TaskDropBox';
 import { FileLink } from '@/components/FileLink';
 import { TaskJiraBox } from '@/components/TaskJiraBox';
 import type { JiraBrief } from '@/lib/jira/brief';
 import { jiraUrl } from '@/lib/meeting-rules';
-import { deleteOrRequestTask, deleteTask, deleteTaskLink, nudgeTask, setTaskStatus } from '@/lib/work';
+import { deleteOrRequestTask, deleteTask, deleteTaskLink, nudgeTask } from '@/lib/work';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { TaskEditButton, type Option } from '@/components/WorkForms';
+import { TaskStatusForm } from '@/components/TaskStatusForm';
 import { fmtDate, vnDay } from '@/lib/format';
-import { TASK_PRIORITY_LABEL, TASK_STATUS_LABEL, repeatText, type Task, type TaskLink } from '@/lib/types';
+import { taskTier, TIER_LABEL } from '@/lib/task-order';
+import { TASK_PRIORITY_LABEL, repeatText, type Task, type TaskLink } from '@/lib/types';
 
 const PRIORITY_CLASS: Record<Task['priority'], string> = {
   low: '',
@@ -50,6 +53,7 @@ export function TaskList({
   people,
   projects,
   jira,
+  tiers = false,
 }: {
   tasks: Task[];
   name: (id: string | null) => string;
@@ -74,6 +78,8 @@ export function TaskList({
   people?: Option[] | ((t: Task) => Option[] | undefined);
   /** Dự án cá nhân để chuyển việc (chỉ việc trong mục Cá nhân). */
   projects?: (t: Task) => Option[] | undefined;
+  /** Chia mục theo mức: Quan trọng và gấp, Quan trọng, Gấp, Việc còn lại (danh sách đã xếp bằng sortTasks). */
+  tiers?: boolean;
   /** Ô mã Jira: thông tin đối chiếu từ Jira của tôi, địa chỉ Jira, ai được gắn mã. */
   jira?: { briefs: Map<string, JiraBrief>; base: string | null; canSet: (t: Task) => boolean };
 }) {
@@ -81,93 +87,88 @@ export function TaskList({
   const today = vnDay();
   return (
     <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-      {tasks.map((t) => {
+      {tasks.map((t, i) => {
         const overdue = t.due_date && t.status !== 'done' && t.due_date < today;
         const roles = splitRoles(t.description);
+        const tier = taskTier(t, today);
+        const jiraBox = jira && (t.jira_key || jira.canSet(t)) ? (
+          <TaskJiraBox
+            taskId={t.id}
+            jiraKey={t.jira_key ?? null}
+            href={t.jira_key ? t.jira_url || jiraUrl(jira.base, t.jira_key) : null}
+            brief={t.jira_key ? jira.briefs.get(t.jira_key) ?? null : null}
+            canEdit={jira.canSet(t)}
+            base={jira.base}
+          />
+        ) : null;
         return (
-          <li key={`${t.id}:${t.status}:${t.progress}`} className="py-3">
-            <div className="flex items-start gap-2">
-              <div className={`min-w-0 flex-1 font-medium ${t.status === 'done' ? 'line-through muted' : ''}`}>{t.title}</div>
-              <div className="flex shrink-0 items-center gap-1">
-                {deleteState && (() => {
-                  const st = deleteState(t);
-                  if (st === 'pending') return <span className="chip px-2 py-1 text-xs" title="Đã gửi đề nghị xóa, chờ Trưởng nhóm duyệt">Chờ duyệt xóa</span>;
-                  if (!st) return null;
-                  return (
-                    <form action={deleteOrRequestTask}>
-                      <input type="hidden" name="id" value={t.id} />
-                      <input type="hidden" name="group_id" value={t.group_id} />
-                      {back && <input type="hidden" name="back" value={back} />}
-                      <ConfirmButton
-                        className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400"
-                        title={st === 'delete' ? 'Xóa hẳn việc này' : 'Gửi Trưởng nhóm duyệt xóa việc này'}
-                        message={st === 'delete' ? `Xóa hẳn việc “${t.title}”? Không hoàn tác được.` : `Gửi Trưởng nhóm đề nghị xóa việc “${t.title}”?`}
-                      >
-                        {st === 'delete' ? 'Xóa' : 'Đề nghị xóa'}
-                      </ConfirmButton>
-                    </form>
-                  );
-                })()}
-                {!deleteState && canDelete && (
-                  <form action={deleteTask}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <button className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400">Xóa</button>
-                  </form>
+          <Fragment key={`${t.id}:${t.status}:${t.progress}`}>
+          {tiers && (i === 0 || tier !== taskTier(tasks[i - 1], today)) && (
+            <li className={`pb-1.5 pt-4 text-xs font-semibold first:pt-0 ${tier === 0 ? 'text-red-700 dark:text-red-300' : 'muted'}`}>{TIER_LABEL[tier]}</li>
+          )}
+          {/* Tên và thông tin bên trái, nút bên phải cùng dòng; điện thoại thì nút xuống dòng dưới. */}
+          <li className="flex flex-wrap items-start gap-x-3 gap-y-1.5 py-2.5">
+            <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+              <div className={`font-medium leading-snug ${t.status === 'done' ? 'line-through muted' : ''}`}>{t.title}</div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs muted">
+                {/* Điều cần biết trước: hạn, mức ưu tiên. Không nhắc lại tên khi việc là của chính người xem. */}
+                {t.due_date && <span className={overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>Hạn {t.due_time ? `${t.due_time.slice(0, 5)} ` : ''}{fmtDate(t.due_date)}{overdue ? ' (quá hạn)' : ''}</span>}
+                {t.priority !== 'normal' && <span className={`chip ${PRIORITY_CLASS[t.priority]}`}>{TASK_PRIORITY_LABEL[t.priority]}</span>}
+                {groupName && <Link href={`/nhom/${t.group_id}`} className="hover:underline">{groupName(t.group_id)}</Link>}
+                {(roles.lead || (t.assignee_id && t.assignee_id !== me)) && <span>Bên phụ trách: {roles.lead || name(t.assignee_id)}</span>}
+                {roles.support && <span>Bên phối hợp: {roles.support}</span>}
+                {t.start_date && t.start_date > today && <span>Bắt đầu {fmtDate(t.start_date)}</span>}
+                {t.repeat_rule && <span className="chip" title="Hoàn thành thì tự tạo lần kế tiếp">↻ {repeatText(t, fmtDate)}</span>}
+                {t.progress != null && t.status !== 'done' && !showProgress && (
+                  <span className="flex items-center gap-1.5" title="Tiến độ">
+                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><span className="block h-full bg-brand-600 dark:bg-brand-300" style={{ width: `${t.progress}%` }} /></span>
+                    <span className="tabular-nums">{t.progress}%</span>
+                  </span>
                 )}
+                {!t.jira_key && jiraBox}
               </div>
+              {t.jira_key && jiraBox}
+              {roles.rest.length > 0 && <TaskNote lines={roles.rest} />}
+              {links && <TaskLinks task={t} links={links.get(t.id) ?? []} canAttach={canAttach || t.assignee_id === me} me={me} />}
             </div>
-            <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs muted">
-              {groupName && <Link href={`/nhom/${t.group_id}`} className="hover:underline">{groupName(t.group_id)}</Link>}
-              {(roles.lead || t.assignee_id) && <span>Bên phụ trách: {roles.lead || name(t.assignee_id)}</span>}
-              {roles.support && <span>Bên phối hợp: {roles.support}</span>}
-              {t.start_date && <span>Bắt đầu {fmtDate(t.start_date)}</span>}
-              {t.due_date && <span className={overdue ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>Hạn {t.due_time ? `${t.due_time.slice(0, 5)} ` : ''}{fmtDate(t.due_date)}{overdue ? ' (quá hạn)' : ''}</span>}
-              {t.priority !== 'normal' && <span className={`chip ${PRIORITY_CLASS[t.priority]}`}>{TASK_PRIORITY_LABEL[t.priority]}</span>}
-              {t.repeat_rule && <span className="chip" title="Hoàn thành thì tự tạo lần kế tiếp">↻ {repeatText(t, fmtDate)}</span>}
-            </div>
-            {t.progress != null && t.status !== 'done' && (
-              <div className="mt-1.5 flex items-center gap-2 text-xs muted">
-                <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full bg-brand-600" style={{ width: `${t.progress}%` }} /></div>
-                <span className="tabular-nums">{t.progress}%</span>
-              </div>
+            {canNudge && t.assignee_id && t.status !== 'done' && t.assignee_id !== me && (
+              <form action={nudgeTask}>
+                <input type="hidden" name="id" value={t.id} />
+                <input type="hidden" name="group_id" value={t.group_id} />
+                <button className={`btn-secondary px-2 py-1 text-xs ${overdue ? 'border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300' : ''}`} title="Gửi thông báo nhắc người được giao">Đôn đốc</button>
+              </form>
             )}
-            {roles.rest.length > 0 && <TaskNote lines={roles.rest} />}
-            {links && <TaskLinks task={t} links={links.get(t.id) ?? []} canAttach={canAttach || t.assignee_id === me} me={me} />}
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              {jira && (t.jira_key || jira.canSet(t)) && (
-                <TaskJiraBox
-                  taskId={t.id}
-                  jiraKey={t.jira_key ?? null}
-                  href={t.jira_key ? t.jira_url || jiraUrl(jira.base, t.jira_key) : null}
-                  brief={t.jira_key ? jira.briefs.get(t.jira_key) ?? null : null}
-                  canEdit={jira.canSet(t)}
-                  base={jira.base}
-                />
-              )}
-              <div className="ml-auto flex flex-wrap items-center gap-2">
-                {canNudge && t.assignee_id && t.status !== 'done' && t.assignee_id !== me && (
-                  <form action={nudgeTask}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <input type="hidden" name="group_id" value={t.group_id} />
-                    <button className={`btn-secondary px-2 py-1 text-xs ${overdue ? 'border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300' : ''}`} title="Gửi thông báo nhắc người được giao">Đôn đốc</button>
-                  </form>
-                )}
-                <form action={setTaskStatus} className="flex items-center gap-1">
+            <TaskStatusForm id={t.id} status={t.status} progress={t.progress ?? null} showProgress={showProgress} />
+            {deleteState && (() => {
+              const st = deleteState(t);
+              if (st === 'pending') return <span className="chip px-2 py-1 text-xs" title="Đã gửi đề nghị xóa, chờ Trưởng nhóm duyệt">Chờ duyệt xóa</span>;
+              if (!st) return null;
+              return (
+                <form action={deleteOrRequestTask}>
                   <input type="hidden" name="id" value={t.id} />
-                  {showProgress && (
-                    <input name="progress" type="number" min={0} max={100} step={5} defaultValue={t.progress ?? ''} placeholder="%" className="input w-16 py-1 text-xs" aria-label="Tiến độ (%)" />
-                  )}
-                  <select name="status" defaultValue={t.status} className="input w-auto py-1 text-xs" aria-label="Trạng thái">
-                    {Object.entries(TASK_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                  <button className="btn-secondary px-2 py-1 text-xs">Lưu</button>
+                  <input type="hidden" name="group_id" value={t.group_id} />
+                  {back && <input type="hidden" name="back" value={back} />}
+                  <ConfirmButton
+                    className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400"
+                    title={st === 'delete' ? 'Xóa hẳn việc này' : 'Gửi Trưởng nhóm duyệt xóa việc này'}
+                    message={st === 'delete' ? `Xóa hẳn việc “${t.title}”? Không hoàn tác được.` : `Gửi Trưởng nhóm đề nghị xóa việc “${t.title}”?`}
+                  >
+                    {st === 'delete' ? 'Xóa' : 'Đề nghị xóa'}
+                  </ConfirmButton>
                 </form>
-              </div>
-              {(typeof canEdit === 'function' ? canEdit(t) : canEdit) && (
-                <TaskEditButton task={t} people={typeof people === 'function' ? people(t) : people} projects={projects?.(t)} />
-              )}
-            </div>
+              );
+            })()}
+            {!deleteState && canDelete && (
+              <form action={deleteTask}>
+                <input type="hidden" name="id" value={t.id} />
+                <button className="px-2 py-1 text-xs text-orange-600 hover:underline dark:text-orange-400">Xóa</button>
+              </form>
+            )}
+            {(typeof canEdit === 'function' ? canEdit(t) : canEdit) && (
+              <TaskEditButton task={t} people={typeof people === 'function' ? people(t) : people} projects={projects?.(t)} />
+            )}
           </li>
+          </Fragment>
         );
       })}
     </ul>

@@ -42,7 +42,7 @@ export default async function NotificationsPage() {
       <form action={openNotification} className="min-w-0 flex-1">
         <input type="hidden" name="id" value={n.id} />
         <button className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800`}>
-          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-brand-600'}`} aria-hidden="true" />
+          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-brand-600 dark:bg-brand-300'}`} aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className={`block ${n.read_at ? '' : 'font-semibold'}`}>{n.title}</span>
             {n.body && <span className="block text-sm muted">{n.body}</span>}

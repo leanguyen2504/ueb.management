@@ -94,7 +94,7 @@ export function DropBox({ meeting, kind, pending, uid }: { meeting: MeetingRef; 
         }}
         className={`flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm transition-colors ${over ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-slate-300 hover:border-brand-600 hover:bg-white dark:border-slate-700 dark:hover:bg-slate-900'} ${busy ? 'pointer-events-none opacity-70' : ''}`}
       >
-        <svg className="mb-1.5 h-6 w-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+        <svg className="mb-1.5 h-6 w-6 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
         {busy ? <span className="font-medium">{busy}</span> : (
           <>
             <span className="font-medium">{kind === 'pre' ? 'Kéo thả tài liệu trước họp vào đây' : 'Kéo thả biên bản, tài liệu sau họp vào đây'}</span>

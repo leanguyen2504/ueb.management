@@ -239,7 +239,7 @@ export function DataTable({ id, columns, rows, empty = 'Không có dữ liệu.'
                           setAt({ top: b.bottom + 4, left: Math.max(8, Math.min(b.left - 8, window.innerWidth - 272)) });
                           setOpen(open === c.key ? null : c.key);
                         }} aria-label={`Lọc cột ${c.label}`}
-                          className={`rounded p-0.5 ${on ? 'bg-gold-100 text-gold-600 dark:bg-gold-600/20 dark:text-gold-500' : 'opacity-50 hover:opacity-100'}`}>
+                          className={`inline-flex items-center justify-center rounded p-0.5 pointer-coarse:min-h-6 pointer-coarse:min-w-6 ${on ? 'bg-gold-100 text-gold-600 dark:bg-gold-600/20 dark:text-gold-500' : 'hover:text-slate-900 dark:hover:text-white'}`}>
                           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z" /></svg>
                         </button>
                         {open === c.key && (

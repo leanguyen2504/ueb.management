@@ -431,7 +431,7 @@ function Panel({ title, note, count, right, children }: { title: string; note?: 
 }
 
 function IssueLink({ k, href, title }: { k: string; href: string | null; title?: string }) {
-  return href ? <a className="link whitespace-nowrap" href={href} target="_blank" rel="noreferrer" title={title}>{k}</a> : <span className="font-medium" title={title}>{k}</span>;
+  return href ? <a className="link whitespace-nowrap pointer-coarse:inline-block pointer-coarse:py-0.5" href={href} target="_blank" rel="noreferrer" title={title}>{k}</a> : <span className="font-medium" title={title}>{k}</span>;
 }
 
 function ProofList({ items, ctx }: { items: MissingProof[]; ctx: RowCtx }) {

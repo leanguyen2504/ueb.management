@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LinkPending } from './LinkPending';
 
 export function PageHead({ title, sub, actions, eyebrow }: { title: string; sub?: React.ReactNode; actions?: React.ReactNode; eyebrow?: React.ReactNode }) {
   return (
@@ -21,6 +22,7 @@ export function SectionTabs({ tabs, current }: { tabs: { href: string; label: st
         <Link key={t.key} href={t.href} aria-current={t.key === current ? 'page' : undefined}>
           {t.label}
           {Boolean(t.count) && <span className="ml-1.5 rounded-full bg-gold-100 px-1.5 text-xs font-semibold text-gold-600 dark:bg-gold-600/20 dark:text-gold-500">{t.count}</span>}
+          <LinkPending />
         </Link>
       ))}
     </nav>

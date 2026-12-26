@@ -38,7 +38,7 @@ export function JiraBox({ meeting, jiraKey, href, canEdit }: { meeting: MeetingR
           ? <a href={href} target="_blank" rel="noopener noreferrer" className={`${chip} hover:underline`} title="Mở trên Jira">{jiraKey} ↗</a>
           : <span className={chip}>{jiraKey}</span>}
         {canEdit && (
-          <button type="button" className="rounded px-1 text-xs text-slate-400 hover:text-brand-600 dark:hover:text-brand-300" aria-label="Sửa mã Jira" title="Sửa mã Jira"
+          <button type="button" className="rounded px-1 text-xs text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300" aria-label="Sửa mã Jira" title="Sửa mã Jira"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(true); setTimeout(() => input.current?.focus(), 0); }}>✎</button>
         )}
       </span>
@@ -65,7 +65,7 @@ export function JiraBox({ meeting, jiraKey, href, canEdit }: { meeting: MeetingR
         disabled={pending}
         aria-label="Link hoặc mã Jira"
         placeholder={jiraKey ? `Sửa ${jiraKey} (để trống rồi Enter là xóa)` : 'Dán link Jira hoặc gõ mã'}
-        className="h-7 w-56 rounded-lg border border-dashed border-slate-300 bg-white px-2 font-sans text-xs font-normal text-slate-800 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+        className="h-7 w-56 rounded-lg border border-dashed border-[#948079] bg-white px-2 font-sans text-xs font-normal text-slate-800 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:border-brand-600 focus:outline-none dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100"
       />
       {(value.trim() || editing) && (
         <button type="button" disabled={pending} onClick={(e) => { e.preventDefault(); e.stopPropagation(); save(); }}
