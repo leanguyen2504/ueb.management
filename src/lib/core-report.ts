@@ -15,6 +15,9 @@ export type ReportReg = {
   wave: string | null;
   createdAt: string | null;
   proof: boolean | null;
+  head?: string | null;
+  headEmail?: string | null;
+  docs?: string[];
   tc1: string | null;
   tc2: string | null;
   tc3: string | null;
@@ -75,6 +78,9 @@ export function buildCoreReport(regs: ReportReg[], opts: { teacher: string; toda
     { header: 'CORE đã khai', width: 12 },
     { header: 'Trạng thái', width: 16 },
     { header: 'Đợt', width: 34 },
+    { header: 'Trưởng bộ môn', width: 26 },
+    { header: 'Email Trưởng bộ môn', width: 26 },
+    { header: 'Minh chứng đã nộp trên CORE', width: 48 },
     { header: 'Minh chứng GD độc lập', width: 14 },
     ...CORE_CRITERIA.map((c) => ({ header: `${c.short}: ${c.label}`, width: 22 })),
     { header: 'Ngày tạo', width: 12 },
@@ -88,6 +94,9 @@ export function buildCoreReport(regs: ReportReg[], opts: { teacher: string; toda
     coreLabel(r.coreType),
     coreStatus(r.status).label,
     r.wave,
+    r.head || null,
+    r.headEmail || null,
+    r.docs?.length ? r.docs.join('; ') : null,
     r.proof ? 'Đã có' : 'Chưa',
     ...CORE_CRITERIA.map((c) => criterionState(r[c.key], today).label),
     r.createdAt ? { date: r.createdAt.slice(0, 10) } : null,

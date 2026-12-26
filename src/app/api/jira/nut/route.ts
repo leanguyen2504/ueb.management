@@ -163,7 +163,33 @@ export function GET() {
           if (got.length && items.length < total && n < 20) return next(n + 1);
         });
       }
+      // Thêm người phê duyệt của học phần (Trưởng bộ môn) và danh sách tệp minh chứng của từng đăng ký.
+      // Chỉ đọc tên, dung lượng, loại tệp; không tải nội dung tệp. Lỗi ở bước này không chặn đồng bộ.
+      function enrich() {
+        var H = { headers: { Authorization: 'Bearer ' + token } };
+        var appr = {};
+        var i = 0;
+        function json(r) { return r.ok ? r.json() : null; }
+        function one() {
+          if (i >= items.length) return Promise.resolve();
+          var it = items[i++];
+          var cid = it && it.course && it.course.id;
+          var p1 = fetch(API + '/registrations/' + it.id + '/documents', H).then(json).then(function (d) {
+            // CORE báo lỗi thì để trống: web UEB giữ danh sách của lần trước.
+            var arr = Array.isArray(d) ? d : d && d.items;
+            if (!Array.isArray(arr)) return;
+            it._documents = arr.map(function (x) { return { name: x.originalName || x.name || '', size: Number(x.fileSize) || 0, category: x.category || '', uploadedAt: x.uploadedAt || null }; });
+          }).catch(function () {});
+          var p2 = !cid ? Promise.resolve() : (appr[cid] || (appr[cid] = fetch(API + '/registrations/courses/' + cid + '/approver', H).then(json).catch(function () { return null; })))
+            .then(function (a) { if (a && a.approver) it._approver = { name: a.approver.fullName || '', email: a.approver.email || '' }; });
+          return Promise.all([p1, p2]).then(one);
+        }
+        return Promise.all([one(), one(), one(), one()]);
+      }
       next(1).then(function () {
+        if (!auto) say('Đang đọc người phê duyệt và minh chứng của ' + items.length + ' đăng ký…');
+        return enrich();
+      }).then(function () {
         if (!auto) say('Đang gửi ' + items.length + ' đăng ký CORE về web UEB…');
         return fetch(APP + '/api/jira/core', {
           method: 'POST',

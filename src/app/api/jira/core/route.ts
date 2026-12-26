@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { userIdForSyncKey } from '@/lib/jira/server';
-import { normalizeCore, parseCoreUpload } from '@/lib/core';
+import { keepCoreExtras, normalizeCore, parseCoreUpload } from '@/lib/core';
 
 // Nhận đăng ký CORE giảng dạy do nút "Đồng bộ Jira → UEB" gửi từ trang core.tradavn.com (đã đăng nhập).
 // Xác thực bằng mã đồng bộ Jira của từng người. Chỉ lưu khi email đăng nhập CORE trùng email tài khoản web,
@@ -42,7 +42,12 @@ export async function POST(request: NextRequest) {
     return reply({ error: `Tài khoản CORE (${up.me.email || 'không rõ email'}) khác email tài khoản web (${mine || '—'}). Hãy đăng nhập CORE bằng đúng email của bạn.` }, 422);
   }
 
-  const rows = up.items.map(normalizeCore).filter((r) => r !== null);
+  const fresh = up.items.map(normalizeCore).filter((r) => r !== null);
+  const { data: old, error: oldErr } = await admin.from('core_registrations')
+    .select('reg_id, docs:raw->_documents, approver:raw->_approver').eq('user_id', userId).limit(2000)
+    .returns<{ reg_id: string; docs: unknown; approver: unknown }[]>();
+  if (oldErr) return reply({ error: oldErr.message }, 500);
+  const rows = keepCoreExtras(fresh, old ?? []);
   const { data: changed, error } = await admin.rpc('core_save_registrations', {
     p_user: userId,
     p_snap: { me: up.me, rows },
