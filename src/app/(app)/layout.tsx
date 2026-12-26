@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const alerts = (alertRows as { level: string }[] | null) ?? [];
   const urgentAlert = alerts.some((a) => a.level === 'qua_han' || a.level === 'gap');
   const unread = (unreadNotes ?? 0) + alerts.length;
-  // Năm mục chính (và Soạn thảo, Hành chính trên thanh bên). Trang đặt lịch nằm trong Lịch; Bảng tổng hợp, Mảng và đầu mối nằm trong Họp.
+  // Năm mục chính (và Soạn thảo, Hành chính, Hướng dẫn sử dụng trên thanh bên). Trang đặt lịch nằm trong Lịch; Bảng tổng hợp, Mảng và đầu mối nằm trong Họp.
   const items: NavItem[] = [
     { href: '/', label: 'Hôm nay', icon: 'today' },
     // Bấm Việc mở thẳng chế độ Gantt; các tab danh sách vẫn ở trong trang.
@@ -42,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/nhom', label: 'Nhóm và Dự án', icon: 'explore', match: ['/nguoi'] },
     { href: '/soan-thao', label: 'Soạn thảo', icon: 'pen', sideOnly: true },
     { href: '/hanh-chinh', label: 'Hành chính', icon: 'steps', sideOnly: true },
+    { href: '/huong-dan', label: 'Hướng dẫn sử dụng', icon: 'help', sideOnly: true },
   ];
   const canAdmin = ctx.is_admin || ctx.role === 'principal' || ctx.can_create_group;
   const name = profile.full_name || profile.email;
@@ -100,9 +101,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link role="menuitem" href="/jira" className="menu-item">Jira của tôi</Link>
             <Link role="menuitem" href="/core" className="menu-item">Thông tin CORE</Link>
             <Link role="menuitem" href="/nckh" className="menu-item">Cổng NCKH</Link>
-            {/* Máy tính đã có Soạn thảo, Hành chính ở thanh bên; chỉ giữ trong menu trên điện thoại (thanh dưới không có chỗ). */}
+            {/* Máy tính đã có Soạn thảo, Hành chính, Hướng dẫn ở thanh bên; chỉ giữ trong menu trên điện thoại (thanh dưới không có chỗ). */}
             <Link role="menuitem" href="/soan-thao" className="menu-item md:hidden">Soạn thảo văn bản</Link>
             <Link role="menuitem" href="/hanh-chinh" className="menu-item md:hidden">Thủ tục hành chính</Link>
+            <Link role="menuitem" href="/huong-dan" className="menu-item md:hidden">Hướng dẫn sử dụng</Link>
             <Link role="menuitem" href="/moi" className="menu-item">Mời đồng nghiệp</Link>
             <ReportLink role="menuitem" className="menu-item">Báo cáo lỗi / Đề xuất</ReportLink>
             {canAdmin && <Link role="menuitem" href="/quan-tri" className="menu-item">Quản trị danh mục</Link>}

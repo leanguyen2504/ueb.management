@@ -19,6 +19,8 @@ export const ICONS: Record<string, React.ReactNode> = {
   // Quy trình: các bước nối nhau (thẻ Hành chính).
   steps: <><rect x="4" y="3.5" width="16" height="17" rx="2.5" /><path d="M9 3.5v2h6v-2" /><path d="m8 11 1.5 1.5L12 10M8 16l1.5 1.5L12 15M14 11.5h2.5M14 16.5h2.5" /></>,
   flag: <path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11" />,
+  // Hướng dẫn sử dụng: dấu hỏi trong vòng tròn.
+  help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9" /><path d="M12 16.8v.2" /></>,
   pen: <><path d="M14.5 5.5 18.5 9.5" /><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z" /></>,
 };
 
