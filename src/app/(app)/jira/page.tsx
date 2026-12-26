@@ -396,8 +396,9 @@ function Kpi({ href, label, value, hint, tone, extra }: { href: string; label: s
     <Link href={href} className="group block border-t border-slate-100 px-4 py-3 hover:bg-slate-50 sm:border-l sm:first:border-l-0 dark:border-slate-800 dark:hover:bg-slate-800/40">
       <div className="text-xs muted group-hover:text-slate-700 dark:group-hover:text-slate-200">{label}</div>
       <div className="flex items-end justify-between gap-2">
-        <div className={`mt-0.5 text-2xl font-semibold tabular-nums ${tone === 'warn' && value ? 'text-orange-700 dark:text-orange-300' : ''}`}>{value}</div>
-        {extra}
+        <div className={`mt-0.5 shrink-0 text-2xl font-semibold tabular-nums ${tone === 'warn' && value ? 'text-orange-700 dark:text-orange-300' : ''}`}>{value}</div>
+        {/* Ô hẹp: cắt bớt các cột cũ ở bên trái, không để biểu đồ tràn sang ô bên cạnh. */}
+        {extra && <div className="flex min-w-0 flex-1 justify-end overflow-hidden">{extra}</div>}
       </div>
       {hint && <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug muted" title={hint}>{hint}</div>}
     </Link>
