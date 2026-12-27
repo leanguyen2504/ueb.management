@@ -10,6 +10,8 @@ import { avatarUrls } from '@/lib/avatars';
 import { publicEnv } from '@/lib/env';
 import { vnDay } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/types';
+import { AutoRefresh } from '@/components/AutoRefresh';
+import { UrgentNotice, type UrgentAlert } from '@/components/UrgentNotice';
 import { signOut } from '@/app/dang-nhap/actions';
 
 export const dynamic = 'force-dynamic';
@@ -23,14 +25,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
     // Nhắc việc gấp, cần làm, đến hạn trong 24 giờ. sync_alerts còn chuyển mục đã xong xuống thông báo thường;
     // chưa chạy SQL 20261125000003 thì dùng my_alerts, chưa chạy 20261125000001 thì coi như không có.
-    supabase.rpc('sync_alerts').select('level').then((r) => (r.error ? supabase.rpc('my_alerts').select('level') : r)),
+    supabase.rpc('sync_alerts').select('ref_key, level, title, body, link').then((r) => (r.error ? supabase.rpc('my_alerts').select('ref_key, level, title, body, link') : r)),
     supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', profile.id).neq('status', 'done').lt('due_date', vnDay()),
     avatarUrls(supabase, [profile.avatar_path]),
   ]);
   const g = gate as { allowed: boolean; online: number; max: number } | null;
   if (g && !g.allowed) return <Busy online={g.online} max={g.max} />;
-  const alerts = (alertRows as { level: string }[] | null) ?? [];
-  const urgentAlert = alerts.some((a) => a.level === 'qua_han' || a.level === 'gap');
+  const alerts = (alertRows as (UrgentAlert & { level: string })[] | null) ?? [];
+  const urgent = alerts.filter((a) => a.level === 'qua_han' || a.level === 'gap');
+  const urgentAlert = urgent.length > 0;
   const unread = (unreadNotes ?? 0) + alerts.length;
   // Năm mục chính (và Soạn thảo, Hành chính, Hướng dẫn sử dụng trên thanh bên). Trang đặt lịch nằm trong Lịch; Bảng tổng hợp, Mảng và đầu mối nằm trong Họp.
   const items: NavItem[] = [
@@ -119,6 +122,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-slate-800 dark:bg-slate-900" aria-label="Điều hướng nhanh">
         <NavLinks items={items} variant="bottom" />
       </nav>
+      {/* Việc khẩn mới: hiện khung báo ngay, kể cả khi đang mở sẵn trang (kiểm tra lại mỗi 5 phút). */}
+      <UrgentNotice userId={profile.id} alerts={urgent.map(({ ref_key, title, body, link }) => ({ ref_key, title, body, link }))} />
+      <AutoRefresh seconds={300} />
     </div>
   );
 }

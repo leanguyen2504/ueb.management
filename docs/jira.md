@@ -73,6 +73,11 @@ Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Báo cá
 - **Bản nháp báo cáo**: kết quả trong ngày và kế hoạch ngày làm việc kế tiếp, kèm mã Jira, để chép vào mã báo cáo hằng ngày (nhận ra theo tên có "báo cáo công việc hằng ngày"; mã này không được gợi ý log giờ). Người nhận lưu trên trình duyệt.
 - **Mã có khả năng không đạt**: *nguy cơ cao* khi quá hạn, bot kết luận chưa đạt, bị trả lại, có tên mình ở trường "Trừ 0.5", còn 3 ngày mà thiếu comment hoặc file, hoặc giờ còn lại nhiều hơn giờ làm việc đến hạn; *cần chú ý* khi sát hạn, thiếu minh chứng, hoặc 5 ngày chưa bình luận.
 
+### Thông báo khẩn
+
+- Mã *nguy cơ cao* vào quả chuông ở mức gấp (mục 9 của `my_alerts`, hàm `jira_nguy_co`, migration `20261227000001_thong_bao_khan.sql`), kể cả mã mình log work mà đang giao cho người khác. Riêng lý do "giờ còn lại nhiều hơn giờ làm việc đến hạn" chỉ hiện ở thẻ Báo cáo ngày. Gỡ nhắc rồi mà mã có lý do mới thì nhắc lại.
+- Mục quá hạn hoặc gấp chưa từng báo trên trình duyệt này thì hiện khung báo ở góc màn hình (`src/components/UrgentNotice.tsx`), kiểm tra lại mỗi 5 phút khi trang đang mở. Không gửi email. Kiểm thử: `supabase/tests/99_zzzzzzzzzzzzzzzzz_thong_bao_khan.sql`.
+
 ## Dữ liệu máy chấm công của trường
 
 Hệ thống chấm công (`https://chamcong4lan.ueb.edu.vn/ChamCong/BaoCao`) nằm trong mạng của trường, máy chủ web không gọi tới được. Vì vậy dùng lại nút "Đồng bộ Jira → UEB":
