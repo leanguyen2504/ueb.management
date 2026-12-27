@@ -2,6 +2,7 @@
 
 Trang `/jira` (menu tài khoản → **Jira của tôi**) cho mỗi người quản lý đầu việc Jira **của chính mình**, chia thành các thẻ:
 
+- **Báo cáo ngày**: giờ đã log theo từng mã, phần còn thiếu, bản nháp báo cáo, mã có khả năng không đạt (xem mục riêng bên dưới).
 - **Cần làm**: việc được giao chưa xong, xếp theo hạn (quá hạn tô đỏ, đến hạn trong 7 ngày tô vàng) rồi độ ưu tiên; kèm mục "Đang làm nhưng tuần này chưa log work".
 - **Đang chờ tôi**: comment nhắc tên mình mà mình chưa comment lại; việc của mình đang chặn việc khác.
 - **Đang chờ người khác**: việc của mình bị việc khác chặn; việc mình tạo hoặc theo dõi mà người khác đang làm.
@@ -62,6 +63,15 @@ Mỗi người có thể bấm **Ngắt kết nối và xóa dữ liệu Jira đ
 - Dữ liệu người khác chỉ có khi chính họ bật **Chia sẻ dữ liệu Jira của tôi**: cho Trưởng nhóm, Văn thư các nhóm mình tham gia (`leads`) hoặc mọi thành viên nhóm chung (`members`). Mặc định `none`. Không tính không gian cá nhân và nhóm đã lưu trữ.
 - Người được chia sẻ chỉ đọc qua các hàm `jira_related_people`, `jira_related_issues`, `jira_related_worklogs` (migration `20261112000001_chia_se_jira.sql`), không có comment, lời nhắc tên, lịch sử trạng thái. Bảng gốc vẫn chỉ chủ đọc được. Kiểm thử: `supabase/tests/99_chia_se_jira.sql`.
 - Mọi bảng trên trang (Tất cả mã Jira, Worklog, Sản phẩm, Chấm công, kiểu xem Bảng của Lịch) dùng chung `src/components/table/DataTable.tsx`: lọc từng cột, sắp xếp, chọn cột hiển thị (nhớ trên máy), mở rộng dòng, cộng tổng và tải Excel đúng phần đang lọc.
+
+## Báo cáo ngày
+
+Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Báo cáo ngày**), tính trong `src/lib/jira/daily.ts` từ dữ liệu Jira đã đồng bộ, không có bảng riêng.
+
+- **Giờ log**: 14 ngày gần nhất, chỉ tiêu 8 giờ mỗi ngày làm việc; trừ ngày nghỉ phép theo đơn trên Jira; cuối tuần không tính.
+- **Giờ chưa log**: gợi ý chia phần còn thiếu cho các mã đang mở (mã có bình luận trong ngày trước, rồi theo hạn), không vượt giờ ước tính còn lại. Gợi ý chỉ là số mờ: người dùng nhập giờ làm thật và tự ghi lên Jira. Web không tự log để cho đủ 8 giờ, vì quy định yêu cầu ghi giờ thực tế.
+- **Bản nháp báo cáo**: kết quả trong ngày và kế hoạch ngày làm việc kế tiếp, kèm mã Jira, để chép vào mã báo cáo hằng ngày (nhận ra theo tên có "báo cáo công việc hằng ngày"; mã này không được gợi ý log giờ). Người nhận lưu trên trình duyệt.
+- **Mã có khả năng không đạt**: *nguy cơ cao* khi quá hạn, bot kết luận chưa đạt, bị trả lại, có tên mình ở trường "Trừ 0.5", còn 3 ngày mà thiếu comment hoặc file, hoặc giờ còn lại nhiều hơn giờ làm việc đến hạn; *cần chú ý* khi sát hạn, thiếu minh chứng, hoặc 5 ngày chưa bình luận.
 
 ## Dữ liệu máy chấm công của trường
 

@@ -58,6 +58,7 @@ const MAIN: Guide[] = [
 const PERSONAL: Guide[] = [
   { href: '/jira', icon: 'tasks', title: 'Jira của tôi', open: 'Mở Jira của tôi', points: [
     'Việc cần làm, worklog, sản phẩm đã nộp và báo cáo Excel lấy từ Jira của Trường.',
+    'Báo cáo ngày: giờ đã log theo từng mã, phần còn thiếu so với 8 giờ, bản nháp báo cáo và mã có khả năng không đạt.',
     'Cảnh báo mã thiếu comment hoặc thiếu file sản phẩm, mã chưa chuyển người nhận.',
     'Số liệu chỉ đổi sau khi bạn bấm Cập nhật dữ liệu.',
   ] },

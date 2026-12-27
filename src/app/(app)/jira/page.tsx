@@ -14,12 +14,14 @@ import { BookmarkletSetup, TokenForm } from './JiraConnect';
 import { disconnectJira, setHandoffAlert } from './actions';
 import { ISSUE_COLUMNS, PRODUCT_COLUMNS, WORKLOG_COLUMNS, issueRow, productRow, worklogRow, type RowCtx } from './rows';
 import { ReportTab } from './ReportTab';
+import { DailyTab } from './DailyTab';
+import { riskList } from '@/lib/jira/daily';
 
 export const metadata: Metadata = { title: 'Jira của tôi' };
 
-const TABS = ['can-lam', 'cho-toi', 'cho-nguoi-khac', 'da-lam', 'worklog', 'tat-ca', 'bao-cao', 'ket-noi'] as const;
+const TABS = ['bao-cao-ngay', 'can-lam', 'cho-toi', 'cho-nguoi-khac', 'da-lam', 'worklog', 'tat-ca', 'bao-cao', 'ket-noi'] as const;
 type Tab = (typeof TABS)[number];
-export type JiraSearch = { muc?: string; xem?: string; kieu?: string; ai?: string; nhom?: string; tu?: string; den?: string; loi?: string; ok?: string; nguoi?: string | string[] };
+export type JiraSearch = { muc?: string; ngay?: string; xem?: string; kieu?: string; ai?: string; nhom?: string; tu?: string; den?: string; loi?: string; ok?: string; nguoi?: string | string[] };
 
 export default async function JiraPage({ searchParams }: { searchParams: Promise<JiraSearch> }) {
   const sp = await searchParams;
@@ -52,6 +54,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
   const handoffOff = dismissed.has(HANDOFF_OFF);
   const handoff = handoffOff ? [] : handoffList(issues, dismissed);
   const todo = todoList(issues);
+  const risks = riskList(issues, today, field, acc?.jira_username ?? null);
   const noLog = inProgressNoLog(issues, worklogs);
   const onMe = waitingOnMe(issues, mentions);
   const onOthers = waitingOnOthers(issues);
@@ -100,13 +103,13 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
         ) : undefined}
       />
 
-      {synced && staleDays >= 2 && (
+      {synced && tab !== 'bao-cao-ngay' && staleDays >= 2 && (
         <p role="status" className="-mt-2 mb-4 rounded-xl bg-orange-50 px-4 py-2.5 text-sm text-orange-800 dark:bg-orange-950 dark:text-orange-300">
           Dữ liệu Jira đã cũ {staleDays} ngày. <Link href={q({ muc: 'ket-noi' })} className="font-semibold underline">Cập nhật ngay</Link> để số liệu và báo cáo đúng.
         </p>
       )}
 
-      {synced && proof.length > 0 && (
+      {synced && tab !== 'bao-cao-ngay' && proof.length > 0 && (
         <p role="alert" className="-mt-2 mb-4 rounded-xl bg-orange-50 px-4 py-2.5 text-sm text-orange-800 dark:bg-orange-950 dark:text-orange-300">
           <b>{proof.length} mã Jira bạn đã log work còn thiếu comment hoặc file sản phẩm.</b>{' '}
           {proof.slice(0, 6).map((x, n) => <span key={x.issue.issue_key}>{n > 0 && ', '}<IssueLink k={x.issue.issue_key} href={browse(x.issue.issue_key)} title={x.issue.summary} /></span>)}
@@ -115,7 +118,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
         </p>
       )}
 
-      {synced && handoff.length > 0 && (
+      {synced && tab !== 'bao-cao-ngay' && handoff.length > 0 && (
         <p role="alert" className="-mt-2 mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
           <b>{handoff.length} mã Jira vẫn đang giao cho bạn, cần chuyển cho lãnh đạo hoặc người khác trước khi đóng.</b>{' '}
           {handoff.slice(0, 6).map((i, n) => <span key={i.issue_key}>{n > 0 && ', '}<IssueLink k={i.issue_key} href={browse(i.issue_key)} title={i.summary} /></span>)}
@@ -124,7 +127,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
         </p>
       )}
 
-      {synced && (
+      {synced && tab !== 'bao-cao-ngay' && (
         <div className="mb-6 grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <section className="card !p-0" aria-label="Việc cần chú ý">
             <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide muted">Việc cần chú ý</h2>
@@ -150,6 +153,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
 
       <SectionTabs current={tab} tabs={[
         ...(synced ? [
+          { key: 'bao-cao-ngay', href: q({ muc: 'bao-cao-ngay' }), label: 'Báo cáo ngày', count: risks.length },
           { key: 'can-lam', href: q({ muc: 'can-lam' }), label: 'Cần làm', count: todo.length },
           { key: 'cho-toi', href: q({ muc: 'cho-toi' }), label: 'Đang chờ tôi', count: waitingMe },
           { key: 'cho-nguoi-khac', href: q({ muc: 'cho-nguoi-khac' }), label: 'Chờ người khác', count: waitingOthers },
@@ -161,6 +165,11 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
         { key: 'bao-cao', href: q({ muc: 'bao-cao' }), label: 'Báo cáo Excel' },
         { key: 'ket-noi', href: q({ muc: 'ket-noi' }), label: 'Kết nối Jira' },
       ]} />
+
+      {tab === 'bao-cao-ngay' && synced && (
+        <DailyTab ngay={sp.ngay} issues={issues} worklogs={worklogs} risks={risks} field={field} today={today} browse={browse}
+          me={{ username: acc!.jira_username, displayName: acc!.jira_display_name }} syncedAt={acc!.last_synced_at!} />
+      )}
 
       {tab === 'can-lam' && synced && (
         <>
