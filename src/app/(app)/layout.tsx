@@ -102,7 +102,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             button={<>{me}<span className="hidden text-left leading-tight lg:block"><span className="block max-w-40 truncate text-[13px] font-semibold">{name}</span><span className="block text-[11px] muted">{roleText}</span></span></>}>
             <Link role="menuitem" href="/tai-khoan" className="menu-item">Hồ sơ cá nhân</Link>
             <Link role="menuitem" href="/jira" className="menu-item">Jira của tôi</Link>
-            <Link role="menuitem" href="/jira?muc=bao-cao-ngay" className="menu-item">Báo cáo ngày</Link>
             <Link role="menuitem" href="/core" className="menu-item">Thông tin CORE</Link>
             <Link role="menuitem" href="/nckh" className="menu-item">Cổng NCKH</Link>
             {/* Máy tính đã có Soạn thảo, Hành chính, Hướng dẫn ở thanh bên; chỉ giữ trong menu trên điện thoại (thanh dưới không có chỗ). */}

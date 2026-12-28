@@ -66,7 +66,7 @@ Mỗi người có thể bấm **Ngắt kết nối và xóa dữ liệu Jira đ
 
 ## Báo cáo ngày
 
-Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Báo cáo ngày**), tính trong `src/lib/jira/daily.ts` từ dữ liệu Jira đã đồng bộ, không có bảng riêng.
+Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Jira của tôi** → thẻ **Báo cáo ngày**; không có mục riêng trong menu), tính trong `src/lib/jira/daily.ts` từ dữ liệu Jira đã đồng bộ, không có bảng riêng.
 
 - **Giờ log**: 14 ngày gần nhất, chỉ tiêu 8 giờ mỗi ngày làm việc; trừ ngày nghỉ phép theo đơn trên Jira; cuối tuần không tính.
 - **Giờ chưa log**: gợi ý chia phần còn thiếu cho các mã đang mở (mã có bình luận trong ngày trước, rồi theo hạn), không vượt giờ ước tính còn lại. Gợi ý chỉ là số mờ: người dùng nhập giờ làm thật và tự ghi lên Jira. Web không tự log để cho đủ 8 giờ, vì quy định yêu cầu ghi giờ thực tế.
