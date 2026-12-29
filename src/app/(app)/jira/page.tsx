@@ -82,6 +82,34 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
   const ctx: RowCtx = { browse, today, byKey, field, handoff: new Set(handoff.map((i) => i.issue_key)) };
   const staleDays = acc?.last_synced_at ? daysBetween(vnDay(acc.last_synced_at), today) : 0;
 
+  // Mã chưa chuyển người nhận, thiếu minh chứng: xếp sau việc gấp (quá hạn, đến hạn trong 7 ngày), trước việc còn hạn.
+  const reminders = (handoff.length > 0 || handoffOff || proof.length > 0) && (
+    <div className="space-y-3">
+      {handoff.length > 0 && (
+        <div id="chua-chuyen" className="scroll-mt-20">
+          <Panel title="Chưa chuyển người nhận" count={handoff.length}
+            note="Mã chưa đóng mà người được giao vẫn là bạn. Chuyển (assign) cho lãnh đạo hoặc người khác trên Jira rồi bấm Cập nhật dữ liệu; mã nào không cần chuyển thì bấm Không cần chuyển."
+            right={<HandoffToggle k={HANDOFF_OFF} label="Tắt cảnh báo này" />}>
+            <HandoffList items={handoff} ctx={ctx} />
+          </Panel>
+        </div>
+      )}
+      {handoffOff && (
+        <p className="flex flex-wrap items-center gap-2 text-sm muted">
+          Cảnh báo mã chưa chuyển người nhận đang tắt. <HandoffToggle k={HANDOFF_OFF} on label="Bật lại" />
+        </p>
+      )}
+      {proof.length > 0 && (
+        <div id="thieu-minh-chung" className="scroll-mt-20">
+          <Panel title="Thiếu comment hoặc file sản phẩm" count={proof.length}
+            note="Mã bạn có log work (đang mở, hoặc đã xong từ đầu tháng trước) nhưng bạn chưa comment hoặc chưa đính kèm file sản phẩm trên Jira. Bổ sung trên Jira rồi bấm Cập nhật dữ liệu.">
+            <ProofList items={proof} ctx={ctx} />
+          </Panel>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <>
       <PageHead
@@ -172,35 +200,15 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
 
       {tab === 'can-lam' && synced && (
         <>
-          {handoff.length > 0 && (
-            <div id="chua-chuyen" className="mb-4 scroll-mt-20">
-              <Panel title="Chưa chuyển người nhận" count={handoff.length}
-                note="Mã chưa đóng mà người được giao vẫn là bạn. Chuyển (assign) cho lãnh đạo hoặc người khác trên Jira rồi bấm Cập nhật dữ liệu; mã nào không cần chuyển thì bấm Không cần chuyển."
-                right={<HandoffToggle k={HANDOFF_OFF} label="Tắt cảnh báo này" />}>
-                <HandoffList items={handoff} ctx={ctx} />
-              </Panel>
-            </div>
-          )}
-          {handoffOff && (
-            <p className="mb-4 flex flex-wrap items-center gap-2 text-sm muted">
-              Cảnh báo mã chưa chuyển người nhận đang tắt. <HandoffToggle k={HANDOFF_OFF} on label="Bật lại" />
-            </p>
-          )}
-          {proof.length > 0 && (
-            <div id="thieu-minh-chung" className="mb-4 scroll-mt-20">
-              <Panel title="Thiếu comment hoặc file sản phẩm" count={proof.length}
-                note="Mã bạn có log work (đang mở, hoặc đã xong từ đầu tháng trước) nhưng bạn chưa comment hoặc chưa đính kèm file sản phẩm trên Jira. Bổ sung trên Jira rồi bấm Cập nhật dữ liệu.">
-                <ProofList items={proof} ctx={ctx} />
-              </Panel>
-            </div>
-          )}
-          <SectionHead id="can-lam" title="Cần làm" count={todo.length} note="Việc được giao cho bạn hoặc bạn có log work, chưa xong. Bấm vào một việc để xem chi tiết."
-            right={(
-              <nav className="seg" aria-label="Kiểu hiển thị">
-                <Link href={q({ kieu: 'nhom' })} scroll={false} aria-current={sp.kieu !== 'bang' ? 'page' : undefined}>Theo hạn</Link>
-                <Link href={q({ kieu: 'bang' })} scroll={false} aria-current={sp.kieu === 'bang' ? 'page' : undefined}>Dạng bảng</Link>
-              </nav>
-            )} />
+          <div>
+            <SectionHead id="can-lam" title="Cần làm" count={todo.length} note="Việc được giao cho bạn hoặc bạn có log work, chưa xong. Bấm vào một việc để xem chi tiết."
+              right={(
+                <nav className="seg" aria-label="Kiểu hiển thị">
+                  <Link href={q({ kieu: 'nhom' })} scroll={false} aria-current={sp.kieu !== 'bang' ? 'page' : undefined}>Theo hạn</Link>
+                  <Link href={q({ kieu: 'bang' })} scroll={false} aria-current={sp.kieu === 'bang' ? 'page' : undefined}>Dạng bảng</Link>
+                </nav>
+              )} />
+          </div>
           {noLog.length > 0 && (
             <p className="mb-4 rounded-xl bg-gold-50 px-4 py-2.5 text-sm dark:bg-gold-600/10">
               <b className="text-gold-600 dark:text-gold-500">Chưa log work tuần này:</b>{' '}
@@ -208,13 +216,20 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
             </p>
           )}
           {sp.kieu === 'bang' ? (
-            <div className="card"><DataTable id="jira-can-lam" columns={ISSUE_COLUMNS} rows={todo.map((i) => issueRow(i, ctx))} exportName="viec-can-lam" empty="Không có việc nào đang mở." /></div>
+            <div className="space-y-3">
+              <div className="card"><DataTable id="jira-can-lam" columns={ISSUE_COLUMNS} rows={todo.map((i) => issueRow(i, ctx))} exportName="viec-can-lam" empty="Không có việc nào đang mở." /></div>
+              {reminders}
+            </div>
           ) : todo.length === 0 ? (
-            <div className="card text-sm muted">Không có việc nào đang mở. Tuyệt vời!</div>
+            <div className="space-y-3">
+              <div className="card text-sm muted">Không có việc nào đang mở. Tuyệt vời!</div>
+              {reminders}
+            </div>
           ) : (
             <div className="space-y-3">
               <Group id="qua-han" title="Quá hạn" tone="warn" items={overdue} ctx={ctx} />
               <Group title="Đến hạn trong 7 ngày" tone="gold" items={soon} ctx={ctx} />
+              {reminders}
               <Group title="Còn hạn" items={todo.filter((i) => dueState(i, today) === 'later')} ctx={ctx} />
               <Group title="Chưa đặt hạn" items={todo.filter((i) => !i.due_date)} ctx={ctx} closed={todo.length > 15} />
             </div>
