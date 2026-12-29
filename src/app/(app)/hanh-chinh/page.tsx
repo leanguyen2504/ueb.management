@@ -4,9 +4,10 @@ import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { createClient } from '@/lib/supabase/server';
 import { ContractChecklist } from './ContractChecklist';
+import { Flowchart, FormLinks } from './Flowchart';
 import { Library, type LibRow } from './Library';
 import { DanhBa, type StaffRow } from './DanhBa';
-import { KEY_DEADLINES, PROCEDURES as CODE_PROCEDURES, SOURCES, type FormRef, type Procedure, type Source, type Step } from './quy-trinh';
+import { KEY_DEADLINES, PROCEDURES as CODE_PROCEDURES, SOURCES, type Procedure, type Source, type Step } from './quy-trinh';
 
 type DbProcedure = { key: string; title: string; nhom: string; summary: string | null; deadline: string | null; steps: Step[] | null; rules: string[] | null; sources: Omit<Source, 'key'>[] | null };
 
@@ -28,7 +29,6 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
         key: p.key, title: p.title, group: p.nhom, summary: p.summary ?? '', deadline: p.deadline ?? undefined,
         steps: Array.isArray(p.steps) ? p.steps : [], rules: Array.isArray(p.rules) ? p.rules : [],
         srcList: (Array.isArray(p.sources) ? p.sources : []).map((s, i) => ({ ...s, key: `${p.key}-${i}` })),
-        phased: Array.isArray(p.steps) && p.steps.some((s) => s.only),
       }));
     PROCEDURES = [...CODE_PROCEDURES, ...fromDb];
   }
@@ -107,41 +107,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
             {cur.deadline && <span className="chip shrink-0">{cur.deadline}</span>}
           </div>
 
-          <ol className="relative space-y-5 border-l-2 border-slate-200 pl-6 dark:border-slate-700">
-            {cur.steps.map((s, i) => (
-              <li key={i} className="relative">
-                {s.phase && s.phase !== cur.steps[i - 1]?.phase && (
-                  <div className="mb-3 mt-1 text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">{s.phase}</div>
-                )}
-                <span className="absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white ring-4 ring-white dark:ring-slate-900">{i + 1}</span>
-                <div className="font-semibold">
-                  {s.title}
-                  {cur.phased && (s.only
-                    ? <span className="ml-2 rounded-full bg-gold-100 px-2 py-0.5 align-middle text-xs font-medium text-gold-600 dark:bg-gold-600/20 dark:text-gold-500">Khi phát sinh</span>
-                    : <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 align-middle text-xs font-medium text-brand-600 dark:bg-brand-600/20 dark:text-brand-300">Bắt buộc</span>)}
-                </div>
-                {s.only && <div className="mt-0.5 text-xs muted">Áp dụng: {s.only}</div>}
-                {(s.who || s.when) && (
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs muted">
-                    {s.who && <span>Người làm: <b className="font-medium text-slate-700 dark:text-slate-300">{s.who}</b></span>}
-                    {s.when && <span>Thời hạn: <b className="font-medium text-orange-700 dark:text-orange-400">{s.when}</b></span>}
-                  </div>
-                )}
-                {s.detail && s.detail.length > 0 && (
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                    {s.detail.map((d, j) => <li key={j}>{d}</li>)}
-                  </ul>
-                )}
-                {s.docs && s.docs.length > 0 && (
-                  <div className="mt-2 text-sm"><span className="muted">Hồ sơ cần có: </span>{s.docs.join(' · ')}</div>
-                )}
-                {s.next && (
-                  <div className="mt-1.5 text-sm"><span className="muted">Chuyển bước khi: </span><span className="text-emerald-700 dark:text-emerald-400">{s.next}</span></div>
-                )}
-                {s.forms && s.forms.length > 0 && <FormLinks forms={s.forms} />}
-              </li>
-            ))}
-          </ol>
+          <Flowchart key={cur.key} steps={cur.steps} />
         </section>
 
         <aside className="space-y-5">
@@ -155,7 +121,7 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
           )}
           {cur.forms && cur.forms.length > 0 && (
             <section className="card">
-              <h3 className="mb-1 font-semibold">Biểu mẫu</h3>
+              <h3 className="mb-2 font-semibold">Biểu mẫu</h3>
               <FormLinks forms={cur.forms} />
             </section>
           )}
@@ -186,20 +152,5 @@ export default async function HanhChinhPage({ searchParams }: { searchParams: Pr
       </div>
       </>)}
     </>
-  );
-}
-
-function FormLinks({ forms }: { forms: FormRef[] }) {
-  return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {forms.map((f) => {
-        const inside = f.href.startsWith('/') && !f.href.startsWith('/mau/');
-        const cls = 'inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:border-brand-300 hover:text-brand-600 dark:border-slate-700';
-        const body = <>{f.label}{f.note && <span className="muted">({f.note})</span>}{!inside && <span aria-hidden="true">↗</span>}</>;
-        return inside
-          ? <Link key={f.href + f.label} href={f.href} className={cls}>{body}</Link>
-          : <a key={f.href + f.label} href={f.href} target="_blank" rel="noreferrer" className={cls}>{body}</a>;
-      })}
-    </div>
   );
 }

@@ -50,6 +50,7 @@ const MAIN: Guide[] = [
   ] },
   { href: '/hanh-chinh', icon: 'steps', title: 'Hành chính', open: 'Mở Hành chính', points: [
     'Quy trình thủ tục hành chính, tài chính, nhân sự: làm gì, ai làm, hạn bao lâu, dùng biểu mẫu nào.',
+    'Quy trình vẽ thành lưu đồ: bấm vào từng ô để mở chi tiết bước, hồ sơ cần có và biểu mẫu.',
     'Văn bản, biểu mẫu, liên hệ và các điều cần nhớ.',
     'Danh bạ cán bộ của Trường.',
   ] },
