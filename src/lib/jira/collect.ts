@@ -21,10 +21,27 @@ export async function collectMyJira(
     if (opts.onProgress) opts.onProgress(m);
   };
 
+  // Gọi song song nhưng không quá 5 yêu cầu cùng lúc: nhanh hơn đọc lần lượt mà không dồn tải lên Jira.
+  const MAX_PARALLEL = 5;
+  let running = 0;
+  const waiting: (() => void)[] = [];
   async function get(path: string, params?: Record<string, string>): Promise<any> {
+    if (running >= MAX_PARALLEL) await new Promise<void>((r) => waiting.push(r));
+    else running++;
+    try {
+      return await getNow(path, params);
+    } finally {
+      // Nhường chỗ cho yêu cầu đang chờ, hoặc trả lại chỗ.
+      const next = waiting.shift();
+      if (next) next();
+      else running--;
+    }
+  }
+
+  async function getNow(path: string, params?: Record<string, string>): Promise<any> {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 30000) : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 60000) : null;
     try {
       const res = await fetch(base + path + qs, {
         headers: { Accept: 'application/json', 'X-Atlassian-Token': 'no-check', ...(opts.headers || {}) },
@@ -69,59 +86,118 @@ export async function collectMyJira(
   const displayName = str(myself.displayName);
   const quoted = '"' + me.name.replace(/["\\]/g, '\\$&') + '"';
 
-  async function search(jql: string, fields: string, expand?: string) {
-    const out: any[] = [];
+  // Đọc trang đầu để biết tổng số, rồi đọc các trang còn lại song song.
+  async function search(jql: string, fields: string, o: { expand?: string; pageSize?: number; progress?: boolean; lenient?: boolean } = {}) {
+    let done = 0;
+    const page = async (startAt: number) => {
+      const params: Record<string, string> = { jql, startAt: String(startAt), maxResults: String(o.pageSize ?? 100), fields };
+      if (o.expand) params.expand = o.expand;
+      if (o.lenient) params.validateQuery = 'false';
+      const p = await get('/rest/api/2/search', params);
+      done += (p.issues || []).length;
+      if (o.progress) say(`Đã đọc ${Math.min(done, p.total ?? done)}/${Math.min(p.total ?? done, MAX_ISSUES)} mã việc…`);
+      return p;
+    };
+    const first = await page(0);
+    // Jira có thể trả ít hơn số xin (giới hạn của máy chủ): bước nhảy theo số thực nhận.
+    const step = (first.issues || []).length;
+    const starts: number[] = [];
+    if (step) for (let s = step; s < Math.min(first.total ?? 0, MAX_ISSUES); s += step) starts.push(s);
+    const pages = [first, ...(await Promise.all(starts.map(page)))];
     let names: Record<string, string> = {};
-    for (let startAt = 0; startAt < MAX_ISSUES; ) {
-      const params: Record<string, string> = { jql, startAt: String(startAt), maxResults: '100', fields };
-      if (expand) params.expand = expand;
-      const page = await get('/rest/api/2/search', params);
-      if (page.names) names = { ...names, ...page.names };
-      const issues: any[] = page.issues || [];
-      out.push(...issues);
-      startAt += issues.length;
-      say(`Đã đọc ${out.length}/${Math.min(page.total ?? out.length, MAX_ISSUES)} mã việc…`);
-      if (!issues.length || startAt >= (page.total ?? 0)) break;
+    const seen = new Set<string>();
+    const issues: any[] = [];
+    for (const p of pages) {
+      if (p.names) names = { ...names, ...p.names };
+      // Mã vừa được cập nhật lúc đang đọc có thể nằm ở hai trang: chỉ giữ một.
+      for (const it of p.issues || []) if (!seen.has(it.key)) { seen.add(it.key); issues.push(it); }
     }
-    return { issues: out, names };
+    return { issues, names };
   }
 
   const mine = 'assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR worklogAuthor = currentUser()';
   const recent = `updated >= -${days}d`;
   const tail = ' OR (assignee = currentUser() AND resolution = Unresolved) ORDER BY updated DESC';
-  let main;
-  try {
-    main = await search(`((${mine} OR comment ~ ${quoted}) AND ${recent})${tail}`, '*all', 'names,changelog');
-  } catch (e: any) {
-    // Một số Jira không cho tìm chữ trong comment: bỏ điều kiện đó.
-    if (e && e.status === 400) main = await search(`((${mine}) AND ${recent})${tail}`, '*all', 'names,changelog');
-    else throw e;
+  // Bỏ các trường nặng không dùng tới (mô tả, môi trường, tiến độ gộp…) để Jira trả lời nhanh hơn.
+  const FULL = '*all,-description,-environment,-votes,-progress,-aggregateprogress,-aggregatetimespent,-aggregatetimeestimate,-aggregatetimeoriginalestimate,-workratio,-lastViewed';
+  const full = { expand: 'names,changelog', pageSize: 50 };
+  async function readMain() {
+    try {
+      return await search(`((${mine} OR comment ~ ${quoted}) AND ${recent})${tail}`, FULL, { ...full, progress: true });
+    } catch (e: any) {
+      // Một số Jira không cho tìm chữ trong comment: bỏ điều kiện đó.
+      if (e && e.status === 400) return search(`((${mine}) AND ${recent})${tail}`, FULL, { ...full, progress: true });
+      throw e;
+    }
   }
   // Đơn nghỉ phép / đăng ký làm ngoài giờ của mình (cho bảng chấm công): đơn thường do người khác tạo hộ
   // và giao cho người duyệt, nên tìm thêm theo tên đăng nhập ghi trong đơn (trường "Người viết đơn").
-  try {
-    say('Đang tìm đơn nghỉ phép, làm ngoài giờ của bạn…');
-    const have = new Set(main.issues.map((i: any) => i.key));
-    const extra = await search(
-      `text ~ ${quoted} AND (summary ~ "nghỉ" OR summary ~ "ngoài giờ" OR summary ~ "làm thêm" OR issuetype in ("Chuyên viên/ Giảng viên nghỉ phép")) AND ${recent}`,
-      '*all', 'names,changelog',
-    ).catch(() => search(`text ~ ${quoted} AND (summary ~ "nghỉ" OR summary ~ "ngoài giờ" OR summary ~ "làm thêm") AND ${recent}`, '*all', 'names,changelog'));
-    for (const it of extra.issues) if (!have.has(it.key)) main.issues.push(it);
-    main.names = { ...extra.names, ...main.names };
-  } catch {
-    // Jira không cho tìm theo nội dung: chỉ dùng các đơn đã có ở trên.
+  // Ở đây chỉ lấy mã; nội dung đầy đủ chỉ đọc cho các đơn chưa có trong danh sách chính.
+  async function readLeaveKeys(): Promise<string[]> {
+    const words = 'summary ~ "nghỉ" OR summary ~ "ngoài giờ" OR summary ~ "làm thêm"';
+    const run = (cond: string) => search(`text ~ ${quoted} AND (${cond}) AND ${recent}`, 'key');
+    try {
+      return (await run(`${words} OR issuetype in ("Chuyên viên/ Giảng viên nghỉ phép")`).catch(() => run(words))).issues.map((i) => i.key);
+    } catch {
+      // Jira không cho tìm theo nội dung: chỉ dùng các đơn đã có trong danh sách chính.
+      return [];
+    }
   }
   // Nhóm trạng thái (Cần làm / Đang làm / Xong) của mọi trạng thái, để đọc lịch sử chuyển trạng thái.
-  const statusCat: Record<string, string> = {};
-  try {
-    for (const st of (await get('/rest/api/2/status')) || []) {
-      if (st && st.name && st.statusCategory) statusCat[String(st.name).toLowerCase()] = st.statusCategory.key;
+  async function readStatusCat() {
+    const out: Record<string, string> = {};
+    try {
+      for (const st of (await get('/rest/api/2/status')) || []) {
+        if (st && st.name && st.statusCategory) out[String(st.name).toLowerCase()] = st.statusCategory.key;
+      }
+    } catch {
+      // Không đọc được danh sách trạng thái: bỏ qua phần đếm số lần bị trả lại.
     }
-  } catch {
-    // Không đọc được danh sách trạng thái: bỏ qua phần đếm số lần bị trả lại.
+    return out;
   }
-  say('Đang tìm các mã việc có worklog của bạn…');
-  const wlKeys = new Set((await search(`worklogAuthor = currentUser() AND ${recent}`, 'key')).issues.map((i) => i.key));
+  say('Đang đọc các mã việc của bạn…');
+  const [main, leaveKeys, statusCat, wlFound] = await Promise.all([
+    readMain(),
+    readLeaveKeys(),
+    readStatusCat(),
+    search(`worklogAuthor = currentUser() AND ${recent}`, 'key', { pageSize: 500 }),
+  ]);
+  const wlKeys = new Set(wlFound.issues.map((i) => i.key));
+  const have = new Set(main.issues.map((i: any) => i.key));
+  const missing = leaveKeys.filter((k) => !have.has(k));
+  if (missing.length) {
+    say(`Đang đọc ${missing.length} đơn nghỉ phép, làm ngoài giờ của bạn…`);
+    const batches: string[][] = [];
+    for (let i = 0; i < missing.length; i += 50) batches.push(missing.slice(i, i + 50));
+    const got = await Promise.all(batches.map((b) => search(`key in (${b.join(',')})`, FULL, { ...full, lenient: true }).catch(() => null)));
+    for (const g of got) {
+      if (!g) continue;
+      main.issues.push(...g.issues);
+      main.names = { ...g.names, ...main.names };
+    }
+  }
+  // Trang tìm kiếm có thể trả thiếu worklog (tối đa 20 dòng) và comment: đọc đủ, song song, cho các mã mình có log work.
+  const fullWorklogs: Record<string, any[]> = {};
+  const fullComments: Record<string, any[]> = {};
+  const more: Promise<void>[] = [];
+  let moreDone = 0;
+  const tick = () => say(`Đang đọc worklog, comment đầy đủ (${++moreDone}/${more.length})…`);
+  for (const it of main.issues) {
+    const f = it.fields || {};
+    if (!wlKeys.has(it.key)) continue;
+    const path = `/rest/api/2/issue/${encodeURIComponent(it.key)}`;
+    if (f.worklog && f.worklog.total > (f.worklog.worklogs || []).length) {
+      more.push(get(path + '/worklog').then((r) => { fullWorklogs[it.key] = r.worklogs || []; tick(); }));
+    }
+    // Comment của mình quyết định mã việc có được tính là sản phẩm không.
+    if (f.comment && f.comment.total > (f.comment.comments || []).length) {
+      more.push(get(path + '/comment', { maxResults: '1000' }).catch(() => null).then((r) => {
+        if (r && Array.isArray(r.comments)) fullComments[it.key] = r.comments;
+        tick();
+      }));
+    }
+  }
+  await Promise.all(more);
 
   const customNames = new Set<string>();
   const issues: JiraSnapshot['issues'] = [];
@@ -143,13 +219,7 @@ export async function collectMyJira(
 
   for (const it of main.issues) {
     const f = it.fields || {};
-    // Worklog: trang tìm kiếm chỉ trả tối đa 20 dòng, lấy đủ khi cần.
-    let wl: any[] = (f.worklog && f.worklog.worklogs) || [];
-    if (wlKeys.has(it.key) && f.worklog && f.worklog.total > wl.length) {
-      say(`Đang đọc worklog của ${it.key}…`);
-      const full = await get(`/rest/api/2/issue/${encodeURIComponent(it.key)}/worklog`);
-      wl = full.worklogs || [];
-    }
+    const wl: any[] = fullWorklogs[it.key] || (f.worklog && f.worklog.worklogs) || [];
     let mySeconds = 0;
     for (const w of wl) {
       if (!same(w.author, me)) continue;
@@ -163,13 +233,7 @@ export async function collectMyJira(
       });
     }
     let mentionsMe = false;
-    let comments: any[] = (f.comment && f.comment.comments) || [];
-    // Comment của mình quyết định mã việc có được tính là sản phẩm không: đọc đủ khi trang tìm kiếm trả thiếu.
-    if (wlKeys.has(it.key) && f.comment && f.comment.total > comments.length) {
-      say(`Đang đọc comment của ${it.key}…`);
-      const full = await get(`/rest/api/2/issue/${encodeURIComponent(it.key)}/comment`, { maxResults: '1000' }).catch(() => null);
-      if (full && Array.isArray(full.comments)) comments = full.comments;
-    }
+    const comments: any[] = fullComments[it.key] || (f.comment && f.comment.comments) || [];
     let myLastCommentAt: string | null = null;
     for (const c of comments) if (same(c.author, me) && (!myLastCommentAt || c.created > myLastCommentAt)) myLastCommentAt = c.created;
     for (const c of comments) {
@@ -304,24 +368,22 @@ export async function collectMyJira(
       say(`Đang đọc cây công việc: ${keys.length} việc cha, việc con…`);
       const parentsNow = new Set<string>();
       for (const [, n] of Object.entries(nodes)) { const p = parentOf(n.f); if (p) parentsNow.add(p); }
-      for (let i = 0; i < keys.length; i += 50) {
-        const batch = keys.slice(i, i + 50);
-        let got: any[] = [];
+      const batches: string[][] = [];
+      for (let i = 0; i < keys.length; i += 50) batches.push(keys.slice(i, i + 50));
+      const results = await Promise.all(batches.map(async (batch): Promise<any[]> => {
         try {
-          got = (await search(`key in (${batch.join(',')})`, TREE_FIELDS)).issues;
+          // lenient: mã không còn hoặc không có quyền xem thì Jira bỏ qua, không báo lỗi cả lô.
+          return (await search(`key in (${batch.join(',')})`, TREE_FIELDS, { lenient: true })).issues;
         } catch {
-          // Có mã không còn hoặc không có quyền xem: đọc từng mã.
-          for (const k of batch) {
-            const one = await get(`/rest/api/2/issue/${encodeURIComponent(k)}`, { fields: TREE_FIELDS }).catch(() => null);
-            if (one) got.push(one);
-          }
+          // Jira vẫn báo lỗi cả lô: đọc từng mã.
+          return Promise.all(batch.map((k) => get(`/rest/api/2/issue/${encodeURIComponent(k)}`, { fields: TREE_FIELDS }).catch(() => null)));
         }
-        for (const it of got) {
-          if (!it || !it.key || nodes[it.key] || !it.fields || !typeOk(it.fields)) continue;
-          nodes[it.key] = { origin: parentsNow.has(it.key) ? 'up' : 'down', f: it.fields };
-        }
-        fetched += batch.length;
+      }));
+      for (const it of results.flat()) {
+        if (!it || !it.key || nodes[it.key] || !it.fields || !typeOk(it.fields)) continue;
+        nodes[it.key] = { origin: parentsNow.has(it.key) ? 'up' : 'down', f: it.fields };
       }
+      fetched += keys.length;
     }
     const cat = (st: any) => str(st && st.statusCategory && st.statusCategory.key);
     for (const [key, n] of Object.entries(nodes)) {

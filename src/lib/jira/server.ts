@@ -60,13 +60,15 @@ export function parseSnapshot(body: unknown): JiraSnapshot | null {
 
 export async function saveSnapshot(userId: string, source: 'bookmarklet' | 'server', snap: JiraSnapshot) {
   const admin = createAdminClient();
-  const { error } = await admin.rpc('jira_save_snapshot', { p_user: userId, p_source: source, p_snap: snap });
-  if (error) throw new Error(`Không lưu được dữ liệu Jira: ${error.message}`);
+  // Hai hàm ghi vào các bảng khác nhau nên chạy song song. Cây công việc gửi riêng, không gửi lặp trong p_snap.
+  const { tree, ...own } = snap;
+  const [saved, savedTree] = await Promise.all([
+    admin.rpc('jira_save_snapshot', { p_user: userId, p_source: source, p_snap: own }),
+    tree?.length ? admin.rpc('jira_save_tree', { p_user: userId, p_tree: tree }) : null,
+  ]);
   // Cây công việc dùng chung: lỗi (ví dụ chưa chạy SQL tạo bảng jira_tree) không làm hỏng lần đồng bộ.
-  if (snap.tree?.length) {
-    const tree = await admin.rpc('jira_save_tree', { p_user: userId, p_tree: snap.tree });
-    if (tree.error) console.error('jira_save_tree', tree.error.message);
-  }
+  if (savedTree?.error) console.error('jira_save_tree', savedTree.error.message);
+  if (saved.error) throw new Error(`Không lưu được dữ liệu Jira: ${saved.error.message}`);
 }
 
 async function recordError(userId: string, message: string) {

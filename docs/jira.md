@@ -31,6 +31,8 @@ Không lấy worklog hay comment của đồng nghiệp, kể cả khi Jira cho 
 
 Nút nạp mã từ `/api/jira/nut` (mã thu thập nằm ở `src/lib/jira/collect.ts`), đọc Jira REST API v2 bằng cookie của trang Jira, rồi gửi về `/api/jira/nhap`. Mỗi lần gửi thay toàn bộ dữ liệu cũ của người đó. Tạo lại nút thì nút cũ hết hiệu lực.
 
+Các yêu cầu tới Jira chạy song song, tối đa 5 yêu cầu cùng lúc (`MAX_PARALLEL` trong `collect.ts`); giảm số này nếu Jira của trường bị quá tải.
+
 ### Đồng bộ tự động
 
 Chỉ bật khi máy chủ Vercel gọi được Jira (thử: mở địa chỉ Jira bằng 4G, không qua wifi trường).
