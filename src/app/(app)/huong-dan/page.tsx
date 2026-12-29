@@ -68,6 +68,10 @@ const PERSONAL: Guide[] = [
     'Gắn tài liệu học phần (đề cương, slide, giáo trình), chỉ bạn xem được.',
     'Xếp lịch nháp theo kỳ để kiểm tra trùng giờ trước khi chốt.',
   ] },
+  { href: '/chi-so', icon: 'folder', title: 'Bộ chỉ số giảng viên', open: 'Mở Bộ chỉ số giảng viên', points: [
+    'Tự theo dõi điểm tuần: báo cáo ngày, giờ log, mã đúng hạn, chấm công web tự tính; phần còn lại bạn nhập khi có người xác nhận.',
+    'Phân nhóm mã Jira theo chỉ số và theo dõi điều kiện, năng lực trên lộ trình lên giảng viên. Chỉ bạn xem được.',
+  ] },
   { href: '/nckh', icon: 'explore', title: 'Cổng NCKH', open: 'Mở Cổng NCKH', points: [
     'Dữ liệu nghiên cứu khoa học dùng chung, xem theo đơn vị.',
   ] },
