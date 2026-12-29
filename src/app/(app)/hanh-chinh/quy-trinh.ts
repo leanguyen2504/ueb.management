@@ -353,7 +353,7 @@ export const PROCEDURES: Procedure[] = [
         only: 'Khi phát sinh thuê dịch vụ (thuê xe, in ấn, hội trường…)',
         detail: ['Số báo giá, tờ trình, quyết định lựa chọn tùy giá trị hợp đồng: tra bảng ở quy trình "Bộ hồ sơ hợp đồng, thanh toán".', 'Hồ sơ thanh toán tiền xe (theo hướng dẫn Phòng KH-TC 17/12/2026): dự trù bản cứng được phê duyệt, 03 báo giá, tờ trình xét chọn, hợp đồng.', 'Từ 10 triệu: lập Tờ trình xét chọn so sánh 03 nhà cung cấp; Khoa ký, qua Phòng KH-TC, Ban Giám hiệu phê duyệt.', 'Soạn mẫu hợp đồng, biên bản nghiệm thu và thanh lý theo báo giá của đơn vị được chọn, trình lên Jira kèm 03 báo giá và Tờ trình để Ban Giám hiệu duyệt (kiến tập USI: PGS.TS. Hoàng Khắc Lịch, Phó Hiệu trưởng).', 'Được duyệt trên Jira thì nộp bản cứng cho Phòng KH-TC; Phòng (kế toán) trình Ban Giám hiệu ký, đóng dấu Trường.'],
         docs: ['Dự trù bản cứng đã duyệt', 'Báo giá (01 hoặc 03)', 'Tờ trình xét chọn (từ 10 triệu)', 'Quyết định lựa chọn (từ 20 triệu)', 'Hợp đồng', 'Biên bản nghiệm thu (nếu có)', 'Biên bản thanh lý', 'Hóa đơn điện tử'],
-        forms: [{ label: 'Bảng tra hồ sơ hợp đồng theo giá trị', href: '/hanh-chinh?quy_trinh=ho-so-hop-dong' }, { label: 'Mẫu Tờ trình xét chọn (điền trên web)', href: '/soan-thao/template?loai=to-trinh-xet-chon' }, { label: 'Tải bản trống Tờ trình xét chọn (Word)', href: '/mau/Mau_To_trinh_xet_chon_nha_cung_cap.docx' }, { label: 'Mẫu Hợp đồng, BB nghiệm thu, thanh lý', href: '/soan-thao/template?loai=hop-dong-thue' }],
+        forms: [{ label: 'Bảng tra hồ sơ hợp đồng theo giá trị', href: '/hanh-chinh?quy_trinh=ho-so-hop-dong' }, { label: 'Mẫu Tờ trình xét chọn (điền trên web)', href: '/soan-thao/template?loai=to-trinh-xet-chon' }, { label: 'Tải bản trống Tờ trình xét chọn (Word)', href: '/mau/Mau_To_trinh_xet_chon_nha_cung_cap.docx' }, { label: 'Mẫu Hợp đồng, BB nghiệm thu, thanh lý', href: '/soan-thao/template?loai=hop-dong-thue' }, { label: 'Tải bản trống Hợp đồng thuê xe (Word)', href: '/mau/Mau_Hop_dong_thue_xe.docx' }, { label: 'Tải bản trống Biên bản nghiệm thu và thanh lý (Word)', href: '/mau/Mau_Bien_ban_nghiem_thu_va_thanh_ly_hop_dong_thue_xe.docx' }],
         next: 'Mẫu hợp đồng, biên bản đã duyệt trên Jira; hợp đồng đã ký, đóng dấu; đủ bộ hồ sơ lựa chọn nhà cung cấp.',
       },
       {
@@ -467,7 +467,7 @@ export const PROCEDURES: Procedure[] = [
         title: 'Lập tờ trình xét chọn nhà cung cấp',
         who: 'Đơn vị → lãnh đạo duyệt',
         only: 'Hợp đồng từ 10 triệu đồng',
-        detail: ['Lập bảng so sánh 03 báo giá, nêu lý do chọn. Tờ trình có ba ô ký: Khoa, Phòng KHTC, Ban Giám hiệu phê duyệt.', 'Ngày tờ trình sau ngày báo giá và trước ngày ký hợp đồng.'],
+        detail: ['Lập bảng so sánh 03 báo giá, nêu lý do chọn. Tờ trình có bốn ô ký: Người lập, Lãnh đạo Khoa, Đại diện Phòng KH-TC, Ban Giám hiệu phê duyệt.', 'Ngày tờ trình sau ngày báo giá và trước ngày ký hợp đồng.'],
         docs: ['Tờ trình xét chọn nhà cung cấp', '03 báo giá'],
         forms: [{ label: 'Mẫu Tờ trình xét chọn (điền trên web)', href: '/soan-thao/template?loai=to-trinh-xet-chon' }, { label: 'Tải bản trống Tờ trình xét chọn (Word)', href: '/mau/Mau_To_trinh_xet_chon_nha_cung_cap.docx' }],
         next: 'Tờ trình đã được ký duyệt.',
@@ -488,7 +488,7 @@ export const PROCEDURES: Procedure[] = [
           'Tạo mã Jira, đính kèm mẫu hợp đồng, mẫu biên bản, 03 báo giá và Tờ trình xét chọn; trình Ban Giám hiệu duyệt (kiến tập USI 12/2026: PGS.TS. Hoàng Khắc Lịch, Phó Hiệu trưởng).',
         ],
         docs: ['Mẫu hợp đồng', 'Mẫu biên bản nghiệm thu, thanh lý', '03 báo giá', 'Tờ trình xét chọn'],
-        forms: [{ label: 'Mẫu Hợp đồng, BB nghiệm thu, thanh lý', href: '/soan-thao/template?loai=hop-dong-thue' }],
+        forms: [{ label: 'Mẫu Hợp đồng, BB nghiệm thu, thanh lý', href: '/soan-thao/template?loai=hop-dong-thue' }, { label: 'Tải bản trống Hợp đồng thuê xe (Word)', href: '/mau/Mau_Hop_dong_thue_xe.docx' }, { label: 'Tải bản trống Biên bản nghiệm thu và thanh lý (Word)', href: '/mau/Mau_Bien_ban_nghiem_thu_va_thanh_ly_hop_dong_thue_xe.docx' }],
         next: 'Ban Giám hiệu đã duyệt trên Jira.',
       },
       {
@@ -497,7 +497,7 @@ export const PROCEDURES: Procedure[] = [
         only: 'Thanh toán chuyển khoản',
         detail: ['Hợp đồng từ 10 triệu: chỉ in, ký bản cứng sau khi mẫu đã được duyệt trên Jira.', 'Đại diện Bên A là Phó Hiệu trưởng, đóng dấu Trường; không ghi tên cán bộ Khoa.'],
         docs: ['Hợp đồng'],
-        forms: [{ label: 'Mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }],
+        forms: [{ label: 'Mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }, { label: 'Tải bản trống Hợp đồng thuê xe (Word)', href: '/mau/Mau_Hop_dong_thue_xe.docx' }],
         next: 'Hợp đồng có đủ chữ ký hai bên.',
       },
       {
@@ -513,7 +513,7 @@ export const PROCEDURES: Procedure[] = [
         only: 'Thanh toán chuyển khoản',
         detail: ['Dùng đúng mẫu đã duyệt trên Jira; nộp bản cứng cho Phòng KH-TC trình Ban Giám hiệu ký như hợp đồng.'],
         docs: ['Biên bản thanh lý hợp đồng'],
-        forms: [{ label: 'Biên bản in kèm mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }],
+        forms: [{ label: 'Biên bản in kèm mẫu Hợp đồng', href: '/soan-thao/template?loai=hop-dong-thue' }, { label: 'Tải bản trống Biên bản nghiệm thu và thanh lý (Word)', href: '/mau/Mau_Bien_ban_nghiem_thu_va_thanh_ly_hop_dong_thue_xe.docx' }],
         next: 'Biên bản thanh lý đã được phê duyệt, ký đủ.',
       },
       {
