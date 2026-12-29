@@ -15,8 +15,8 @@ export type Step = {
   when?: string; // Thời hạn
   detail?: string[];
   forms?: FormRef[];
-  phase?: string; // Giai đoạn (hiện tiêu đề khi đổi giai đoạn)
-  only?: string; // Chỉ áp dụng khi… (không có = bước bắt buộc)
+  phase?: string; // Giai đoạn: có số đầu dòng ("1. …") là nối tiếp nhau, không có số là luồng riêng
+  only?: string; // Chỉ áp dụng khi…: lưu đồ vẽ thành ô rẽ nhánh Có / Không (không có = bước bắt buộc)
   docs?: string[]; // Hồ sơ, biểu mẫu cần chuẩn bị
   next?: string; // Điều kiện chuyển sang bước tiếp theo
 };
@@ -35,7 +35,6 @@ export type Procedure = {
   draft?: boolean; // Đang bổ sung
   samples?: { title: string; note?: string; items: FormRef[] }[]; // Bộ hồ sơ mẫu đã làm thật
   widget?: 'contract'; // Hiện bảng tra hồ sơ hợp đồng theo mốc giá trị
-  phased?: boolean; // Hiện nhãn Bắt buộc / Khi phát sinh cho từng bước
 };
 
 export type Source = { key: string; so: string; title: string; date: string; href?: string };
@@ -301,7 +300,6 @@ export const PROCEDURES: Procedure[] = [
     group: 'Tài chính',
     summary: 'Quy trình trọn gói cho một hoạt động có chi kinh phí (kiến tập, hội thảo, sự kiện, đi công tác…): 6 giai đoạn, 10 bước, từ lập kế hoạch đến khi tiền về tài khoản và đóng hồ sơ. Chi tiết thao tác trên phần mềm xem ở các quy trình Lập dự trù, Đề nghị tạm ứng, Thanh toán, quyết toán.',
     deadline: 'Kế hoạch hơn 1 tháng trước · quyết toán ≤ 20 ngày sau',
-    phased: true,
     samples: USI_SAMPLES,
     sources: ['4783', '1140', '922', '3803', 'khtc-1712', 'khtc-hop-dong', 'quy-trinh-ho-so'],
     steps: [
@@ -537,7 +535,6 @@ export const PROCEDURES: Procedure[] = [
         forms: [{ label: 'Phần mềm dự trù: tải Giấy đề nghị thanh toán', href: PHAN_MEM_DU_TRU }],
       },
     ],
-    phased: true,
     rules: ['Mua sắm, sửa chữa, cải tạo tài sản công qua Phòng HCTH: theo quy trình, biểu mẫu riêng của QĐ 4302.'],
   },
   {
