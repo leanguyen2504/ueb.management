@@ -2,13 +2,14 @@
 
 Trang `/jira` (menu tài khoản → **Jira của tôi**) cho mỗi người quản lý đầu việc Jira **của chính mình**, chia thành các thẻ:
 
-- **Báo cáo ngày**: giờ đã log theo từng mã, phần còn thiếu, bản nháp báo cáo, mã có khả năng không đạt (xem mục riêng bên dưới).
-- **Cần làm**: việc được giao chưa xong, xếp theo hạn (quá hạn tô đỏ, đến hạn trong 7 ngày tô vàng) rồi độ ưu tiên; kèm mục "Đang làm nhưng tuần này chưa log work".
-- **Đang chờ tôi**: comment nhắc tên mình mà mình chưa comment lại; việc của mình đang chặn việc khác.
-- **Đang chờ người khác**: việc của mình bị việc khác chặn; việc mình tạo hoặc theo dõi mà người khác đang làm.
+- **Việc cần làm** (thẻ mặc định), gồm ba phần trên cùng một trang; bấm ô trong khung "Việc cần chú ý" thì trang nhảy tới đúng phần:
+  - **Cần làm**: việc được giao chưa xong, xếp theo hạn (quá hạn tô đỏ, đến hạn trong 7 ngày tô vàng) rồi độ ưu tiên; kèm mục "Đang làm nhưng tuần này chưa log work".
+  - **Đang chờ tôi**: comment nhắc tên mình mà mình chưa comment lại; việc của mình đang chặn việc khác.
+  - **Đang chờ người khác**: việc của mình bị việc khác chặn; việc mình tạo hoặc theo dõi mà người khác đang làm.
 - **Đã làm**: sản phẩm đã nộp và giờ quy đổi theo tháng, số lần bị trả lại.
 - **Worklog**: giờ log theo tuần hoặc theo tháng (12 kỳ gần nhất).
 - **Tất cả mã Jira**: lọc theo được giao, tự tạo, theo dõi, có worklog, nhắc tên.
+- **Báo cáo ngày** (cuối dãy thẻ): giờ đã log theo từng mã, phần còn thiếu, bản nháp báo cáo, mã có khả năng không đạt (xem mục riêng bên dưới).
 
 Mỗi đầu việc hiện: trạng thái và số ngày ở trạng thái đó, hạn, ưu tiên, ngày bắt đầu, thời gian còn lại/ước tính, giờ mình đã log, việc con xong/tổng, số lần bị trả lại, việc cha, epic, sprint, đợt (fix version), thành phần, nhãn, việc đang chờ/đang chặn, comment mới nhất.
 
@@ -66,7 +67,7 @@ Mỗi người có thể bấm **Ngắt kết nối và xóa dữ liệu Jira đ
 
 ## Báo cáo ngày
 
-Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Jira của tôi** → thẻ **Báo cáo ngày**; không có mục riêng trong menu), tính trong `src/lib/jira/daily.ts` từ dữ liệu Jira đã đồng bộ, không có bảng riêng.
+Thẻ `/jira?muc=bao-cao-ngay&ngay=YYYY-MM-DD` (menu tài khoản → **Jira của tôi** → thẻ **Báo cáo ngày**, nằm cuối dãy thẻ; không có mục riêng trong menu), tính trong `src/lib/jira/daily.ts` từ dữ liệu Jira đã đồng bộ, không có bảng riêng.
 
 - **Giờ log**: 14 ngày gần nhất, chỉ tiêu 8 giờ mỗi ngày làm việc; trừ ngày nghỉ phép theo đơn trên Jira; cuối tuần không tính.
 - **Giờ chưa log**: gợi ý chia phần còn thiếu cho các mã đang mở (mã có bình luận trong ngày trước, rồi theo hạn), không vượt giờ ước tính còn lại. Gợi ý chỉ là số mờ: người dùng nhập giờ làm thật và tự ghi lên Jira. Web không tự log để cho đủ 8 giờ, vì quy định yêu cầu ghi giờ thực tế.
