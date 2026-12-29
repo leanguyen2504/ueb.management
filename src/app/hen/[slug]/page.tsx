@@ -1,3 +1,4 @@
+import { UebLogo } from '@/components/UebLogo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -54,7 +55,7 @@ export default async function PublicBookingPage({ params, searchParams }: {
   return (
     <main className="mx-auto max-w-3xl p-4 md:p-8">
       <div className="mb-6 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-800 text-xs font-bold text-white">UEB</span>
+        <UebLogo className="h-12" />
         <div>
           <h1 className="text-xl font-semibold">{info.title || `Họp với ${info.host_name}`}</h1>
           <p className="text-sm muted">Giờ Việt Nam (GMT+7)</p>

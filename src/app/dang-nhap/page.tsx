@@ -1,3 +1,4 @@
+import { UebLogo } from '@/components/UebLogo';
 import type { Metadata } from 'next';
 import { LoginForm } from './LoginForm';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
       <section className="card w-full max-w-sm space-y-4 p-6">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-800 text-sm font-bold text-white">UEB</span>
+          <UebLogo className="h-12" />
           <div>
             <h1 className="text-lg font-semibold">Quản trị công việc</h1>
             <p className="text-xs muted">Trường Đại học Kinh tế - ĐHQGHN</p>

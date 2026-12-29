@@ -1,3 +1,4 @@
+import { UebLogo } from '@/components/UebLogo';
 import Link from 'next/link';
 import { SEARCH_SCOPES } from '@/lib/search-scopes';
 import { requireSession } from '@/lib/session';
@@ -56,9 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh md:flex">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white px-3 py-5 md:flex dark:border-slate-800 dark:bg-slate-900">
         <Link href="/" className="mb-5 flex items-center gap-2.5 px-2">
-          <span className="relative flex h-11 w-10 items-center justify-center rounded-t-md rounded-b-[20px] bg-[#8b1c24] pb-1 font-display text-xs font-semibold tracking-wide text-white ring-2 ring-inset ring-gold-500">
-            <span className="absolute inset-x-2.5 top-2 h-0.5 rounded bg-gold-500" />UEB
-          </span>
+          <UebLogo className="h-12" />
           <span className="leading-tight"><span className="block font-display text-sm font-semibold">Quản trị công việc</span><span className="text-xs muted">Trường Đại học Kinh tế - ĐHQGHN</span></span>
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Điều hướng chính"><NavLinks items={items} variant="side" /></nav>
@@ -72,7 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-slate-200 bg-slate-50/85 px-4 py-2.5 backdrop-blur md:px-7 dark:border-slate-800 dark:bg-slate-950/85">
-          <Link href="/" className="flex h-9 w-8 items-center justify-center rounded-t-md rounded-b-2xl bg-[#8b1c24] text-[10px] font-semibold text-white ring-2 ring-inset ring-gold-500 md:hidden" aria-label="Hôm nay">UEB</Link>
+          <Link href="/" className="shrink-0 md:hidden" aria-label="Hôm nay"><UebLogo className="h-9" /></Link>
           {/* Ô tìm kiếm chung: tìm cuộc họp, mã Jira, tài liệu, nhóm, việc, lịch và người. */}
           <form action="/tim" method="get" role="search" className="flex min-w-0 flex-1 items-center">
             <label htmlFor="top-q" className="flex w-full max-w-md items-center gap-2 rounded-xl border border-[#948079] bg-white px-3 py-2 text-slate-500 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-400 dark:focus-within:border-brand-300 dark:focus-within:ring-brand-900">
@@ -132,7 +131,7 @@ function Busy({ online, max }: { online: number; max: number }) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="card max-w-md text-center">
-        <span className="mx-auto mb-4 flex h-12 w-11 items-center justify-center rounded-t-md rounded-b-[22px] bg-[#8b1c24] text-xs font-semibold text-white ring-2 ring-inset ring-gold-500">UEB</span>
+        <UebLogo className="mx-auto mb-4 h-14" />
         <h1 className="text-xl font-semibold">Hệ thống đang đông người dùng</h1>
         <p className="mt-2 text-sm muted">Hiện có {online}/{max} người đang dùng cùng lúc. Bạn vui lòng quay lại sau ít phút; chỗ trống sẽ có ngay khi có người rời đi.</p>
         <div className="mt-5 flex justify-center gap-3">
