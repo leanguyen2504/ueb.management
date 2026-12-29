@@ -697,7 +697,9 @@ export const FORMS: FormDef[] = [
     guide: [
       'Soạn theo báo giá của đơn vị được chọn trong 03 báo giá: tên công ty, mã số thuế, loại xe, số lượng, đơn giá, tổng tiền phải khớp báo giá và Tờ trình xét chọn.',
       'Trình file mẫu hợp đồng và biên bản lên Jira, kèm 03 báo giá và Tờ trình, để Ban Giám hiệu duyệt trước khi in ký.',
-      'Đại diện Bên A là Phó Hiệu trưởng, không ghi tên cán bộ Khoa. Hồ sơ kiến tập USI 12/2026: PGS.TS. Hoàng Khắc Lịch.',
+      'Đại diện Bên A là Phó Hiệu trưởng, không ghi tên cán bộ Khoa; ghi kèm quyết định phân công công tác làm căn cứ ủy quyền.',
+      'Căn cứ dự trù chỉ ghi tên dự trù, không ghi số phiếu và mã Jira. Phần xe chỉ ghi số chỗ và biển số, không ghi tên lái xe.',
+      'Kiểm tra địa chỉ, điện thoại, tên ngân hàng và số tài khoản hiện hành của Bên B trước khi in ký.',
       'Được duyệt trên Jira thì nộp bản cứng cho Phòng KH-TC; Phòng (kế toán) trình Ban Giám hiệu ký, đóng dấu Trường.',
     ],
     original: { href: 'https://drive.google.com/file/d/1gUle0YFE6DyrvLUd4ZykSBvF-KBVP8ah/view', label: 'Xem hợp đồng mẫu (Kiến tập USI)' },
@@ -706,12 +708,13 @@ export const FORMS: FormDef[] = [
       { k: 'soHD', label: 'Số hợp đồng', def: '……/2026/HĐTX' },
       { k: 'veViec', label: 'Về việc', wide: true, ph: 'thuê xe đưa đón đoàn kiến tập tại Công ty …' },
       { k: 'ngay', label: 'Ngày ký', type: 'date' },
-      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 3, def: 'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;\nCăn cứ Kế hoạch triển khai và Phiếu dự trù kinh phí đã được Ban Giám hiệu Trường Đại học Kinh tế phê duyệt (mã dự trù ……);\nCăn cứ nhu cầu và khả năng của hai bên.' },
+      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 6, def: 'Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;\nCăn cứ Luật Thương mại số 36/2005/QH11 ngày 14/6/2005;\nCăn cứ Kế hoạch số ……/KH-ĐHKT ngày …/…/…… về việc ……;\nCăn cứ Quyết định số ……/QĐ-ĐHKT ngày …/…/…… của Trường Đại học Kinh tế về việc phân công công tác của Hiệu trưởng và các Phó Hiệu trưởng;\nCăn cứ Dự trù kinh phí …… (ghi tên dự trù) đã được phê duyệt;\nCăn cứ nhu cầu và khả năng của hai bên.' },
       { k: 'noiKy', label: 'Địa điểm ký', def: 'Trường Đại học Kinh tế – Đại học Quốc gia Hà Nội', wide: true },
       { k: 'benA', label: 'Bên A (bên thuê)', def: 'TRƯỜNG ĐẠI HỌC KINH TẾ – ĐẠI HỌC QUỐC GIA HÀ NỘI', wide: true },
       { k: 'diaChiA', label: 'Địa chỉ Bên A', def: '144 Xuân Thủy, phường Cầu Giấy, thành phố Hà Nội', wide: true },
       { k: 'mstA', label: 'Mã số thuế Bên A' }, { k: 'dtA', label: 'Điện thoại Bên A' }, { k: 'tkA', label: 'Tài khoản Bên A' }, { k: 'nhA', label: 'Tại (ngân hàng, KBNN)' },
-      { k: 'daiDienA', label: 'Đại diện Bên A' }, { k: 'chucVuA', label: 'Chức vụ đại diện Bên A' },
+      { k: 'daiDienA', label: 'Đại diện Bên A' }, { k: 'chucVuA', label: 'Chức vụ đại diện Bên A', def: 'Phó Hiệu trưởng' },
+      { k: 'uyQuyenA', label: 'Căn cứ ủy quyền của đại diện Bên A (Hiệu trưởng ký thì xóa dòng này)', wide: true, def: 'Theo ủy quyền tại Quyết định số ……/QĐ-ĐHKT ngày …/…/…… về việc phân công công tác của Hiệu trưởng và các Phó Hiệu trưởng' },
       { k: 'benB', label: 'Bên B (bên cho thuê, cung cấp)', wide: true, ph: 'CÔNG TY …' },
       { k: 'diaChiB', label: 'Địa chỉ Bên B', wide: true }, { k: 'tkB', label: 'Tài khoản Bên B', ph: 'Số tài khoản – Ngân hàng, chi nhánh', wide: true },
       { k: 'mstB', label: 'Mã số thuế Bên B' }, { k: 'dtB', label: 'Điện thoại Bên B' }, { k: 'daiDienB', label: 'Đại diện Bên B' }, { k: 'chucVuB', label: 'Chức vụ đại diện Bên B', def: 'Giám đốc' },
@@ -719,7 +722,7 @@ export const FORMS: FormDef[] = [
       { k: 'thoiGian', label: 'Thời gian', wide: true, ph: 'Thứ Sáu, ngày 18/12/2026, đi về trong ngày.' },
       { k: 'loTrinh', label: 'Lộ trình', wide: true },
       { k: 'gioDon', label: 'Giờ đón, giờ về', wide: true, def: 'Giờ đón: ……… giờ ……… tại Trường Đại học Kinh tế; giờ về dự kiến: ……… giờ ………' },
-      { k: 'dieu1Them', label: 'Điều 1: ghi chú thêm', wide: true, def: 'Biển số xe và lái xe: Bên B thông báo cho Bên A chậm nhất 01 ngày trước ngày khởi hành.' },
+      { k: 'dieu1Them', label: 'Điều 1: ghi chú thêm', wide: true, ph: 'Xe 1 (45 chỗ): biển số ……; Xe 2 (29 chỗ): biển số ……', def: 'Biển số xe (Bên B cung cấp): Xe 1 (…… chỗ): biển số ……; Xe 2 (…… chỗ): biển số …….' },
       { k: 'hang', label: 'Điều 2. Bảng giá trị hợp đồng', type: 'rows', cols: [{ k: 'loai', label: 'Loại xe / hạng mục', w: 3000 }, { k: 'sl', label: 'Số lượng', w: 1200, type: 'number' }, { k: 'dg', label: 'Đơn giá (đồng)', w: 1800, type: 'money' }], def: [['Xe 45 chỗ', '', ''], ['Xe 29 chỗ', '', '']] },
       { k: 'giaGom', label: 'Điều 2: giá đã bao gồm', type: 'textarea', wide: true, def: 'Giá trên đã bao gồm thuế giá trị gia tăng, nhiên liệu, phí cầu đường, bến bãi, chi phí lái xe và các chi phí khác để thực hiện hợp đồng. Bên A không phải trả thêm bất kỳ khoản nào ngoài giá trị hợp đồng.' },
       { k: 'dieu3', label: 'Điều 3. Phương thức thanh toán (mỗi dòng một ý)', type: 'textarea', wide: true, rows: 3, def: 'Hình thức: chuyển khoản vào tài khoản của Bên B ghi tại hợp đồng này.\nThời hạn: Bên A thanh toán 100% giá trị hợp đồng sau khi hai bên ký Biên bản nghiệm thu và thanh lý hợp đồng và Bên B xuất hóa đơn giá trị gia tăng (hóa đơn điện tử) hợp lệ cho Bên A.\nHồ sơ thanh toán: hợp đồng, biên bản nghiệm thu và thanh lý hợp đồng, hóa đơn giá trị gia tăng, giấy đề nghị thanh toán của Bên B.' },
@@ -741,6 +744,7 @@ export const FORMS: FormDef[] = [
       const nh = nationHeader();
       const party = (lbl: string, name: string, rows: [string, string][]) => PR([[`${lbl}: `, { b: true }], [name || dots, { b: true }]], { before: 120, after: 60 }) + rows.map(([a, b]) => kv(a, b, { jc: 'left' })).join('');
       const parties = party('BÊN THUÊ (Bên A)', S(v, 'benA'), [['Địa chỉ', S(v, 'diaChiA')], ['Mã số thuế', S(v, 'mstA')], ['Điện thoại', S(v, 'dtA')], ['Tài khoản số', `${S(v, 'tkA') || dots} tại: ${S(v, 'nhA') || dots}`], ['Đại diện', `${S(v, 'daiDienA') || dots}    Chức vụ: ${S(v, 'chucVuA') || dots}`]])
+        + (S(v, 'uyQuyenA') ? P(`(${S(v, 'uyQuyenA').replace(/^\(|\)$/g, '')})`, { i: true, jc: 'left', after: 60 }) : '')
         + party('BÊN CHO THUÊ (Bên B)', S(v, 'benB'), [['Địa chỉ', S(v, 'diaChiB')], ['Tài khoản', S(v, 'tkB')], ['Mã số thuế', S(v, 'mstB')], ['Điện thoại', S(v, 'dtB')], ['Người đại diện', `${S(v, 'daiDienB') || dots}    Chức vụ: ${S(v, 'chucVuB') || dots}`]]);
       const bullets = (s: string) => lines(s).map((t) => P(t, { first: 567, after: 40 })).join('');
       const tbl = rowsTable([TT, { k: 'l', label: 'Loại xe / hạng mục', w: 3000 }, { k: 's', label: 'Số lượng', w: 1100, type: 'number' }, { k: 'd', label: 'Đơn giá (đồng)', w: 1800, type: 'money' }, { k: 't', label: 'Thành tiền (đồng)', w: 2000, type: 'money' }],
@@ -973,7 +977,7 @@ export const FORMS: FormDef[] = [
   },
   {
     key: 'to-trinh-xet-chon', label: 'Tờ trình (biên bản) xét chọn nhà cung cấp', group: 'Tài chính',
-    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, ba ô ký (Ban Giám hiệu, Phòng KHTC, Khoa). Bắt buộc với hợp đồng từ 10 triệu đồng.',
+    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, bốn ô ký (Người lập, Lãnh đạo Khoa, Đại diện Phòng KH-TC, Ban Giám hiệu phê duyệt). Bắt buộc với hợp đồng từ 10 triệu đồng.',
     guide: [
       'Ngày tờ trình sau ngày của 03 báo giá và trước ngày ký hợp đồng.',
       'Tên công ty, đơn giá, số lượng chép đúng theo từng báo giá; ô giá nhập thành tiền của cả dòng.',
@@ -986,13 +990,14 @@ export const FORMS: FormDef[] = [
       { k: 'dichVu', label: 'Dịch vụ cần thuê, mua', def: 'dịch vụ thuê xe', wide: true },
       { k: 'phucVu', label: 'Phục vụ hoạt động', wide: true, ph: 'đoàn kiến tập tại Công ty … ngày …' },
       { k: 'kinhGui', label: 'Kính gửi (mỗi dòng một nơi)', type: 'textarea', def: 'Ban Giám hiệu\nPhòng Kế hoạch - Tài chính', wide: true },
-      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 3, def: 'Căn cứ Kế hoạch số ……/KH-…… ngày …… về việc ……;\nCăn cứ dự trù kinh phí …… (số phiếu ……, mã Jira ……) đã được Ban Giám hiệu phê duyệt;\nCăn cứ 03 báo giá của nhà cung cấp;' },
+      { k: 'canCu', label: 'Căn cứ (mỗi dòng một căn cứ)', type: 'textarea', wide: true, rows: 3, def: 'Căn cứ Kế hoạch số ……/KH-…… ngày …… về việc ……;\nCăn cứ Dự trù kinh phí …… (ghi tên dự trù) đã được phê duyệt;\nCăn cứ 03 báo giá của nhà cung cấp;' },
       { k: 'ncc1', label: 'Nhà cung cấp 1', wide: true }, { k: 'ncc2', label: 'Nhà cung cấp 2', wide: true }, { k: 'ncc3', label: 'Nhà cung cấp 3', wide: true },
       { k: 'hang', label: 'Bảng so sánh giá (thành tiền từng dòng, đã gồm VAT)', type: 'rows', cols: [{ k: 'nd', label: 'Nội dung', w: 2600 }, { k: 'dvt', label: 'Đơn vị tính', w: 1000 }, { k: 'sl', label: 'Số lượng', w: 900 }, { k: 'g1', label: 'Nhà cung cấp 1', w: 1500, type: 'money' }, { k: 'g2', label: 'Nhà cung cấp 2', w: 1500, type: 'money' }, { k: 'g3', label: 'Nhà cung cấp 3', w: 1500, type: 'money' }], def: [['Thuê xe 45 chỗ', 'Xe', '', '', '', ''], ['Thuê xe 29 chỗ', 'Xe', '', '', '', '']] },
       { k: 'vat', label: 'Ghi chú thuế ở dòng tổng cộng', def: 'đã bao gồm VAT 8%' },
       { k: 'chon', label: 'Đơn vị đề nghị chọn', type: 'select', options: ['Giá thấp nhất', 'Nhà cung cấp 1', 'Nhà cung cấp 2', 'Nhà cung cấp 3'], def: 'Giá thấp nhất' },
       { k: 'lyDo', label: 'Lý do chọn', type: 'textarea', wide: true, def: 'có giá thấp nhất trong 03 báo giá, đáp ứng đủ số lượng, chủng loại, thời gian theo kế hoạch và nằm trong mức dự trù được duyệt' },
-      { k: 'nguoiKy', label: 'Người ký của đơn vị trình' },
+      { k: 'hoTen', label: 'Người lập', me: true },
+      { k: 'nguoiKy', label: 'Lãnh đạo đơn vị ký' },
     ],
     file: (v) => `To_trinh_xet_chon_NCC_${slugFile(S(v, 'dichVu'))}`,
     body: (v) => {
@@ -1031,7 +1036,8 @@ export const FORMS: FormDef[] = [
         + P(`${ncc} ${S(v, 'lyDo').replace(/[.;]$/, '') || dots}.`, { ...B, first: 567, before: 120 })
         + P(`${dv} kính đề nghị Ban Giám hiệu xem xét phê duyệt sử dụng dịch vụ của ${ncc} để cung cấp ${S(v, 'dichVu') || dots} phục vụ ${S(v, 'phucVu') || dots}, giá trị ${g ? `${vnd(g)} đồng (Bằng chữ: ${numberToWords(g)} chẵn)` : dots}.`, { ...B, first: 567 })
         + P('Xin trân trọng cảm ơn!', { ...B, first: 567, keep: true })
-        + layout([[3100, 'PHÊ DUYỆT BGH', ''], [2900, 'PHÒNG KHTC', ''], [3460, dv.toUpperCase(), S(v, 'nguoiKy')]].map(([cw, t, name]) => [cw as number, P(t as string, { b: true, sz: 26, jc: 'center', after: 0, line: 240, keep: true }) + P('', { after: 0, line: 240, keep: true }).repeat(4) + P(name as string, { b: true, sz: 26, jc: 'center', after: 0, line: 240 })] as [number, string]), true).replaceAll('<w:vAlign w:val="center"/>', '<w:vAlign w:val="top"/>');
+        + layout(([[['NGƯỜI', 'LẬP'], S(v, 'hoTen')], [['LÃNH ĐẠO', /^khoa/i.test(dv) ? 'KHOA' : 'ĐƠN VỊ'], S(v, 'nguoiKy')], [['ĐẠI DIỆN', 'PHÒNG KH-TC'], ''], [['BAN GIÁM HIỆU', 'PHÊ DUYỆT'], '']] as [string[], string][])
+          .map(([t, name]) => [Math.floor(TW / 4), t.map((x) => P(x, { b: true, sz: 24, jc: 'center', after: 0, line: 240, keep: true })).join('') + P('(Ký, ghi rõ họ tên)', { i: true, sz: 22, jc: 'center', after: 0, line: 240, keep: true }) + P('', { after: 0, line: 240, keep: true }).repeat(4) + P(name, { b: true, sz: 24, jc: 'center', after: 0, line: 240 })] as [number, string]), true).replaceAll('<w:vAlign w:val="center"/>', '<w:vAlign w:val="top"/>');
     },
   },
 ];
