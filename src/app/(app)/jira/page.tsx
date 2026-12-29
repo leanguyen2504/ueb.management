@@ -19,7 +19,7 @@ import { riskList } from '@/lib/jira/daily';
 
 export const metadata: Metadata = { title: 'Jira của tôi' };
 
-const TABS = ['bao-cao-ngay', 'can-lam', 'cho-toi', 'cho-nguoi-khac', 'da-lam', 'worklog', 'tat-ca', 'bao-cao', 'ket-noi'] as const;
+const TABS = ['can-lam', 'da-lam', 'worklog', 'tat-ca', 'bao-cao', 'ket-noi', 'bao-cao-ngay'] as const;
 type Tab = (typeof TABS)[number];
 export type JiraSearch = { muc?: string; ngay?: string; xem?: string; kieu?: string; ai?: string; nhom?: string; tu?: string; den?: string; loi?: string; ok?: string; nguoi?: string | string[] };
 
@@ -37,6 +37,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
   ]);
   const synced = Boolean(acc?.last_synced_at);
   const fallback: Tab = synced ? 'can-lam' : 'ket-noi';
+  // Link cũ ?muc=cho-toi, ?muc=cho-nguoi-khac: hai mục này nay nằm trong thẻ Việc cần làm (là thẻ mặc định).
   const tab: Tab = TABS.includes(sp.muc as Tab) ? (sp.muc as Tab) : fallback;
   const by = sp.xem === 'thang' ? 'thang' : 'tuan';
   const issues = (issueRows ?? []) as JiraIssueRow[];
@@ -130,16 +131,16 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
       {synced && tab !== 'bao-cao-ngay' && (
         <div className="mb-6 grid gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <section className="card !p-0" aria-label="Việc cần chú ý">
-            <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide muted">Việc cần chú ý</h2>
+            <h2 className="px-4 py-3 text-xs leading-4 font-semibold uppercase tracking-wide muted">Việc cần chú ý</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4">
-              <Kpi href={q({ muc: 'can-lam' })} label="Cần làm" value={todo.length} hint={`${noLog.length} đang làm chưa log tuần này`} />
-              <Kpi href={q({ muc: 'can-lam' })} label="Quá hạn" value={overdue.length} tone={overdue.length ? 'warn' : undefined} hint={soon.length ? `${soon.length} đến hạn trong 7 ngày` : 'Không có việc sắp đến hạn'} />
-              <Kpi href={q({ muc: 'cho-toi' })} label="Đang chờ tôi" value={waitingMe} tone={waitingMe ? 'warn' : undefined} hint={`${onMe.mentions.length} lời nhắc · ${onMe.blockingOthers.length} việc đang chặn`} />
-              <Kpi href={q({ muc: 'cho-nguoi-khac' })} label="Chờ người khác" value={waitingOthers} hint={`${onOthers.blocked.length} bị chặn · ${onOthers.delegated.length} đã giao`} />
+              <Kpi href={`${q({ muc: 'can-lam' })}#can-lam`} label="Cần làm" value={todo.length} hint={`${noLog.length} đang làm chưa log tuần này`} />
+              <Kpi href={overdue.length ? `${q({ muc: 'can-lam', kieu: 'nhom' })}#qua-han` : `${q({ muc: 'can-lam' })}#can-lam`} label="Quá hạn" value={overdue.length} tone={overdue.length ? 'warn' : undefined} hint={soon.length ? `${soon.length} đến hạn trong 7 ngày` : 'Không có việc sắp đến hạn'} />
+              <Kpi href={`${q({ muc: 'can-lam' })}#cho-toi`} label="Đang chờ tôi" value={waitingMe} tone={waitingMe ? 'warn' : undefined} hint={`${onMe.mentions.length} lời nhắc · ${onMe.blockingOthers.length} việc đang chặn`} />
+              <Kpi href={`${q({ muc: 'can-lam' })}#cho-nguoi-khac`} label="Chờ người khác" value={waitingOthers} hint={`${onOthers.blocked.length} bị chặn · ${onOthers.delegated.length} đã giao`} />
             </div>
           </section>
           <section className="card !p-0" aria-label="Kết quả">
-            <h2 className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide muted">Kết quả</h2>
+            <h2 className="px-4 py-3 text-xs leading-4 font-semibold uppercase tracking-wide muted">Kết quả</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3">
               <Kpi href={q({ muc: 'worklog' })} label="Giờ log tuần này" value={fmtHours(hours(totals.weekSec))}
                 hint={`Tuần trước ${fmtHours(hours(totals.lastWeekSec))} · tháng ${fmtHours(hours(totals.monthSec))}`}
@@ -153,10 +154,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
 
       <SectionTabs current={tab} tabs={[
         ...(synced ? [
-          { key: 'bao-cao-ngay', href: q({ muc: 'bao-cao-ngay' }), label: 'Báo cáo ngày', count: risks.length },
-          { key: 'can-lam', href: q({ muc: 'can-lam' }), label: 'Cần làm', count: todo.length },
-          { key: 'cho-toi', href: q({ muc: 'cho-toi' }), label: 'Đang chờ tôi', count: waitingMe },
-          { key: 'cho-nguoi-khac', href: q({ muc: 'cho-nguoi-khac' }), label: 'Chờ người khác', count: waitingOthers },
+          { key: 'can-lam', href: q({ muc: 'can-lam' }), label: 'Việc cần làm', count: todo.length },
           { key: 'da-lam', href: q({ muc: 'da-lam' }), label: 'Đã làm' },
           { key: 'worklog', href: q({ muc: 'worklog' }), label: 'Worklog' },
           { key: 'tat-ca', href: q({ muc: 'tat-ca' }), label: 'Tất cả mã Jira', count: issues.length },
@@ -164,6 +162,7 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
         { key: 'cay', href: '/jira/cay', label: 'Cây công việc' },
         { key: 'bao-cao', href: q({ muc: 'bao-cao' }), label: 'Báo cáo Excel' },
         { key: 'ket-noi', href: q({ muc: 'ket-noi' }), label: 'Kết nối Jira' },
+        ...(synced ? [{ key: 'bao-cao-ngay', href: q({ muc: 'bao-cao-ngay' }), label: 'Báo cáo ngày', count: risks.length }] : []),
       ]} />
 
       {tab === 'bao-cao-ngay' && synced && (
@@ -173,13 +172,6 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
 
       {tab === 'can-lam' && synced && (
         <>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm muted">Việc được giao cho bạn hoặc bạn có log work, chưa xong. Bấm vào một việc để xem chi tiết.</p>
-            <nav className="seg" aria-label="Kiểu hiển thị">
-              <Link href={q({ kieu: 'nhom' })} aria-current={sp.kieu !== 'bang' ? 'page' : undefined}>Theo hạn</Link>
-              <Link href={q({ kieu: 'bang' })} aria-current={sp.kieu === 'bang' ? 'page' : undefined}>Dạng bảng</Link>
-            </nav>
-          </div>
           {handoff.length > 0 && (
             <div id="chua-chuyen" className="mb-4 scroll-mt-20">
               <Panel title="Chưa chuyển người nhận" count={handoff.length}
@@ -202,6 +194,13 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
               </Panel>
             </div>
           )}
+          <SectionHead id="can-lam" title="Cần làm" count={todo.length} note="Việc được giao cho bạn hoặc bạn có log work, chưa xong. Bấm vào một việc để xem chi tiết."
+            right={(
+              <nav className="seg" aria-label="Kiểu hiển thị">
+                <Link href={q({ kieu: 'nhom' })} scroll={false} aria-current={sp.kieu !== 'bang' ? 'page' : undefined}>Theo hạn</Link>
+                <Link href={q({ kieu: 'bang' })} scroll={false} aria-current={sp.kieu === 'bang' ? 'page' : undefined}>Dạng bảng</Link>
+              </nav>
+            )} />
           {noLog.length > 0 && (
             <p className="mb-4 rounded-xl bg-gold-50 px-4 py-2.5 text-sm dark:bg-gold-600/10">
               <b className="text-gold-600 dark:text-gold-500">Chưa log work tuần này:</b>{' '}
@@ -214,35 +213,33 @@ export default async function JiraPage({ searchParams }: { searchParams: Promise
             <div className="card text-sm muted">Không có việc nào đang mở. Tuyệt vời!</div>
           ) : (
             <div className="space-y-3">
-              <Group title="Quá hạn" tone="warn" items={overdue} ctx={ctx} />
+              <Group id="qua-han" title="Quá hạn" tone="warn" items={overdue} ctx={ctx} />
               <Group title="Đến hạn trong 7 ngày" tone="gold" items={soon} ctx={ctx} />
               <Group title="Còn hạn" items={todo.filter((i) => dueState(i, today) === 'later')} ctx={ctx} />
               <Group title="Chưa đặt hạn" items={todo.filter((i) => !i.due_date)} ctx={ctx} closed={todo.length > 15} />
             </div>
           )}
+
+          <SectionHead id="cho-toi" title="Đang chờ tôi" count={waitingMe} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Comment nhắc tên tôi, chưa trả lời" count={onMe.mentions.length} note="Bạn chưa comment lại trên mã việc đó kể từ lời nhắc. Không tính mã việc đã đóng/hoàn thành, hoặc đã được bot Jira Assistant kết luận đạt.">
+              <MentionList items={onMe.mentions} ctx={ctx} empty="Không có lời nhắc nào đang chờ bạn." />
+            </Panel>
+            <Panel title="Việc của tôi đang chặn người khác" count={onMe.blockingOthers.length} note="Người khác đang chờ các việc này xong mới làm tiếp được.">
+              <IssueList items={onMe.blockingOthers} ctx={ctx} empty="Không có việc nào của bạn đang chặn người khác." />
+            </Panel>
+          </div>
+
+          <SectionHead id="cho-nguoi-khac" title="Chờ người khác" count={waitingOthers} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Panel title="Việc của tôi bị việc khác chặn" count={onOthers.blocked.length}>
+              <IssueList items={onOthers.blocked} ctx={ctx} empty="Không có việc nào bị chặn." />
+            </Panel>
+            <Panel title="Việc tôi tạo hoặc theo dõi, người khác đang làm" count={onOthers.delegated.length} note="Xếp theo hạn; mở một việc để xem comment mới nhất và biết cần nhắc ai.">
+              <IssueList items={[...onOthers.delegated].sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))} ctx={ctx} showAssignee empty="Không có việc nào." />
+            </Panel>
+          </div>
         </>
-      )}
-
-      {tab === 'cho-toi' && synced && (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel title="Comment nhắc tên tôi, chưa trả lời" count={onMe.mentions.length} note="Bạn chưa comment lại trên mã việc đó kể từ lời nhắc. Không tính mã việc đã đóng/hoàn thành, hoặc đã được bot Jira Assistant kết luận đạt.">
-            <MentionList items={onMe.mentions} ctx={ctx} empty="Không có lời nhắc nào đang chờ bạn." />
-          </Panel>
-          <Panel title="Việc của tôi đang chặn người khác" count={onMe.blockingOthers.length} note="Người khác đang chờ các việc này xong mới làm tiếp được.">
-            <IssueList items={onMe.blockingOthers} ctx={ctx} empty="Không có việc nào của bạn đang chặn người khác." />
-          </Panel>
-        </div>
-      )}
-
-      {tab === 'cho-nguoi-khac' && synced && (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel title="Việc của tôi bị việc khác chặn" count={onOthers.blocked.length}>
-            <IssueList items={onOthers.blocked} ctx={ctx} empty="Không có việc nào bị chặn." />
-          </Panel>
-          <Panel title="Việc tôi tạo hoặc theo dõi, người khác đang làm" count={onOthers.delegated.length} note="Xếp theo hạn; mở một việc để xem comment mới nhất và biết cần nhắc ai.">
-            <IssueList items={[...onOthers.delegated].sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))} ctx={ctx} showAssignee empty="Không có việc nào." />
-          </Panel>
-        </div>
       )}
 
       {tab === 'da-lam' && synced && (() => {
@@ -424,6 +421,19 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
+// Tiêu đề từng phần trong thẻ Việc cần làm; các ô "Việc cần chú ý" nhảy tới đây theo id.
+function SectionHead({ id, title, count, note, right }: { id: string; title: string; count: number; note?: string; right?: React.ReactNode }) {
+  return (
+    <div id={id} className="mb-3 mt-8 flex scroll-mt-20 flex-wrap items-center justify-between gap-2 first:mt-0">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold">{title}<span className="ml-2 text-sm font-normal tabular-nums muted">{count}</span></h2>
+        {note && <p className="text-sm muted">{note}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
 function Panel({ title, note, count, right, children }: { title: string; note?: React.ReactNode; count?: number; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="card">
@@ -491,10 +501,10 @@ const TONE = {
   none: 'border-l-slate-200 dark:border-l-slate-700',
 };
 
-function Group({ title, items, ctx, tone, closed }: { title: string; items: JiraIssueRow[]; ctx: RowCtx; tone?: 'warn' | 'gold'; closed?: boolean }) {
+function Group({ id, title, items, ctx, tone, closed }: { id?: string; title: string; items: JiraIssueRow[]; ctx: RowCtx; tone?: 'warn' | 'gold'; closed?: boolean }) {
   if (!items.length) return null;
   return (
-    <details open={!closed} className={`group/g card border-l-4 !py-3 ${TONE[tone ?? 'none']}`}>
+    <details id={id} open={!closed} className={`group/g card scroll-mt-20 border-l-4 !py-3 ${TONE[tone ?? 'none']}`}>
       <summary className="flex cursor-pointer list-none items-center gap-2">
         <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open/g:rotate-90" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         <h2 className="font-semibold">{title}</h2>
