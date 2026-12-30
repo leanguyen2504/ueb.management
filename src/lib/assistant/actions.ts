@@ -10,7 +10,7 @@ import { meetingAnchor } from '@/lib/meeting-anchor';
 import { areasOf, isMyCalendarMeeting, loadAreas, loadMeetings } from '@/lib/meetings';
 import { getSession } from '@/lib/session';
 import type { AppAlert, Booking, CalEvent, Profile, Task } from '@/lib/types';
-import { detectIntent, matchFaq, matchScore, meetingSpan, searchTerms, SUGGESTIONS, type Answer, type AnswerItem } from './intents';
+import { detectIntent, matchGuide, matchScore, meetingSpan, nearGuide, relatedAsks, searchTerms, SUGGESTIONS, type Answer, type AnswerItem, type GuideHit } from './intents';
 
 const MAX = 8;
 type Ctx = { supabase: SupabaseClient; userId: string; profile: Profile; today: string };
@@ -41,10 +41,7 @@ export async function askAssistant(question: string): Promise<Answer> {
 async function answer(q: string, c: Ctx): Promise<Answer> {
   const { today } = c;
   switch (detectIntent(q)) {
-    case 'faq': {
-      const f = matchFaq(q)!;
-      return { title: f.q, text: f.a, items: [], link: f.link, source: 'Nguồn: trang Hướng dẫn sử dụng.' };
-    }
+    case 'guide': return guideAnswer(matchGuide(q)!);
     case 'today': {
       const [work, cal] = await Promise.all([openWork(c, today), calendar(c, today, today)]);
       // Hạn hôm nay và lịch trong ngày đứng trước, để không bị danh sách việc quá hạn dài che mất.
@@ -79,17 +76,28 @@ async function answer(q: string, c: Ctx): Promise<Answer> {
         link: { label: 'Mở Lịch', href: `/lich?xem=${from === to ? 'ngay' : 'tuan'}&ngay=${from}` }, source: 'Nguồn: lịch nhóm bạn tham gia, lịch cá nhân, lịch hẹn và cuộc họp có tên bạn hoặc nhóm của bạn.' };
     }
     case 'approvals': return approvals(c);
-    case 'procedure': return (await procedure(q, c, 1)) ?? {
+    case 'procedure': return (await procedure(q, c, 1)) ?? fallback(q, {
       title: 'Chưa tìm thấy quy trình phù hợp', text: 'Bạn thử ghi rõ tên thủ tục, ví dụ “thủ tục nghỉ phép”, hoặc xem danh sách ở trang Hành chính.', items: [],
       link: { label: 'Mở Hành chính', href: '/hanh-chinh' }, source: 'Nguồn: quy trình và thư viện văn bản ở trang Hành chính.',
-    };
-    default: return (await procedure(q, c, 3)) ?? {
-      title: 'Mình chưa hiểu câu hỏi này',
-      text: `Trợ lý không tự đoán. Bạn thử hỏi: ${SUGGESTIONS.map((x) => `“${x}”`).join(', ')}.`, items: [],
+    });
+    default: return (await procedure(q, c, 3)) ?? fallback(q, {
+      title: 'Mình chưa hiểu câu hỏi này', text: 'Trợ lý không tự đoán. Bạn thử một câu gần giống bên dưới, hoặc chọn câu hỏi theo chủ đề.', items: [], asks: SUGGESTIONS.slice(0, 4),
       link: q.length >= 2 ? { label: 'Tìm từ này trên toàn web', href: `/tim?q=${encodeURIComponent(q.slice(0, 100))}` } : undefined,
       source: 'Trợ lý chỉ trả lời từ dữ liệu bạn được phép xem.',
-    };
+    });
   }
+}
+
+const guideAnswer = (g: GuideHit): Answer => ({
+  title: g.q, text: g.a || undefined, items: (g.points ?? []).map((text) => ({ text })), link: { label: g.open, href: g.href }, asks: relatedAsks(g),
+  source: 'Nguồn: trang Hướng dẫn sử dụng.',
+});
+
+// Không khớp chắc chắn: gần nghĩa rõ rệt thì trả lời, không thì chỉ gợi ý các câu gần giống.
+function fallback(q: string, none: Answer): Answer {
+  const near = nearGuide(q);
+  if (near[0]?.score >= 4 && near[0].score > (near[1]?.score ?? 0)) return guideAnswer(near[0].hit);
+  return near.length ? { ...none, asks: near.slice(0, 4).map((x) => x.hit.q) } : none;
 }
 
 // Việc và mã Jira chưa xong giao cho tôi, có hạn trong [from, to]; việc gắn mã Jira chỉ hiện một dòng.
