@@ -102,7 +102,9 @@ export function TaskGantt({
   const dayW = mini ? 0 : scale === 'tuan' ? 32 : 9;
   // Điện thoại: cột tên hẹp lại và cuộn sát hôm nay hơn để còn chỗ cho thanh thời gian.
   const narrow = useSyncExternalStore(onNarrow, isNarrow, () => false);
-  const leftW = mini ? 240 : narrow ? 140 : 260;
+  const leftW = narrow ? 140 : 260;
+  // Bản thu nhỏ: cột tên giãn theo khung (% tính trên bề rộng cả bảng) để đọc được tên việc.
+  const leftCss = mini ? 'clamp(150px, 36%, 520px)' : `${leftW}px`;
   const back = narrow ? 2 : 7;
 
   // Ngày đã đổi trên máy (chờ máy chủ lưu) đè lên dữ liệu gốc.
@@ -320,8 +322,9 @@ export function TaskGantt({
           else top.push({ s: n, n: 1, label: `Tháng ${Number(d.slice(5, 7))}/${d.slice(0, 4)}` });
         }
         if (mini) {
-          if (dow(n) === 0) top.push({ s: n, n: 7, label: `Tuần ${dm(n)}` });
-          bottom.push({ s: n, n: 1, label: WD[dow(n)].replace('T', ''), weekend: dow(n) >= 5, today: n === t0 });
+          // Điện thoại: ô ngày quá hẹp, chỉ ghi ngày đầu tuần và hôm nay.
+          if (dow(n) === 0) top.push({ s: n, n: 7, label: narrow ? dm(n) : `Tuần ${dm(n)}` });
+          bottom.push({ s: n, n: 1, label: narrow && n !== t0 ? '' : WD[dow(n)].replace('T', ''), weekend: dow(n) >= 5, today: n === t0 });
         } else bottom.push({ s: n, n: 1, label: `${Number(d.slice(8))}`, weekend: dow(n) >= 5, today: n === t0 });
       } else {
         const last = top[top.length - 1];
@@ -331,10 +334,10 @@ export function TaskGantt({
       }
     }
     return { top, bottom };
-  }, [from, to, scale, mini, t0]);
+  }, [from, to, scale, mini, t0, narrow]);
 
   const showToday = t0 >= from && t0 <= to;
-  const todayLeft = mini ? `calc(${leftW}px + (100% - ${leftW}px) * ${(t0 - from + 0.5) / days})` : `${leftW + (t0 - from + 0.5) * dayW}px`;
+  const todayLeft = mini ? `calc(${leftCss} + (100% - ${leftCss}) * ${(t0 - from + 0.5) / days})` : `${leftW + (t0 - from + 0.5) * dayW}px`;
 
   // Cuộn tới hôm nay khi mở bản đầy đủ.
   const didScroll = useRef(false);
@@ -352,7 +355,7 @@ export function TaskGantt({
   }, [narrow]);
 
   const empty = !rows.length;
-  const rowH = mini ? 30 : 34;
+  const rowH = 34;
 
   return (
     <div>
@@ -401,7 +404,7 @@ export function TaskGantt({
           <div className="relative" style={{ width: mini ? '100%' : leftW + (width ?? 0) }}>
             {/* Đầu cột */}
             <div className="sticky top-0 z-20 flex border-b border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="sticky left-0 z-10 flex shrink-0 items-end border-r border-slate-200 bg-white px-3 pb-1.5 font-semibold muted dark:border-slate-800 dark:bg-slate-900" style={{ width: leftW }}>
+              <div className="sticky left-0 z-10 flex shrink-0 items-end border-r border-slate-200 bg-white px-3 pb-1.5 font-semibold muted dark:border-slate-800 dark:bg-slate-900" style={{ width: leftCss }}>
                 {flat ? 'Việc cần làm' : 'Nhóm / việc'}
               </div>
               <div className="relative min-w-0 flex-1" style={{ width }}>
@@ -414,7 +417,7 @@ export function TaskGantt({
                 )}
                 <div className="relative h-6">
                   {header.bottom.map((h) => (
-                    <div key={h.s} className={`absolute top-0 h-full truncate border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
+                    <div key={h.s} className={`absolute top-0 h-full overflow-hidden whitespace-nowrap border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
                   ))}
                 </div>
               </div>
@@ -430,7 +433,7 @@ export function TaskGantt({
               const key = r.kind === 'group' ? `g:${r.g.id}` : `t:${r.t.id}`;
               return (
                 <div key={key} className={`flex border-b border-slate-100 dark:border-slate-800 ${r.kind === 'group' ? 'bg-slate-50/70 dark:bg-slate-800/30' : ''}`} style={{ height: rowH }}>
-                  <div className={`sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-slate-200 pr-2 text-sm dark:border-slate-800 ${r.kind === 'group' ? 'bg-slate-50 dark:bg-slate-900' : 'bg-white dark:bg-slate-900'}`} style={{ width: leftW, paddingLeft: 8 + r.depth * 14 }}>
+                  <div className={`sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-slate-200 pr-2 text-sm dark:border-slate-800 ${r.kind === 'group' ? 'bg-slate-50 dark:bg-slate-900' : 'bg-white dark:bg-slate-900'}`} style={{ width: leftCss, paddingLeft: 8 + r.depth * 14 }}>
                     {r.kind === 'group' ? (
                       <>
                         <button type="button" onClick={() => toggle(r.g.id)} className="w-4 shrink-0 text-xs muted hover:text-slate-900 dark:hover:text-white" aria-label={toggled.has(r.g.id) ? 'Thu gọn' : 'Mở ra'}>
@@ -514,7 +517,7 @@ function TaskBar({
   // Bản thu nhỏ: việc quá hạn kết thúc trước khung thì hiện dấu ở mép trái.
   if (e0 < from) {
     return overdue ? (
-      <span className="absolute inset-y-0 left-1 flex items-center">
+      <span className="absolute inset-y-0 left-1 z-[6] flex items-center">
         <span className="rounded bg-red-100 px-1.5 text-[11px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-300" title={`${t.title}: quá hạn từ ${dm(r.e)}`}>◂ quá hạn {dm(r.e)}</span>
       </span>
     ) : null;
@@ -527,7 +530,7 @@ function TaskBar({
   return (
     <>
       <div
-        className={`group absolute top-1/2 -translate-y-1/2 rounded ${mini ? 'h-3' : 'h-5'} ${BAR[t.status]} ${overdue ? 'ring-2 ring-red-500 ring-offset-1 dark:ring-offset-slate-900' : ''} ${drag ? 'cursor-grab touch-none active:cursor-grabbing' : ''} ${dragging ? 'opacity-80 shadow-lg' : ''}`}
+        className={`group absolute top-1/2 -translate-y-1/2 rounded ${mini ? 'h-4' : 'h-5'} ${BAR[t.status]} ${overdue ? 'ring-2 ring-red-500 ring-offset-1 dark:ring-offset-slate-900' : ''} ${drag ? 'cursor-grab touch-none active:cursor-grabbing' : ''} ${dragging ? 'opacity-80 shadow-lg' : ''}`}
         style={{ left: pct(s), width: `max(${((e - s + 1) / days) * 100}%, 6px)` }}
         title={tip}
         onPointerDown={begin(t, r.s, r.e, 'move')}
