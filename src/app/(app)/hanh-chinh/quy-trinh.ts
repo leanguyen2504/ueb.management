@@ -465,7 +465,7 @@ export const PROCEDURES: Procedure[] = [
         title: 'Lập tờ trình xét chọn nhà cung cấp',
         who: 'Đơn vị → lãnh đạo duyệt',
         only: 'Hợp đồng từ 10 triệu đồng',
-        detail: ['Lập bảng so sánh 03 báo giá, nêu lý do chọn. Tờ trình có bốn ô ký: Người lập, Lãnh đạo Khoa, Đại diện Phòng KH-TC, Ban Giám hiệu phê duyệt.', 'Ngày tờ trình sau ngày báo giá và trước ngày ký hợp đồng.'],
+        detail: ['Lập bảng so sánh 03 báo giá, nêu lý do chọn. Tờ trình có năm ô ký: Người lập, Lãnh đạo Khoa, Phòng KH-TC (người nhận), Kế toán trưởng, Ban Giám hiệu phê duyệt.', 'Ngày tờ trình sau ngày báo giá và trước ngày ký hợp đồng.'],
         docs: ['Tờ trình xét chọn nhà cung cấp', '03 báo giá'],
         forms: [{ label: 'Mẫu Tờ trình xét chọn (điền trên web)', href: '/soan-thao/template?loai=to-trinh-xet-chon' }, { label: 'Tải bản trống Tờ trình xét chọn (Word)', href: '/mau/Mau_To_trinh_xet_chon_nha_cung_cap.docx' }],
         next: 'Tờ trình đã được ký duyệt.',

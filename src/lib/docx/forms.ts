@@ -977,7 +977,7 @@ export const FORMS: FormDef[] = [
   },
   {
     key: 'to-trinh-xet-chon', label: 'Tờ trình (biên bản) xét chọn nhà cung cấp', group: 'Tài chính',
-    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, bốn ô ký (Người lập, Lãnh đạo Khoa, Đại diện Phòng KH-TC, Ban Giám hiệu phê duyệt). Bắt buộc với hợp đồng từ 10 triệu đồng.',
+    note: 'Còn gọi là biên bản xét chọn. Theo mẫu Tờ trình đề nghị lựa chọn đơn vị cung cấp dịch vụ của Khoa Kinh tế Phát triển: một bảng so sánh 03 nhà cung cấp, năm ô ký (Người lập, Lãnh đạo Khoa, Phòng KH-TC, Kế toán trưởng, Ban Giám hiệu phê duyệt). Bắt buộc với hợp đồng từ 10 triệu đồng.',
     guide: [
       'Ngày tờ trình sau ngày của 03 báo giá và trước ngày ký hợp đồng.',
       'Tên công ty, đơn giá, số lượng chép đúng theo từng báo giá; ô giá nhập thành tiền của cả dòng.',
@@ -1036,8 +1036,8 @@ export const FORMS: FormDef[] = [
         + P(`${ncc} ${S(v, 'lyDo').replace(/[.;]$/, '') || dots}.`, { ...B, first: 567, before: 120 })
         + P(`${dv} kính đề nghị Ban Giám hiệu xem xét phê duyệt sử dụng dịch vụ của ${ncc} để cung cấp ${S(v, 'dichVu') || dots} phục vụ ${S(v, 'phucVu') || dots}, giá trị ${g ? `${vnd(g)} đồng (Bằng chữ: ${numberToWords(g)} chẵn)` : dots}.`, { ...B, first: 567 })
         + P('Xin trân trọng cảm ơn!', { ...B, first: 567, keep: true })
-        + layout(([[['NGƯỜI', 'LẬP'], S(v, 'hoTen')], [['LÃNH ĐẠO', /^khoa/i.test(dv) ? 'KHOA' : 'ĐƠN VỊ'], S(v, 'nguoiKy')], [['ĐẠI DIỆN', 'PHÒNG KH-TC'], ''], [['BAN GIÁM HIỆU', 'PHÊ DUYỆT'], '']] as [string[], string][])
-          .map(([t, name]) => [Math.floor(TW / 4), t.map((x) => P(x, { b: true, sz: 24, jc: 'center', after: 0, line: 240, keep: true })).join('') + P('(Ký, ghi rõ họ tên)', { i: true, sz: 22, jc: 'center', after: 0, line: 240, keep: true }) + P('', { after: 0, line: 240, keep: true }).repeat(4) + P(name, { b: true, sz: 24, jc: 'center', after: 0, line: 240 })] as [number, string]), true).replaceAll('<w:vAlign w:val="center"/>', '<w:vAlign w:val="top"/>');
+        + layout(([[['NGƯỜI', 'LẬP'], S(v, 'hoTen')], [['LÃNH ĐẠO', /^khoa/i.test(dv) ? 'KHOA' : 'ĐƠN VỊ'], S(v, 'nguoiKy')], [['PHÒNG KH-TC', '(NGƯỜI NHẬN)'], ''], [['KẾ TOÁN', 'TRƯỞNG'], ''], [['BAN GIÁM HIỆU', 'PHÊ DUYỆT'], '']] as [string[], string][])
+          .map(([t, name], i) => [[1754, 1850, 1950, 1750, 2050][i], t.map((x) => P(x, { b: true, sz: 22, jc: 'center', after: 0, line: 240, keep: true })).join('') + P('(Ký, ghi rõ họ tên)', { i: true, sz: 18, jc: 'center', after: 0, line: 240, keep: true }) + P('', { after: 0, line: 240, keep: true }).repeat(4) + P(name, { b: true, sz: 24, jc: 'center', after: 0, line: 240 })] as [number, string]), true).replaceAll('<w:vAlign w:val="center"/>', '<w:vAlign w:val="top"/>');
     },
   },
 ];
