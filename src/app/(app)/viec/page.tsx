@@ -189,12 +189,40 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
   const byStatus = (s: TaskStatus) => list.filter((t) => t.status === s);
   const counts = (['todo', 'doing', 'review'] as TaskStatus[]).map((s) => [s, byStatus(s).length] as const);
 
+  // Cột phải. Trên điện thoại nằm cuối trang.
+  const aside = (
+    <aside className="order-last space-y-4 lg:order-none">
+      <section id="tao-viec" className="card scroll-mt-20">
+        <h2 className="mb-3 text-lg font-semibold">Tạo việc nhanh</h2>
+        <TaskForm groups={groupOptions} self={userId} />
+        <p className="mt-2 text-xs muted">Việc tạo ở đây giao cho chính bạn. Chọn &quot;Cá nhân&quot; cho việc riêng; để giao cho người khác, tạo việc trong trang của nhóm.</p>
+      </section>
+      <section className="card">
+        <h2 className="mb-3 text-lg font-semibold">Thêm lịch</h2>
+        <EventForm groups={groupOptions} personal />
+      </section>
+      <section className="card">
+        <h2 className="mb-1 text-lg font-semibold">Dự án cá nhân</h2>
+        <p className="mb-3 text-xs muted">Gom việc riêng theo dự án, ví dụ nghiên cứu khoa học, luận án. Chỉ bạn thấy.</p>
+        {personal.length > 0 && (
+          <ul className="mb-3 flex flex-wrap gap-1.5 text-sm">
+            {personalOptions.map((o) => (
+              <li key={o.id}><Link href={`/nhom/${o.id}`} className="chip hover:underline">{o.label}</Link></li>
+            ))}
+          </ul>
+        )}
+        <PersonalProjectForm />
+        {!personalRoot && <p className="mt-2 text-xs text-orange-600">Chưa tạo được mục Cá nhân, hãy tải lại trang.</p>}
+      </section>
+    </aside>
+  );
+
   return (
     <>
       <PageHead title="Việc" sub="Việc của bạn trong các nhóm và trong mục Cá nhân (chỉ bạn thấy). Tự đặt hạn, lịch và theo dõi tiến độ." />
       {tb && <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{tb}</p>}
       {loi && <p role="alert" className="mb-4 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:bg-orange-950 dark:text-orange-300">{loi}</p>}
-      <div className="mb-5 flex items-start gap-3">
+      <div data-trang-rong className="mb-5 flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <nav className="seg" aria-label="Lọc việc">
           {TABS.map(([k, l]) => (
@@ -231,11 +259,12 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
         </section>
       ) : (
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-4">
-          {xem === 'tien-do' ? (
-            <Progress tasks={list} label={label} me={userId} deleteState={deleteState} back={back} canEdit={canEditTask} people={peopleFor} projects={projectsFor} jira={jira}
+        {xem === 'tien-do' ? (
+            <Progress aside={aside} tasks={list} label={label} me={userId} deleteState={deleteState} back={back} canEdit={canEditTask} people={peopleFor} projects={projectsFor} jira={jira}
               gantt={gantt && <TaskGantt mini tasks={gantt.tasks} groups={gantt.groups} today={gantt.today} me={userId} fullHref={href('gantt', nhomValue)} />} />
-          ) : (
+        ) : (
+          <>
+          <div className="min-w-0 space-y-4">
             <section className="card">
               <TaskList
                 tasks={list}
@@ -253,40 +282,19 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                 empty={filterIds ? 'Không có việc nào trong nhóm, dự án đã chọn.' : xem === 'da-giao' ? 'Bạn chưa giao việc nào đang mở.' : xem === 'xong' ? 'Chưa có việc hoàn thành.' : 'Bạn không có việc nào đang mở. Tạo việc cá nhân ở khung bên cạnh.'}
               />
             </section>
-          )}
-        </div>
-        <aside className="space-y-4">
-          <section id="tao-viec" className="card scroll-mt-20">
-            <h2 className="mb-3 text-lg font-semibold">Tạo việc nhanh</h2>
-            <TaskForm groups={groupOptions} self={userId} />
-            <p className="mt-2 text-xs muted">Việc tạo ở đây giao cho chính bạn. Chọn &quot;Cá nhân&quot; cho việc riêng; để giao cho người khác, tạo việc trong trang của nhóm.</p>
-          </section>
-          <section className="card">
-            <h2 className="mb-3 text-lg font-semibold">Thêm lịch</h2>
-            <EventForm groups={groupOptions} personal />
-          </section>
-          <section className="card">
-            <h2 className="mb-1 text-lg font-semibold">Dự án cá nhân</h2>
-            <p className="mb-3 text-xs muted">Gom việc riêng theo dự án, ví dụ nghiên cứu khoa học, luận án. Chỉ bạn thấy.</p>
-            {personal.length > 0 && (
-              <ul className="mb-3 flex flex-wrap gap-1.5 text-sm">
-                {personalOptions.map((o) => (
-                  <li key={o.id}><Link href={`/nhom/${o.id}`} className="chip hover:underline">{o.label}</Link></li>
-                ))}
-              </ul>
-            )}
-            <PersonalProjectForm />
-            {!personalRoot && <p className="mt-2 text-xs text-orange-600">Chưa tạo được mục Cá nhân, hãy tải lại trang.</p>}
-          </section>
-        </aside>
+          </div>
+          {aside}
+          </>
+        )}
       </div>
       )}
     </>
   );
 }
 
-// Bảng tiến độ theo nhóm/dự án: tỷ lệ xong, quá hạn, gấp, hạn gần nhất; rồi danh sách việc cần xử lý.
-function Progress({ tasks, label, me, deleteState, back, canEdit, people, projects, jira, gantt }: { gantt?: ReactNode; projects?: (t: Task) => { id: string; label: string }[] | undefined; tasks: Task[]; label: (id: string) => string; me: string; deleteState: (t: Task) => 'delete' | 'request' | 'pending'; back: string; canEdit: (t: Task) => boolean; people: (t: Task) => { id: string; label: string }[] | undefined; jira: { briefs: Map<string, JiraBrief>; base: string | null; canSet: (t: Task) => boolean } }) {
+// Tab Tiến độ, là các ô của lưới 2 cột: số liệu và việc cần làm trước bên trái, `aside` bên phải;
+// Gantt 4 tuần và bảng theo nhóm/dự án nằm dưới, trải hết bề rộng.
+function Progress({ tasks, label, me, deleteState, back, canEdit, people, projects, jira, gantt, aside }: { gantt?: ReactNode; aside: ReactNode; projects?: (t: Task) => { id: string; label: string }[] | undefined; tasks: Task[]; label: (id: string) => string; me: string; deleteState: (t: Task) => 'delete' | 'request' | 'pending'; back: string; canEdit: (t: Task) => boolean; people: (t: Task) => { id: string; label: string }[] | undefined; jira: { briefs: Map<string, JiraBrief>; base: string | null; canSet: (t: Task) => boolean } }) {
   const today = vnDay();
   const soon = addDays(today, 3);
   const week = addDays(today, 7);
@@ -312,9 +320,10 @@ function Progress({ tasks, label, me, deleteState, back, canEdit, people, projec
   const attention = sortTasks(open.filter((t) => (t.assignee_id === me || !t.assignee_id) && (taskTier(t, today) < 3 || (t.due_date && t.due_date <= week))), today);
   const first = open.filter((t) => taskTier(t, today) === 0).length;
 
-  if (!total) return <section className="card"><p className="text-sm muted">Chưa có việc nào để theo dõi.</p></section>;
+  if (!total) return <><section className="card self-start"><p className="text-sm muted">Chưa có việc nào để theo dõi.</p></section>{aside}</>;
   return (
     <>
+      <div className="min-w-0 space-y-4">
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([
           ['Quan trọng và gấp', first, first ? 'text-red-700 dark:text-red-300' : ''],
@@ -332,13 +341,15 @@ function Progress({ tasks, label, me, deleteState, back, canEdit, people, projec
         <h2 className="mb-3 text-lg font-semibold">Cần làm trước</h2>
         <TaskList tiers tasks={attention} name={() => 'Bạn'} groupName={label} showProgress me={me} deleteState={deleteState} back={back} canEdit={canEdit} people={people} projects={projects} jira={jira} empty="Không có việc quan trọng, quá hạn hay sắp đến hạn." />
       </section>
+      </div>
+      {aside}
       {gantt && (
-        <section className="card">
+        <section className="card min-w-0 lg:col-span-2">
           <h2 className="mb-3 text-lg font-semibold">Việc cần làm trong 4 tuần tới</h2>
           {gantt}
         </section>
       )}
-      <section className="card overflow-x-auto">
+      <section className="card min-w-0 overflow-x-auto lg:col-span-2">
         <h2 className="mb-3 text-lg font-semibold">Theo nhóm, dự án</h2>
         <table className="w-full text-sm">
           <thead className="text-left text-xs muted">

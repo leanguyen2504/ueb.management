@@ -113,7 +113,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <form action={signOut}><button role="menuitem" className="menu-item muted">Đăng xuất</button></form>
           </TopMenu>
         </header>
-        <main id="noi-dung" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:px-7 md:pb-10 md:pt-7">{children}</main>
+        {/* Trang có phần tử data-trang-rong (ví dụ Việc, có biểu đồ Gantt) được dùng bề rộng lớn hơn. */}
+        <main id="noi-dung" className="mx-auto w-full max-w-6xl flex-1 has-[[data-trang-rong]]:max-w-[1720px] px-4 pb-28 pt-5 md:px-7 md:pb-10 md:pt-7">{children}</main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-slate-800 dark:bg-slate-900" aria-label="Điều hướng nhanh">
         <NavLinks items={items} variant="bottom" />
