@@ -6,6 +6,7 @@ import { ProfileCard } from '@/components/ProfileCard';
 import { ProfileForm } from './ProfileForm';
 import { AvatarForm } from './AvatarForm';
 import { ProfileLinksForm } from './ProfileLinksForm';
+import { CommonWorkspaceCard } from './CommonWorkspaceCard';
 import { signOut } from '@/app/dang-nhap/actions';
 import { loadProfileExtras } from '@/lib/profile-data';
 
@@ -26,6 +27,7 @@ export default async function AccountPage() {
         <div className="space-y-4">
           <AvatarForm hasAvatar={Boolean(extras.avatarUrl)} />
           <ProfileForm profile={profile} />
+          <CommonWorkspaceCard supabase={supabase} userId={userId} />
           <ProfileLinksForm links={extras.links} />
           {ctx.is_admin && (
             <p className="text-sm"><Link href="/quan-tri/lich-google" className="text-brand-700 underline dark:text-brand-300">Cấu hình lịch Google dùng chung</Link></p>

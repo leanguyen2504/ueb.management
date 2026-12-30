@@ -23,6 +23,7 @@ Web app tiếng Việt để Hiệu trưởng và tổ thư ký theo dõi nhóm,
 - [Vận hành](docs/van-hanh.md): mời người dùng, khóa tài khoản, xem nhật ký, sao lưu.
 - [Jira của tôi](docs/jira.md): mỗi người xem dữ liệu Jira của chính mình (worklog, sản phẩm đã nộp, giờ quy đổi, mã việc liên quan, comment nhắc tên).
 - [Soạn thảo](docs/soan-thao.md): rà soát thể thức file Word theo Nghị định 30/2020, ghi chú nhanh, tạo khung văn bản.
+- [Công cụ nghiên cứu](docs/nghien-cuu.md): bản gọn, dùng chung dữ liệu với Common Workspace.
 - [Google Calendar](docs/google-calendar.md): đọc lịch Google dùng chung (ví dụ lịch tuần BGH), cách cấp quyền và bật/tắt module.
 
 ## Chạy trên máy
