@@ -22,4 +22,5 @@
 ## Hồ sơ nghề nghiệp (`/tai-khoan`)
 
 - Kinh nghiệm, học vấn, dự án, chứng chỉ, giải thưởng, điểm thi, ngoại ngữ, kỹ năng. Đọc, ghi qua hàm `ho_so_cv`, `luu_ho_so_cv`, `xoa_muc_ho_so_cv`.
+- Mỗi phần có nhãn **Đồng nghiệp xem được** hoặc **Chỉ mình bạn thấy** (`src/components/AiThay.tsx`). Thêm phần thông tin cá nhân mới thì gắn nhãn này.
 - Hồ sơ lưu ở UEB: đồng nghiệp đã đăng nhập xem được. Hồ sơ lấy từ Common Workspace: chỉ chính chủ thấy trên web UEB, và chỉ xóa mục được bên Common Workspace.

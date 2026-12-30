@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from 'react';
 import { CvLine } from '@/components/CvList';
+import { AiThay } from '@/components/AiThay';
 import { FormMessage, keepOnError, type FormState } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
 import { CV_SECTIONS, cvItems, cvLines, cvSkills, str, type Cv, type CvField, type CvItem, type CvSection } from '@/lib/ho-so-cv';
@@ -76,7 +77,7 @@ export function CvEditor({ data }: { data: Cv }) {
   return (
     <section className="card space-y-4">
       <div>
-        <h2 className="font-semibold">Hồ sơ nghề nghiệp</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Hồ sơ nghề nghiệp</h2><AiThay rieng={cw} /></div>
         <p className="mt-1 text-sm muted">{cw
           ? 'Dữ liệu chính ở Common Workspace, sửa ở đây là sửa thẳng bên đó. Chỉ bạn thấy phần này trên web UEB. Muốn xóa mục thì xóa bên Common Workspace.'
           : 'Bạn tự thêm, sửa, xóa. Đồng nghiệp đã đăng nhập xem được phần này trên hồ sơ của bạn.'}</p>

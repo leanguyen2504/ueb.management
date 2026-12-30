@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
 import { ProfileCard } from '@/components/ProfileCard';
+import { AiThay } from '@/components/AiThay';
 import { ProfileForm } from './ProfileForm';
 import { AvatarForm } from './AvatarForm';
 import { ProfileLinksForm } from './ProfileLinksForm';
@@ -20,9 +21,14 @@ export default async function AccountPage() {
     <>
       <PageHead
         title="Hồ sơ cá nhân"
-        sub="Đồng nghiệp đã đăng nhập xem được hồ sơ này. Vai trò và quyền do quản trị hệ thống, Trưởng nhóm và Văn thư cấp."
+        sub="Vai trò và quyền do quản trị hệ thống, Trưởng nhóm và Văn thư cấp."
         actions={<Link href={`/nguoi/${userId}`} className="btn-secondary">Xem như người khác thấy</Link>}
       />
+      <div className="card mb-4 space-y-2 text-sm">
+        <p className="font-semibold">Ai xem được thông tin của bạn?</p>
+        <p className="flex flex-wrap items-center gap-2"><AiThay /> Mọi người đã đăng nhập web này đều thấy. Đừng ghi thông tin riêng tư vào đây.</p>
+        <p className="flex flex-wrap items-center gap-2"><AiThay rieng /> Người khác không thấy, kể cả quản trị. Ví dụ: công trình trong Công cụ nghiên cứu.</p>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
           <ProfileCard profile={profile} isMe {...extras} />

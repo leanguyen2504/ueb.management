@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { FormMessage, type FormState } from '@/components/FormMessage';
 import { FileLink } from '@/components/FileLink';
+import { AiThay } from '@/components/AiThay';
 import { PROFILE_FILE_ACCEPT, PROFILE_FILE_MAX, fileHref, fileSize, hostOf, linkTitle, type ProfileLink } from '@/lib/profile-links';
 import { addProfileLink, attachProfileFiles, moveProfileLink, prepareProfileUpload, removeProfileLink } from './actions';
 
@@ -183,12 +184,12 @@ export function ProfileLinksForm({ links }: { links: ProfileLink[] }) {
   return (
     <section className="card space-y-5">
       <div className="space-y-3">
-        <h2 className="font-semibold">Trang cá nhân</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Trang cá nhân</h2><AiThay /></div>
         <ItemList items={pages} empty="Chưa có liên kết nào." />
         <PageLinkForm />
       </div>
       <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-        <h2 className="font-semibold">File hồ sơ (CV…)</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">File hồ sơ (CV…)</h2><AiThay /></div>
         <ItemList items={docs} empty="Chưa có file hồ sơ nào." />
         <DocDropBox />
       </div>

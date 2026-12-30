@@ -4,13 +4,15 @@ import { useActionState } from 'react';
 import { updateProfile } from './actions';
 import { FormMessage } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
+import { AiThay } from '@/components/AiThay';
 import type { Profile } from '@/lib/types';
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState(updateProfile, null);
   return (
     <form action={action} className="card space-y-3">
-      <h2 className="font-semibold">Sửa hồ sơ</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Sửa hồ sơ</h2><AiThay /></div>
+      <p className="text-xs muted">Mọi ô trong phần này, kể cả điện thoại, đều hiện cho đồng nghiệp đã đăng nhập. Không muốn cho xem thì để trống.</p>
       <div><label className="label" htmlFor="p-name">Họ tên</label><input id="p-name" name="full_name" required maxLength={120} defaultValue={profile.full_name} className="input" /></div>
       <div className="grid gap-3 md:grid-cols-2">
         <div><label className="label" htmlFor="p-pos">Chức vụ</label><input id="p-pos" name="position" maxLength={120} defaultValue={profile.position ?? ''} className="input" /></div>

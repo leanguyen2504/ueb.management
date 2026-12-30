@@ -13,7 +13,7 @@ const START: { title: string; text: string; href: string; open: string }[] = [
   { title: 'Xem việc hôm nay', text: 'Trang Hôm nay gom việc đến hạn, lịch trong ngày và các cảnh báo cần xử lý.', href: '/', open: 'Mở Hôm nay' },
   { title: 'Tạo việc đầu tiên', text: 'Bấm Tạo mới ở góc trên, chọn Việc mới, ghi tên việc, hạn và người thực hiện.', href: '/viec#tao-viec', open: 'Tạo việc' },
   { title: 'Vào nhóm của bạn', text: 'Mỗi nhóm, dự án có việc, lịch, tài liệu và thành viên riêng.', href: '/nhom', open: 'Mở Nhóm và Dự án' },
-  { title: 'Hoàn thiện hồ sơ', text: 'Thêm họ tên, ảnh và thông tin liên hệ để đồng nghiệp nhận ra bạn.', href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân' },
+  { title: 'Hoàn thiện hồ sơ', text: 'Thêm họ tên, ảnh và thông tin liên hệ để đồng nghiệp nhận ra bạn. Phần có nhãn “Đồng nghiệp xem được” thì mọi người đã đăng nhập đều thấy.', href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân' },
 ];
 
 const MAIN: Guide[] = [
