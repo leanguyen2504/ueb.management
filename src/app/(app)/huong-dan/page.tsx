@@ -20,6 +20,7 @@ const MAIN: Guide[] = [
   { href: '/', icon: 'today', title: 'Hôm nay', open: 'Mở Hôm nay', points: [
     'Việc đến hạn, việc quá hạn và lịch trong ngày của bạn.',
     'Cảnh báo cần xử lý, ví dụ cuộc họp còn thiếu tài liệu.',
+    'Trợ lý công việc: bấm câu gợi ý hoặc gõ câu hỏi về việc, lịch, mục chờ duyệt, thủ tục hành chính. Trợ lý chỉ đọc, không sửa dữ liệu.',
   ] },
   { href: '/viec?xem=gantt', icon: 'tasks', title: 'Việc', open: 'Mở Việc', points: [
     'Việc của bạn trong các nhóm và trong mục Cá nhân (chỉ bạn thấy).',
