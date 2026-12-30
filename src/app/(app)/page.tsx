@@ -3,6 +3,7 @@ import { sortTasks } from '@/lib/task-order';
 import { LinkPending } from '@/components/LinkPending';
 import { requireSession } from '@/lib/session';
 import { PageHead } from '@/components/PageHead';
+import { Assistant } from '@/components/Assistant';
 import { TaskList } from '@/components/TaskList';
 import { ProgressBar, progressOf } from '@/components/TaskProgress';
 import { CalendarFilter } from '@/components/CalendarFilter';
@@ -151,6 +152,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
+      <Assistant />
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       <section className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
