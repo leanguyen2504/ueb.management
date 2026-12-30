@@ -6,6 +6,8 @@ import { Icon, NavLinks, type NavItem } from '@/components/NavLinks';
 import { ThemeMenuItem, TopMenu } from '@/components/TopMenu';
 import { OnlineCount } from '@/components/OnlineCount';
 import { ReportLink } from '@/components/ReportLink';
+import { AccountLinks } from '@/components/AccountLinks';
+import { cleanHidden } from '@/lib/account-menu';
 import { Avatar } from '@/components/Avatar';
 import { avatarUrls } from '@/lib/avatars';
 import { publicEnv } from '@/lib/env';
@@ -21,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { supabase, profile, ctx } = await requireSession();
   // Giới hạn số người dùng cùng lúc (mặc định 200). Người đang dùng dở và quản trị luôn được vào.
   // Kiểm tra chỗ trống chạy song song với các số đếm trên thanh điều hướng để trang mở nhanh hơn.
-  const [{ data: gate }, { count: unreadNotes }, { data: alertRows }, { count: overdue }, avatars] = await Promise.all([
+  const [{ data: gate }, { count: unreadNotes }, { data: alertRows }, { count: overdue }, avatars, menuRes] = await Promise.all([
     supabase.rpc('enter_app'),
     supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null),
     // Nhắc việc gấp, cần làm, đến hạn trong 24 giờ. sync_alerts còn chuyển mục đã xong xuống thông báo thường;
@@ -29,9 +31,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.rpc('sync_alerts').select('ref_key, level, title, body, link').then((r) => (r.error ? supabase.rpc('my_alerts').select('ref_key, level, title, body, link') : r)),
     supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', profile.id).neq('status', 'done').lt('due_date', vnDay()),
     avatarUrls(supabase, [profile.avatar_path]),
+    supabase.from('menu_an').select('muc').eq('user_id', profile.id).maybeSingle<{ muc: string[] }>(),
   ]);
   const g = gate as { allowed: boolean; online: number; max: number } | null;
   if (g && !g.allowed) return <Busy online={g.online} max={g.max} />;
+  // Chưa chạy SQL 20261229200001 thì hiện đủ mục, không có nút Ẩn / hiện.
+  const hiddenMenu = menuRes.error ? null : cleanHidden(menuRes.data?.muc);
   const alerts = (alertRows as (UrgentAlert & { level: string })[] | null) ?? [];
   const urgent = alerts.filter((a) => a.level === 'qua_han' || a.level === 'gap');
   const urgentAlert = urgent.length > 0;
@@ -100,15 +105,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <TopMenu label="Tài khoản" buttonClass="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 lg:pr-3 dark:border-slate-700 dark:bg-slate-900"
             button={<>{me}<span className="hidden text-left leading-tight lg:block"><span className="block max-w-40 truncate text-[13px] font-semibold">{name}</span><span className="block text-[11px] muted">{roleText}</span></span></>}>
             <Link role="menuitem" href="/tai-khoan" className="menu-item">Hồ sơ cá nhân</Link>
-            <Link role="menuitem" href="/jira" className="menu-item">Jira của tôi</Link>
-            <Link role="menuitem" href="/core" className="menu-item">Thông tin CORE</Link>
-            <Link role="menuitem" href="/chi-so" className="menu-item">Bộ chỉ số giảng viên</Link>
-            <Link role="menuitem" href="/nckh" className="menu-item">Cổng NCKH</Link>
-            {/* Máy tính đã có Soạn thảo, Hành chính, Hướng dẫn ở thanh bên; chỉ giữ trong menu trên điện thoại (thanh dưới không có chỗ). */}
-            <Link role="menuitem" href="/soan-thao" className="menu-item md:hidden">Soạn thảo văn bản</Link>
-            <Link role="menuitem" href="/hanh-chinh" className="menu-item md:hidden">Thủ tục hành chính</Link>
-            <Link role="menuitem" href="/huong-dan" className="menu-item md:hidden">Hướng dẫn sử dụng</Link>
-            <Link role="menuitem" href="/moi" className="menu-item">Mời đồng nghiệp</Link>
+            <AccountLinks hidden={hiddenMenu} />
             <ReportLink role="menuitem" className="menu-item">Báo cáo lỗi / Đề xuất</ReportLink>
             {canAdmin && <Link role="menuitem" href="/quan-tri" className="menu-item">Quản trị danh mục</Link>}
             <hr className="my-1 border-slate-200 dark:border-slate-700" />
