@@ -411,13 +411,13 @@ export function TaskGantt({
                 {header.top.length > 0 && (
                   <div className="relative h-6 border-b border-slate-100 dark:border-slate-800">
                     {header.top.map((h) => (
-                      <div key={h.s} className="absolute top-0 h-full truncate border-l border-slate-200 px-1.5 py-1 font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300" style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
+                      <div key={h.s} className={`absolute top-0 h-full truncate border-l border-slate-200 py-1 font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300 ${mini && narrow ? 'px-0.5 text-[11px]' : 'px-1.5'}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
                     ))}
                   </div>
                 )}
                 <div className="relative h-6">
                   {header.bottom.map((h) => (
-                    <div key={h.s} className={`absolute top-0 h-full overflow-hidden whitespace-nowrap border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
+                    <div key={h.s} className={`absolute top-0 h-full ${mini && narrow ? '' : 'overflow-hidden'} whitespace-nowrap border-l border-slate-100 py-1 text-center tabular-nums dark:border-slate-800 ${h.weekend ? 'bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400' : 'muted'} ${h.today ? 'font-bold text-red-600 dark:text-red-400' : ''}`} style={{ left: pct(h.s), width: `${(h.n / days) * 100}%` }}>{h.label}</div>
                   ))}
                 </div>
               </div>
