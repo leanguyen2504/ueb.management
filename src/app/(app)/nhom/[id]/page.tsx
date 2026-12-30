@@ -13,6 +13,8 @@ import { OpenFromHash } from '@/components/OpenFromHash';
 import { KIND_LABEL, PERMS, groupTypeLabel, ROLE_LABEL, type Group, type GroupMember, type Profile } from '@/lib/types';
 import { fmtDateTime, fmtTime, vnDay } from '@/lib/format';
 import { TaskList } from '@/components/TaskList';
+import { TaskFlow, type BranchItem } from '@/components/TaskFlow';
+import type { Branch } from '@/components/FlowForms';
 import { loadPeople } from '@/lib/people';
 import { loadJiraBriefs } from '@/lib/jira/brief';
 import { serverEnv } from '@/lib/env';
@@ -239,6 +241,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   // Thẻ của trang nhóm. Thông tin ít dùng (người tạo/sửa, nhật ký, sửa, lưu trữ) nằm ở thẻ Thông tin.
   const TABS = [
     { key: 'tong-quan', label: 'Tổng quan' },
+    { key: 'so-do', label: 'Sơ đồ việc' },
     { key: 'viec', label: 'Việc', count: openTasks.length + subOpen.length },
     { key: 'lich', label: 'Lịch', count: (events?.length ?? 0) + subEvents.length },
     { key: 'tai-lieu', label: 'Tài liệu', count: (docs?.length ?? 0) + subDocs.length + (group.drive_url ? 1 : 0) },
@@ -250,6 +253,14 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const tab = TABS.some((t) => t.key === tabParam) ? tabParam! : 'tong-quan';
   const tabHref = (k: string) => (k === 'tong-quan' ? `/nhom/${group.id}` : `/nhom/${group.id}?tab=${k}`);
   const canAddTask = canCreate && !group.archived_at;
+  // Sơ đồ việc: nhánh của nhóm này và của mọi không gian con có việc.
+  const flowIds = tab === 'so-do' ? [group.id, ...subGroupIds] : [];
+  const { data: branchRows, error: branchErr } = flowIds.length
+    ? await supabase.from('task_branches').select('id, group_id, name, sort').in('group_id', flowIds).order('sort').order('created_at').returns<Branch[]>()
+    : { data: [] as Branch[], error: null };
+  const { data: branchItems } = branchRows?.length
+    ? await supabase.from('task_branch_items').select('task_id, branch_id, step').in('branch_id', branchRows.map((b) => b.id)).returns<BranchItem[]>()
+    : { data: [] as BranchItem[] };
   // Xóa: Trưởng nhóm (hoặc chủ không gian cá nhân) xóa ngay; người khác gửi đề nghị để Trưởng nhóm duyệt.
   const canDeleteHere = isPersonal ? group.owner_id === userId : isLead;
   // Sửa thông tin việc: người có quyền Sửa trong nhóm, chủ mục Cá nhân (trigger tasks_check kiểm tra lại).
@@ -475,6 +486,26 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           </div>
         </div>
       )}
+
+      {tab === 'so-do' && (branchErr ? (
+        <section className="card"><p className="text-sm muted">Chưa bật Sơ đồ việc: quản trị cần chạy SQL 20261230000001_so_do_viec.sql.</p></section>
+      ) : (
+        <div className="space-y-5">
+          <section className="card">
+            <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.</p>
+            <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
+          </section>
+          {subGroupIds.map((gid) => ({ gid, path: subPath(gid), list: subTasks.filter((t) => t.group_id === gid) })).sort((a, b) => a.path.localeCompare(b.path, 'vi')).map(({ gid, path, list }) => {
+            const p = progressOf(list);
+            return (
+              <details key={gid} className="card">
+                <summary className="cursor-pointer font-semibold">{path} <span className="text-sm font-normal muted">còn {p.total - p.done} việc · xong {p.done}/{p.total}</span></summary>
+                <div className="mt-4"><TaskFlow groupId={gid} title={path} tasks={list} branches={(branchRows ?? []).filter((b) => b.group_id === gid)} items={branchItems ?? []} canEdit={subEditable.has(gid)} canCheck={(t) => subEditable.has(gid) || t.assignee_id === userId} /></div>
+              </details>
+            );
+          })}
+        </div>
+      ))}
 
       {tab === 'viec' && (
         <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
