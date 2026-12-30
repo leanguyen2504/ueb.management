@@ -118,7 +118,7 @@ Hệ thống Đăng ký & Phê duyệt CORE giảng dạy do Trường quản l�
 
 ## Cổng NCKH (cong-nckh-ueb.vercel.app), dùng chung cả website
 
-- Mở Cổng (đã đăng nhập), bấm nút "Đồng bộ Jira → UEB", rồi bấm **Gửi về web UEB**. Trang `/nckh` (menu tài khoản, dưới Thông tin CORE) hiện dữ liệu theo từng khoa cho mọi tài khoản đang hoạt động.
+- Mở Cổng (đã đăng nhập), bấm nút "Đồng bộ Jira → UEB", rồi bấm **Gửi về web UEB**. Trang `/nckh` (thẻ "Cổng NCKH" trong Công cụ nghiên cứu) hiện dữ liệu theo từng khoa cho mọi tài khoản đang hoạt động.
 - `src/lib/nckh/collect.ts` đọc trang chủ, `/chua-xac-dinh` và trang đang mở, kèm các trang số tiếp theo (tham số `page`, `trang` hoặc `p`, tối đa 100 trang). Trang chủ có phần riêng của người bấm nên chỉ lấy bảng tên "Tiến độ…". Trang không dùng thẻ `table` thì nút cho chép khung trang (tên cột, tên ô, thẻ HTML) để chỉnh mã.
 - Khoa nằm ở dòng thứ hai dưới tên giảng viên được tách thành cột "Khoa/Viện"; "11% (5/42)" được tách thành số tài liệu, đã khai, chưa khai khi hiện trên trang. Mã dòng không tính các cột hay đổi (tiến độ, trạng thái, số lượng), nên tiến độ đổi vẫn là cùng một dòng. Migration `20261225000002_nckh_tach_khoa.sql` chuyển dữ liệu của bản đầu sang dạng này.
 - Cổng chặn gửi dữ liệu sang web khác (CSP `connect-src 'self'`), nên nút mở `/nckh/nhan` và chuyển dữ liệu bằng `postMessage` (hai bên đều kiểm tra tên miền); trang đó gửi `POST /api/nckh` bằng phiên đăng nhập web của người bấm.

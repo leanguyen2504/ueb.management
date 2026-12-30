@@ -5,7 +5,6 @@ export const ACCOUNT_LINKS: AccountLink[] = [
   { href: '/jira', label: 'Jira của tôi' },
   { href: '/core', label: 'Thông tin CORE' },
   { href: '/chi-so', label: 'Bộ chỉ số giảng viên' },
-  { href: '/nckh', label: 'Cổng NCKH' },
   // Máy tính đã có bốn mục này ở thanh bên; chỉ có trong menu trên điện thoại (thanh dưới không có chỗ).
   { href: '/soan-thao', label: 'Soạn thảo văn bản', phoneOnly: true },
   { href: '/nghien-cuu', label: 'Công cụ nghiên cứu', phoneOnly: true },
