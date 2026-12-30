@@ -20,7 +20,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const isMe = id === userId;
   return (
     <>
-      <PageHead title="Hồ sơ" actions={isMe ? <Link href="/tai-khoan" className="btn-secondary">Sửa hồ sơ của tôi</Link> : undefined} />
+      <PageHead title="Hồ sơ" actions={isMe ? <Link href="/tai-khoan" className="btn-secondary">Sửa hồ sơ của tôi</Link> : <Link href={`/tin-nhan?nguoi=${id}`} className="btn">Nhắn tin</Link>} />
       <div className="max-w-3xl space-y-4">
         <ProfileCard profile={person} isMe={isMe} {...extras} />
         {cv?.nguon === 'ueb' && <CvCard data={cv} />}

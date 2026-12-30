@@ -37,6 +37,13 @@ const MAIN: Guide[] = [
     'Kéo thả tệp vào ô của buổi họp hoặc gắn link Google Drive.',
     'Bảng tổng hợp: mỗi buổi họp một dòng, lọc theo mảng hoặc đầu mối, xuất Excel.',
   ] },
+  { href: '/tin-nhan', icon: 'chat', title: 'Tin nhắn', open: 'Mở Tin nhắn', points: [
+    'Bấm nút tròn ở góc phải dưới (có ở mọi trang) để nhắn cho bất kỳ ai có tài khoản, 1-1 hoặc theo nhóm chat.',
+    'Gửi tệp: kéo thả vào hội thoại hoặc bấm Gửi tệp (tối đa 50 MB mỗi tệp).',
+    'Lưu vào không gian: bấm nút dưới tệp nhận được, chọn không gian, tệp vào thẳng mục Tài liệu, không phải tải xuống.',
+    'Xin tài liệu: chọn sẵn không gian rồi gửi khung cho người kia; họ thả tệp vào là tệp tự lưu đúng chỗ và khung khóa lại.',
+    'Chỉ người trong hội thoại đọc được tin và tệp trên web, quản trị cũng không.',
+  ] },
   { href: '/nhom', icon: 'explore', title: 'Nhóm và Dự án', open: 'Mở Nhóm và Dự án', points: [
     'Mỗi nhóm có các thẻ Việc, Lịch, Tài liệu, Không gian, Thành viên.',
     'Thẻ Việc có sơ đồ theo nhánh ở trên, chi tiết từng đầu việc ở dưới; bấm Tạo cả sơ đồ để nhập nhiều nhánh, nhiều việc cùng lúc.',
