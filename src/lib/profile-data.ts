@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ProfileGroup } from '@/components/ProfileCard';
 import { avatarUrls } from '@/lib/avatars';
 import type { ProfileLink } from '@/lib/profile-links';
+import type { Cv } from '@/lib/ho-so-cv';
 
 // Nhóm, dự án đang hoạt động của một người mà người đang xem cũng xem được (RLS tự lọc), kèm trang đặt lịch nếu đang mở.
 // "Đang hoạt động": chưa lưu trữ, không phải mục cá nhân, và có việc chưa xong, có lịch chưa kết thúc hoặc có từ 2 thành viên.
@@ -42,4 +43,10 @@ export async function loadProfileExtras(supabase: SupabaseClient, userId: string
     avatarUrl: prof?.avatar_path ? urls.get(prof.avatar_path) ?? null : null,
     links: (links ?? []) as ProfileLink[],
   };
+}
+
+// Hồ sơ nghề nghiệp. Chưa chạy SQL "luu_theo_nguoi" thì chưa có hàm: ẩn phần này.
+export async function loadCv(supabase: SupabaseClient, userId: string) {
+  const { data } = await supabase.rpc('ho_so_cv', { p_user: userId });
+  return (data as Cv | null) ?? null;
 }

@@ -52,7 +52,7 @@ const MAIN: Guide[] = [
   { href: '/nghien-cuu', icon: 'research', title: 'Công cụ nghiên cứu', open: 'Mở Công cụ nghiên cứu', points: [
     'Thêm bài báo, sách, đề tài, luận án: web tạo sẵn khung các mục cần viết kèm hướng dẫn.',
     'Viết từng mục, đổi trạng thái, đặt hạn. Tra tạp chí, hội thảo ở thẻ Nơi nhận bài.',
-    'Dữ liệu dùng chung với Common Workspace: mời người cùng nghiên cứu, xuất Word thì bấm Mở bản đầy đủ.',
+    'Chỉ bạn xem được công trình của mình, quản trị cũng không xem được.',
   ] },
   { href: '/hanh-chinh', icon: 'steps', title: 'Hành chính', open: 'Mở Hành chính', points: [
     'Quy trình thủ tục hành chính, tài chính, nhân sự: làm gì, ai làm, hạn bao lâu, dùng biểu mẫu nào.',
