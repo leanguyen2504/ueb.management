@@ -16,6 +16,14 @@ select t.denied($$update public.task_branch_items set branch_id = (select id fro
 update public.tasks set status = 'done' where id = '2c5d0000-0000-0000-0000-000000000001';
 select t.ok(t.count($$select * from public.task_branch_items i join public.tasks t on t.id = i.task_id where t.title = 'Việc sơ đồ' and i.step = 3$$) = 2, 'lần kế tiếp nằm cùng nhánh');
 
+-- Tạo cả sơ đồ: nhiều việc trong một lệnh, rồi xếp hết vào nhánh trong một lệnh.
+insert into public.tasks (id, group_id, title, assignee_id, due_date) values
+  ('2c5d0000-0000-0000-0000-000000000011', :g1, 'Sơ đồ hàng loạt 1', :tv2, '2030-01-07'),
+  ('2c5d0000-0000-0000-0000-000000000012', :g1, 'Sơ đồ hàng loạt 2', null, null);
+insert into public.task_branch_items (task_id, branch_id, step)
+select v.id::uuid, b.id, v.step from public.task_branches b, (values ('2c5d0000-0000-0000-0000-000000000011', 4), ('2c5d0000-0000-0000-0000-000000000012', 5)) v(id, step) where b.name = 'Coi thi';
+select t.ok(t.count($$select * from public.task_branch_items i join public.tasks t on t.id = i.task_id where t.title like 'Sơ đồ hàng loạt%'$$) = 2, 'tạo nhiều việc và xếp nhánh cùng lúc');
+
 select set_config('request.jwt.claim.sub', :tv2, false);
 select t.ok(t.count($$select * from public.task_branches where name = 'Coi thi'$$) = 1, 'thành viên xem được nhánh');
 select t.ok(t.count($$select * from public.task_branches where name = 'Nhánh nhóm khác'$$) = 0, 'không xem nhánh của nhóm mình không tham gia');

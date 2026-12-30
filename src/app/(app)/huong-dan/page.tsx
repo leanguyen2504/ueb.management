@@ -39,6 +39,7 @@ const MAIN: Guide[] = [
   ] },
   { href: '/nhom', icon: 'explore', title: 'Nhóm và Dự án', open: 'Mở Nhóm và Dự án', points: [
     'Mỗi nhóm có các thẻ Việc, Lịch, Tài liệu, Không gian, Thành viên.',
+    'Thẻ Việc có sơ đồ theo nhánh ở trên, chi tiết từng đầu việc ở dưới; bấm Tạo cả sơ đồ để nhập nhiều nhánh, nhiều việc cùng lúc.',
     'Tài liệu: tải tệp (tối đa 50 MB) hoặc dán link; có thể đặt một thư mục Drive chung cho nhóm.',
     'Không gian sự kiện, việc chung: chỉ người tham gia thấy việc bên trong.',
     'Trưởng nhóm, Văn thư thêm thành viên bằng email trường.',

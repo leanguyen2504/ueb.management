@@ -14,6 +14,7 @@ import { KIND_LABEL, PERMS, groupTypeLabel, ROLE_LABEL, type Group, type GroupMe
 import { fmtDateTime, fmtTime, vnDay } from '@/lib/format';
 import { TaskList } from '@/components/TaskList';
 import { TaskFlow, type BranchItem } from '@/components/TaskFlow';
+import { FlowBuilder } from '@/components/FlowBuilder';
 import type { Branch } from '@/components/FlowForms';
 import { loadPeople } from '@/lib/people';
 import { loadJiraBriefs } from '@/lib/jira/brief';
@@ -224,8 +225,8 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     : { data: [] as { group_id: string; user_id: string }[] };
   const subPeople = await loadPeople(supabase, [...subTasks.map((t) => t.assignee_id), ...subDocs.map((d) => d.created_by), ...(subMemberRows ?? []).map((m) => m.user_id)].filter((a) => a && !person.has(a)));
   const anyName = (uid: string | null) => (uid && !person.has(uid) ? subPeople.name(uid) || 'Người dùng' : name(uid));
-  const subGroups = [...new Set(subOpen.map((t) => t.group_id))]
-    .map((gid) => ({ gid, path: subPath(gid), list: sortTasks(subOpen.filter((t) => t.group_id === gid), vnDay()) }))
+  const subFlows = subGroupIds
+    .map((gid) => ({ gid, path: subPath(gid), all: subTasks.filter((t) => t.group_id === gid), open: sortTasks(subOpen.filter((t) => t.group_id === gid), vnDay()) }))
     .sort((a, b) => a.path.localeCompare(b.path, 'vi'));
   const doneTasks = (tasks ?? []).filter((t) => t.status === 'done');
   // Người thực hiện để chọn khi sửa việc ở không gian con: thành viên của chính không gian đó.
@@ -241,7 +242,6 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   // Thẻ của trang nhóm. Thông tin ít dùng (người tạo/sửa, nhật ký, sửa, lưu trữ) nằm ở thẻ Thông tin.
   const TABS = [
     { key: 'tong-quan', label: 'Tổng quan' },
-    { key: 'so-do', label: 'Sơ đồ việc' },
     { key: 'viec', label: 'Việc', count: openTasks.length + subOpen.length },
     { key: 'lich', label: 'Lịch', count: (events?.length ?? 0) + subEvents.length },
     { key: 'tai-lieu', label: 'Tài liệu', count: (docs?.length ?? 0) + subDocs.length + (group.drive_url ? 1 : 0) },
@@ -250,11 +250,12 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     ...(nckh ? [{ key: 'nckh', label: 'NCKH', count: nckh.isKhoa ? nckh.people.length : nckh.people.filter((p) => p.unitId === group.id).length }] : []),
     { key: 'thong-tin', label: 'Thông tin' },
   ];
-  const tab = TABS.some((t) => t.key === tabParam) ? tabParam! : 'tong-quan';
+  const tabKey = tabParam === 'so-do' ? 'viec' : tabParam; // link cũ của thẻ Sơ đồ việc
+  const tab = TABS.some((t) => t.key === tabKey) ? tabKey! : 'tong-quan';
   const tabHref = (k: string) => (k === 'tong-quan' ? `/nhom/${group.id}` : `/nhom/${group.id}?tab=${k}`);
   const canAddTask = canCreate && !group.archived_at;
   // Sơ đồ việc: nhánh của nhóm này và của mọi không gian con có việc.
-  const flowIds = tab === 'so-do' ? [group.id, ...subGroupIds] : [];
+  const flowIds = tab === 'viec' ? [group.id, ...subGroupIds] : [];
   const { data: branchRows, error: branchErr } = flowIds.length
     ? await supabase.from('task_branches').select('id, group_id, name, sort').in('group_id', flowIds).order('sort').order('created_at').returns<Branch[]>()
     : { data: [] as Branch[], error: null };
@@ -487,27 +488,25 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </div>
       )}
 
-      {tab === 'so-do' && (branchErr ? (
-        <section className="card"><p className="text-sm muted">Chưa bật Sơ đồ việc: quản trị cần chạy SQL 20261230000001_so_do_viec.sql.</p></section>
-      ) : (
-        <div className="space-y-5">
-          <section className="card">
-            <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.</p>
-            <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
-          </section>
-          {subGroupIds.map((gid) => ({ gid, path: subPath(gid), list: subTasks.filter((t) => t.group_id === gid) })).sort((a, b) => a.path.localeCompare(b.path, 'vi')).map(({ gid, path, list }) => {
-            const p = progressOf(list);
-            return (
-              <details key={gid} className="card">
-                <summary className="cursor-pointer font-semibold">{path} <span className="text-sm font-normal muted">còn {p.total - p.done} việc · xong {p.done}/{p.total}</span></summary>
-                <div className="mt-4"><TaskFlow groupId={gid} title={path} tasks={list} branches={(branchRows ?? []).filter((b) => b.group_id === gid)} items={branchItems ?? []} canEdit={subEditable.has(gid)} canCheck={(t) => subEditable.has(gid) || t.assignee_id === userId} /></div>
-              </details>
-            );
-          })}
-        </div>
-      ))}
-
       {tab === 'viec' && (
+        <div className="space-y-5">
+        {branchErr ? (
+          <section className="card"><p className="text-sm muted">Chưa bật sơ đồ việc: quản trị cần chạy SQL 20261230000001_so_do_viec.sql.</p></section>
+        ) : (
+          <>
+            {canAddTask && canEditTasks && (
+              <details id="tao-so-do" data-hash-open className="card scroll-mt-20">
+                <summary className="cursor-pointer font-semibold">+ Tạo cả sơ đồ <span className="text-sm font-normal muted">nhiều nhánh, nhiều việc cùng lúc</span></summary>
+                <div className="mt-4"><FlowBuilder groupId={group.id} people={memberOptions} self={isPersonal ? userId : undefined} branches={(branchRows ?? []).filter((b) => b.group_id === group.id).map((b) => b.name)} /></div>
+              </details>
+            )}
+            <section className="card">
+              <h2 className="mb-1 text-lg font-semibold">Sơ đồ</h2>
+              <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.</p>
+              <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
+            </section>
+          </>
+        )}
         <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
           <section className="card">
             <h2 className="mb-3 text-lg font-semibold">Đầu việc ({openTasks.length} đang mở)</h2>
@@ -517,18 +516,6 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <summary className="cursor-pointer text-sm muted">Đã hoàn thành ({doneTasks.length})</summary>
                 <TaskList tasks={doneTasks} name={name} canDelete={canDeleteHere} links={links} canAttach={canAttach} me={userId} canEdit={canEditTasks} people={editPeople} jira={jira} />
               </details>
-            )}
-            {subGroups.length > 0 && (
-              <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
-                <h2 className="mb-1 text-lg font-semibold">Việc trong các không gian con ({subOpen.length} đang mở)</h2>
-                <p className="mb-3 text-xs muted">Sửa, giao việc, gắn sản phẩm trong trang của từng không gian.</p>
-                {subGroups.map((sg) => (
-                  <div key={sg.gid} className="mb-4">
-                    <h3 className="mb-1 text-sm font-semibold"><Link href={`/nhom/${sg.gid}?tab=viec`} className="hover:underline">{sg.path}</Link> <span className="font-normal muted">({sg.list.length})</span></h3>
-                    <TaskList tasks={sg.list} name={anyName} me={userId} jira={subJira} canEdit={canEditAny} people={peopleAny} empty="" />
-                  </div>
-                ))}
-              </div>
             )}
           </section>
           {(canAddTask || (!canDeleteHere && Boolean(tasks?.length))) && (
@@ -570,6 +557,25 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
               )}
             </div>
           )}
+        </div>
+        {subFlows.length > 0 && (
+          <div>
+            <h2 className="text-lg font-semibold">Việc trong các không gian con ({subOpen.length} đang mở)</h2>
+            <p className="text-xs muted">Mỗi không gian có sơ đồ và danh sách việc riêng. Giao việc mới, gắn sản phẩm trong trang của không gian đó.</p>
+          </div>
+        )}
+        {subFlows.map(({ gid, path, all, open }) => {
+          const p = progressOf(all);
+          return (
+            <details key={gid} className="card" open={open.length > 0}>
+              <summary className="cursor-pointer font-semibold">{path} <span className="text-sm font-normal muted">còn {p.total - p.done} việc · xong {p.done}/{p.total}</span></summary>
+              <Link href={`/nhom/${gid}?tab=viec`} className="link mt-1 inline-block text-sm">Mở trang không gian</Link>
+              {!branchErr && <div className="mt-4"><TaskFlow groupId={gid} title={path} tasks={all} branches={(branchRows ?? []).filter((b) => b.group_id === gid)} items={branchItems ?? []} canEdit={subEditable.has(gid)} canCheck={(t) => subEditable.has(gid) || t.assignee_id === userId} /></div>}
+              <h3 className="mb-1 mt-4 border-t border-slate-200 pt-4 font-semibold dark:border-slate-800">Đầu việc ({open.length} đang mở)</h3>
+              <TaskList tasks={open} name={anyName} me={userId} jira={subJira} canEdit={canEditAny} people={peopleAny} empty="Chưa có việc đang mở." />
+            </details>
+          );
+        })}
         </div>
       )}
 
