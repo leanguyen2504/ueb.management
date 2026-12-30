@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireSession } from '@/lib/session';
 import { errText, fmtDate, vnDay } from '@/lib/format';
 import { cwLink } from '@/lib/common-workspace';
-import { FORMATS, STATUS, WORK_COLUMNS, cw, formatOptions, myIds, type Work } from '@/lib/research';
+import { FORMATS, STATUS, WORK_COLUMNS, cw, formatOptions, myIds, stores, type Work } from '@/lib/research';
 import { PageHead } from '@/components/PageHead';
 import { FormMessage } from '@/components/FormMessage';
 import { NghienCuuTabs } from './tabs';
@@ -22,26 +22,28 @@ const GROUPS = [
 
 export default async function ResearchPage() {
   const { supabase, userId } = await requireSession();
-  const db = cw(supabase);
-  const [{ data: works, error }, { data: secs }, { data: venues }, mine] = await Promise.all([
-    db.from('research_items').select(WORK_COLUMNS).order('updated_at', { ascending: false }).returns<Work[]>(),
-    db.from('research_sections').select('research_id, status').limit(5000).returns<{ research_id: string; status: string }[]>(),
-    db.from('venues').select('name').eq('active', true).order('name').returns<{ name: string }[]>(),
+  const places = await stores(supabase);
+  const atCw = places[0].cw;
+  const [works, secs, { data: venues }, mine] = await Promise.all([
+    Promise.all(places.map(({ db }) => db.from('research_items').select(WORK_COLUMNS).order('updated_at', { ascending: false }).returns<Work[]>())),
+    Promise.all(places.map(({ db }) => db.from('research_sections').select('research_id, status').limit(5000).returns<{ research_id: string; status: string }[]>())),
+    cw(supabase).from('venues').select('name').eq('active', true).order('name').returns<{ name: string }[]>(),
     myIds(supabase, userId),
   ]);
   const prog = new Map<string, { all: number; done: number }>();
-  for (const s of secs ?? []) {
+  for (const s of secs.flatMap((r) => r.data ?? [])) {
     const p = prog.get(s.research_id) ?? { all: 0, done: 0 };
     p.all++;
     if (s.status === 'done') p.done++;
     prog.set(s.research_id, p);
   }
   const today = vnDay();
-  const list = works ?? [];
+  const list = works.flatMap((r) => r.data ?? []);
+  const error = works.find((r) => r.error)?.error;
   return (
     <>
-      <PageHead title="Công cụ nghiên cứu" sub="Bản gọn, dùng chung dữ liệu với Common Workspace. Chỉ bạn và người bạn mời cùng nghiên cứu xem được, quản trị cũng không xem được."
-        actions={<a href={cwLink('research')} target="_blank" rel="noopener noreferrer" className="btn-secondary">Bản đầy đủ ↗</a>} />
+      <PageHead title="Công cụ nghiên cứu" sub={atCw ? 'Bản gọn. Dữ liệu lưu ở Common Workspace, sửa ở đây là sửa thẳng bên đó.' : 'Công trình lưu trên web UEB. Chỉ bạn xem được, quản trị cũng không xem được.'}
+        actions={atCw && <a href={cwLink('research')} target="_blank" rel="noopener noreferrer" className="btn-secondary">Bản đầy đủ ↗</a>} />
       <NghienCuuTabs current="cong-trinh" />
       {error && <FormMessage state={{ error: `Chưa tải được công trình: ${errText(error)}` }} />}
       <details className="card mb-5" open={!error && !list.length}>

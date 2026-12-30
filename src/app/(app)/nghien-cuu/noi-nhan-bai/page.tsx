@@ -24,7 +24,7 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
     && (!needle || plain([v.name, v.short_name, v.publisher, v.issn, ...v.indexing, v.quartile, ...v.fields].filter(Boolean).join(' ')).includes(needle)));
   return (
     <>
-      <PageHead title="Nơi nhận bài" sub="Tạp chí và hội thảo trong danh mục chung với Common Workspace. Kiểm tra lại trên trang của tạp chí trước khi nộp." />
+      <PageHead title="Nơi nhận bài" sub="Danh mục chung các tạp chí và hội thảo. Kiểm tra lại trên trang của tạp chí trước khi nộp." />
       <NghienCuuTabs current="noi-nhan-bai" />
       <form className="mb-4 flex flex-wrap gap-2">
         <input type="search" name="q" defaultValue={q} aria-label="Tìm nơi nhận bài" placeholder="Tên, lĩnh vực, Scopus, Q1…" className="input max-w-xs" />

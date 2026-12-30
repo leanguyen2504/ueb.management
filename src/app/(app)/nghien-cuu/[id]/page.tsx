@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { requireSession } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { cwLink } from '@/lib/common-workspace';
-import { FORMATS, SECTION_STATUS, STATUS, WORK_COLUMNS, cw, isUuid, myIds, type Section, type Work } from '@/lib/research';
+import { FORMATS, SECTION_STATUS, STATUS, WORK_COLUMNS, isUuid, myIds, stores, type Section, type Work } from '@/lib/research';
 import { PageHead } from '@/components/PageHead';
 import { SectionForm, WorkForm } from '../forms';
 
@@ -15,14 +15,20 @@ type Row = Section & { id: string; content: string; status: string; updated_at: 
 export default async function WorkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ muc?: string }> }) {
   const [{ supabase, userId }, { id }, { muc }] = await Promise.all([requireSession(), params, searchParams]);
   if (!isUuid(id)) notFound();
-  const db = cw(supabase);
-  const [{ data: work, error }, { data: secs }, mine] = await Promise.all([
-    db.from('research_items').select(WORK_COLUMNS).eq('id', id).maybeSingle<Work>(),
-    db.from('research_sections').select('*').eq('research_id', id).order('position').returns<Row[]>(),
+  const [found, mine] = await Promise.all([
+    stores(supabase).then((places) => Promise.all(places.map(async (p) => {
+      const [item, secs] = await Promise.all([
+        p.db.from('research_items').select(WORK_COLUMNS).eq('id', id).maybeSingle<Work>(),
+        p.db.from('research_sections').select('*').eq('research_id', id).order('position').returns<Row[]>(),
+      ]);
+      if (item.error) throw new Error(item.error.message);
+      return { work: item.data, secs: secs.data, atCw: p.cw };
+    }))),
     myIds(supabase, userId),
   ]);
-  if (error) throw new Error(error.message);
-  if (!work) notFound();
+  const hit = found.find((f) => f.work);
+  if (!hit?.work) notFound();
+  const { work, secs, atCw } = hit;
   const owner = mine.has(work.owner_id);
   const list = secs ?? [];
   const cur = list.find((s) => s.id === muc) ?? list.find((s) => s.status !== 'done') ?? list[0];
@@ -30,7 +36,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
     <>
       <PageHead eyebrow={<Link href="/nghien-cuu">← Công cụ nghiên cứu</Link>} title={work.title}
         sub={[FORMATS[work.format]?.label ?? work.format, STATUS[work.status], work.target_venue && `Nơi nộp: ${work.target_venue}`].filter(Boolean).join(' · ')}
-        actions={<a href={cwLink(`research/${work.id}`)} target="_blank" rel="noopener noreferrer" className="btn-secondary" title="Mời người cùng nghiên cứu, kế hoạch nộp bài, tài liệu, xuất Word">Mở bản đầy đủ ↗</a>} />
+        actions={atCw && <a href={cwLink(`research/${work.id}`)} target="_blank" rel="noopener noreferrer" className="btn-secondary" title="Mời người cùng nghiên cứu, kế hoạch nộp bài, tài liệu, xuất Word">Mở bản đầy đủ ↗</a>} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="card">
           {cur ? (
@@ -54,7 +60,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
                 )}
               </div>
             </div>
-          ) : <p className="text-sm muted">Công trình chưa có khung soạn. Mở bản đầy đủ để tạo khung.</p>}
+          ) : <p className="text-sm muted">Công trình chưa có khung soạn.{atCw && ' Mở bản đầy đủ để tạo khung.'}</p>}
         </section>
         <section className="card h-fit">
           <h2 className="mb-3 font-semibold">Thông tin</h2>
