@@ -7,7 +7,7 @@ export function AiThay({ rieng, children }: { rieng?: boolean; children?: React.
         {rieng ? <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>
           : <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>}
       </svg>
-      {children ?? (rieng ? 'Chỉ mình bạn thấy' : 'Đồng nghiệp xem được')}
+      {children ?? (rieng ? 'Chỉ mình tôi thấy' : 'Đồng nghiệp xem được')}
     </span>
   );
 }

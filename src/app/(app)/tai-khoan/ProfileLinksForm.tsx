@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { FormMessage, type FormState } from '@/components/FormMessage';
 import { FileLink } from '@/components/FileLink';
-import { AiThay } from '@/components/AiThay';
+import type { AiThayMap } from '@/lib/ai-thay';
+import { ChonAiThay } from './ChonAiThay';
 import { PROFILE_FILE_ACCEPT, PROFILE_FILE_MAX, fileHref, fileSize, hostOf, linkTitle, type ProfileLink } from '@/lib/profile-links';
 import { addProfileLink, attachProfileFiles, moveProfileLink, prepareProfileUpload, removeProfileLink } from './actions';
 
@@ -178,22 +179,22 @@ function DocDropBox() {
   );
 }
 
-export function ProfileLinksForm({ links }: { links: ProfileLink[] }) {
+export function ProfileLinksForm({ links, hien }: { links: ProfileLink[]; hien: AiThayMap }) {
   const pages = links.filter((l) => l.kind === 'link');
   const docs = links.filter((l) => l.kind === 'doc');
   return (
     <section className="card space-y-5">
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Trang cá nhân</h2><AiThay /></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Trang cá nhân</h2><ChonAiThay muc="links" ten="Trang cá nhân" hien={hien.links} /></div>
         <ItemList items={pages} empty="Chưa có liên kết nào." />
         <PageLinkForm />
       </div>
       <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">File hồ sơ (CV…)</h2><AiThay /></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">File hồ sơ (CV…)</h2><ChonAiThay muc="docs" ten="File hồ sơ" hien={hien.docs} /></div>
         <ItemList items={docs} empty="Chưa có file hồ sơ nào." />
         <DocDropBox />
       </div>
-      <p className="text-xs muted">Chỉ đồng nghiệp đã đăng nhập xem và mở được. Link Google Drive cần được chia sẻ cho người xem thì họ mới mở được.</p>
+      <p className="text-xs muted">Khi để “Đồng nghiệp xem được”, chỉ người đã đăng nhập mở được tệp. Link Google Drive cần được chia sẻ cho người xem thì họ mới mở được.</p>
     </section>
   );
 }
