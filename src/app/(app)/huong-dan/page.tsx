@@ -49,6 +49,11 @@ const MAIN: Guide[] = [
     'Template: điền các ô, tải file Word đã trình bày sẵn (đề nghị thanh toán, hợp đồng, cử đi công tác…).',
     'Chuyển Word, ảnh sang PDF; ghi chú và ghi âm cuộc họp nằm trên máy của bạn.',
   ] },
+  { href: '/nghien-cuu', icon: 'research', title: 'Công cụ nghiên cứu', open: 'Mở Công cụ nghiên cứu', points: [
+    'Thêm bài báo, sách, đề tài, luận án: web tạo sẵn khung các mục cần viết kèm hướng dẫn.',
+    'Viết từng mục, đổi trạng thái, đặt hạn. Tra tạp chí, hội thảo ở thẻ Nơi nhận bài.',
+    'Dữ liệu dùng chung với Common Workspace: mời người cùng nghiên cứu, xuất Word thì bấm Mở bản đầy đủ.',
+  ] },
   { href: '/hanh-chinh', icon: 'steps', title: 'Hành chính', open: 'Mở Hành chính', points: [
     'Quy trình thủ tục hành chính, tài chính, nhân sự: làm gì, ai làm, hạn bao lâu, dùng biểu mẫu nào.',
     'Quy trình vẽ thành lưu đồ: bấm vào từng ô để mở chi tiết bước, hồ sơ cần có và biểu mẫu.',
