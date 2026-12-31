@@ -54,6 +54,33 @@ export async function placeTask(_prev: FormState, form: FormData): Promise<FormS
   return { ok: 'Đã xếp nhánh.' };
 }
 
+/** Kéo thả: đưa việc vào nhánh (null là bỏ khỏi nhánh) theo thứ tự `order` đang hiện trên màn hình. */
+export async function moveTask(taskId: string, branchId: string | null, order: string[]): Promise<FormState> {
+  if (!uuid(String(taskId)) || (branchId !== null && !uuid(String(branchId))) || !Array.isArray(order)) return { error: 'Dữ liệu kéo thả không hợp lệ.' };
+  const supabase = await createClient();
+  let saved: { task_id: string }[] | null;
+  if (branchId === null) {
+    const { data, error } = await supabase.from('task_branch_items').delete().eq('task_id', taskId).select('task_id');
+    if (error) return { error: errText(error) };
+    saved = data;
+  } else {
+    // Chỉ đánh lại bước cho việc còn ở trong nhánh, vì người khác có thể vừa chuyển đi hoặc thêm vào.
+    const { data: now, error: readErr } = await supabase.from('task_branch_items').select('task_id').eq('branch_id', branchId).order('step');
+    if (readErr) return { error: errText(readErr) };
+    const inBranch = new Set((now ?? []).map((i) => i.task_id as string));
+    inBranch.add(taskId);
+    const ids = [...new Set([...order.filter((id) => inBranch.has(id)), ...inBranch])];
+    if (ids.length > 999) return { error: 'Nhánh đã có quá nhiều việc.' };
+    const { data, error } = await supabase.from('task_branch_items')
+      .upsert(ids.map((task_id, i) => ({ task_id, branch_id: branchId, step: i + 1 }))).select('task_id');
+    if (error) return { error: errText(error) };
+    saved = data;
+  }
+  if (!saved?.length) return { error: 'Chưa chuyển được: việc đã đổi chỗ hoặc bạn không có quyền sửa.' };
+  revalidatePath('/nhom/[id]', 'page');
+  return { ok: 'Đã chuyển việc.' };
+}
+
 type FlowInput = { name?: unknown; tasks?: { title?: unknown; assignee_id?: unknown; due_date?: unknown }[] }[];
 
 /** Tạo cả sơ đồ một lần: nhiều nhánh, mỗi nhánh nhiều việc theo thứ tự. Nhánh trùng tên nhánh đã có thì nối việc vào cuối nhánh đó. */
