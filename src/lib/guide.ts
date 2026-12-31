@@ -157,7 +157,7 @@ export const MAIN: Guide[] = [
       a: 'Mở nhóm, thẻ Tài liệu, chọn tối đa 20 tệp một lần, mỗi tệp tối đa 50 MB, hoặc dán link. Có thể đặt một thư mục Drive chung cho cả nhóm. Bạn cần quyền Tải tài liệu.' },
     { q: 'Không gian sự kiện, việc chung là gì?', keys: ['khong gian', 'viec chung', 'nhieu don vi', 'lien don vi'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Là phần nhỏ bên trong nhóm dành cho một sự kiện hoặc một việc nhiều người, nhiều đơn vị cùng làm, có việc, lịch, tài liệu riêng. Chỉ người tham gia thấy việc bên trong. Mở nhóm, thẻ Không gian để tạo.' },
-    { q: 'Tạo cả sơ đồ là gì?', keys: ['tao ca so do', 'so do', 'nhap nhieu viec', 'tao nhieu viec', 'nhieu viec cung luc'], href: '/nhom', open: 'Mở Nhóm và Dự án',
+    { q: 'Tạo cả sơ đồ là gì?', keys: ['tao ca so do', 'so do', 'nhap nhieu viec', 'tao nhieu viec', 'nhieu viec cung luc'], href: '/tao-so-do', open: 'Mở Tạo sơ đồ công việc',
       a: 'Bấm Tạo mới, chọn Sơ đồ công việc, rồi chọn không gian và loại công việc (lập dự trù, kiến tập, thanh toán đề cương…) để có sẵn các bước, hoặc tự nhập nhiều nhánh, nhiều việc một lượt. Trong thẻ Việc của nhóm cũng có nút Tạo cả sơ đồ. Bạn cần quyền Tạo của nhóm.' },
     { q: 'Chuyển việc sang nhánh khác trong sơ đồ thế nào?', keys: ['keo tha viec', 'chuyen nhanh', 'sang nhanh khac', 'doi nhanh', 'xep nhanh', 'thu tu viec'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Mở nhóm, thẻ Việc, kéo thẻ việc trong sơ đồ rồi thả vào nhánh khác; thả cạnh một việc để xếp trước hoặc sau việc đó. Mọi thông tin của việc giữ nguyên. Không kéo được thì bấm tên việc, chọn nhánh và bước rồi bấm Lưu. Bạn cần quyền Sửa của nhóm, và chỉ chuyển được giữa các nhánh cùng một sơ đồ.' },
