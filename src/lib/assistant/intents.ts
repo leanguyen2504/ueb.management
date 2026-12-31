@@ -1,6 +1,7 @@
 // Trợ lý công việc: hiểu câu hỏi bằng từ khóa cố định (giống trợ lý ở Common Workspace), không phải mô hình AI.
 // Tệp này là hàm thuần, không gọi mạng. Câu không nhận ra thì nói rõ là chưa hiểu, không đoán.
 import { boDau } from '@/lib/fold';
+import { TOPICS, type Qa } from '@/lib/guide';
 
 export type AnswerItem = { text: string; meta?: string; href?: string };
 export type Answer = {
@@ -12,9 +13,11 @@ export type Answer = {
   /** Số mục còn lại không hiện hết trong `items`. */
   more?: number;
   link?: { label: string; href: string };
+  /** Câu hỏi nên hỏi tiếp, bấm là hỏi luôn. */
+  asks?: string[];
   source: string;
 };
-export type Intent = 'faq' | 'today' | 'overdue' | 'approvals' | 'deadlines' | 'meetings' | 'procedure' | 'unknown';
+export type Intent = 'guide' | 'today' | 'overdue' | 'approvals' | 'deadlines' | 'meetings' | 'procedure' | 'unknown';
 
 export const SUGGESTIONS = ['Hôm nay tôi cần làm gì?', 'Việc nào quá hạn?', 'Tuần này có họp gì?', 'Mục nào chờ tôi duyệt?', 'Sắp tới có hạn gì?', 'Thủ tục tạm ứng thế nào?'];
 
@@ -22,47 +25,49 @@ export const SUGGESTIONS = ['Hôm nay tôi cần làm gì?', 'Việc nào quá h
 export const fold = (s: string) => ` ${boDau(s).replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const has = (q: string, keys: string[]) => keys.some((k) => q.includes(` ${k} `));
 
-// Câu trả lời cố định về cách dùng web, lấy từ trang Hướng dẫn sử dụng. Đổi ở trang đó thì sửa cả ở đây.
-type Faq = { q: string; keys: string[]; a: string; link: { label: string; href: string } };
-export const FAQ: Faq[] = [
-  { q: 'Trợ lý này làm được gì?', keys: ['tro ly nay', 'tro ly la', 'tro ly lam', 'tro ly ai', 'tro ly cong viec', 'chatbot', 'co phai ai', 'tri tue nhan tao', 'ban la ai', 'ban lam duoc gi'],
-    a: 'Trợ lý tra việc, lịch, mục chờ duyệt, quy trình hành chính và cách dùng web từ dữ liệu bạn được phép xem. Trợ lý chạy theo từ khóa cố định, không phải mô hình AI, không gửi dữ liệu ra ngoài và không tạo hay sửa gì.',
-    link: { label: 'Mở Hướng dẫn sử dụng', href: '/huong-dan' } },
-  { q: 'Làm sao thêm người vào nhóm?', keys: ['them nguoi', 'them thanh vien', 'moi thanh vien', 'moi dong nghiep', 'moi nguoi vao'],
-    a: 'Mở nhóm, vào thẻ Thành viên, bấm Mời hoặc thêm thành viên và nhập email trường. Người chưa có tài khoản thì mời ở trang Mời đồng nghiệp trước (chỉ nhận email @vnu.edu.vn).',
-    link: { label: 'Mở Mời đồng nghiệp', href: '/moi' } },
-  { q: 'Làm sao tạo việc mới?', keys: ['tao viec', 'them viec', 'giao viec'],
-    a: 'Bấm Tạo mới ở góc trên, chọn Việc mới, rồi ghi tên việc, hạn và người thực hiện.',
-    link: { label: 'Tạo việc', href: '/viec#tao-viec' } },
-  { q: 'Tôi không sửa được một việc, vì sao?', keys: ['khong sua duoc', 'quyen sua', 'sua viec'],
-    a: 'Người được giao việc đổi được trạng thái và tiến độ. Sửa tên, hạn, mô tả hoặc người thực hiện cần quyền Sửa trong nhóm đó; hãy nhờ Trưởng nhóm hoặc Văn thư.',
-    link: { label: 'Mở Nhóm và Dự án', href: '/nhom' } },
-  { q: 'Ai xem được việc và tài liệu của tôi?', keys: ['ai xem duoc', 'ai thay', 'rieng tu', 'bao mat', 'quyen xem'],
-    a: 'Mỗi tài khoản chỉ thấy chi tiết của nhóm mình tham gia. Việc trong mục Cá nhân, trang Jira của tôi, Thông tin CORE và Chấm công chỉ bạn xem được.',
-    link: { label: 'Mở Hướng dẫn sử dụng', href: '/huong-dan' } },
-  { q: 'Tệp nặng quá không tải lên được?', keys: ['tai len', 'tep nang', 'file nang', 'dung luong', 'upload'],
-    a: 'Sản phẩm của việc nhận tệp tối đa 25 MB, tài liệu của nhóm tối đa 50 MB. Tệp lớn hơn hãy để trên Google Drive rồi dán link.',
-    link: { label: 'Mở Hướng dẫn sử dụng', href: '/huong-dan' } },
-  { q: 'Làm sao để người khác đặt lịch gặp tôi?', keys: ['trang dat lich', 'link dat lich', 'dat lich hen', 'dat lich gap'],
-    a: 'Mở trang Đặt lịch, gửi link của bạn để người khác chọn giờ trống. Cuộc hẹn chỉ vào lịch khi bạn xác nhận.',
-    link: { label: 'Mở Đặt lịch', href: '/dat-lich' } },
-  { q: 'Cập nhật dữ liệu Jira thế nào?', keys: ['cap nhat jira', 'dong bo jira', 'ket noi jira'],
-    a: 'Trang Jira của tôi dùng dữ liệu của lần cập nhật gần nhất. Bấm Cập nhật dữ liệu trên trang đó để lấy trạng thái mới.',
-    link: { label: 'Mở Jira của tôi', href: '/jira' } },
-  { q: 'Báo lỗi hoặc đề xuất tính năng ở đâu?', keys: ['bao loi', 'bao cao loi', 'de xuat tinh nang', 'gop y'],
-    a: 'Bấm Báo cáo lỗi / Đề xuất ở cuối thanh bên hoặc trong menu Tài khoản. Quản trị hệ thống sẽ nhận thông báo.',
-    link: { label: 'Mở Báo cáo lỗi / Đề xuất', href: '/bao-loi' } },
-];
+// ---- Cách dùng web: tìm trong src/lib/guide.ts, cùng nguồn với trang Hướng dẫn sử dụng ----
 
-export function matchFaq(question: string): Faq | null {
+export type GuideHit = Qa & { points?: string[]; topic: string };
+const pairs = (s: string) => {
+  const w = fold(s).trim().split(' ');
+  return w.slice(1).map((x, i) => `${w[i]} ${x}`);
+};
+const SHORT = new Set(['viec', 'lich', 'hop', 'hom nay']); // tên mục trùng với câu hỏi về dữ liệu, phải gọi rõ là "mục Việc"
+const INDEX = TOPICS.flatMap((t) => t.qa.map((x) => {
+  const name = fold(t.title).trim();
+  const own = [`muc ${name}`, `trang ${name}`, `the ${name}`];
+  if (!SHORT.has(name)) own.push(...['la gi', 'lam gi', 'co gi', 'dung de', 'dung the nao', 'o dau'].map((k) => `${name} ${k}`), `cach dung ${name}`, `dung ${name}`);
+  const keys = 'points' in x ? own : x.keys ?? [];
+  return { hit: { ...x, topic: t.title } as GuideHit, full: fold(x.q), name: 'points' in x && !SHORT.has(name) ? ` ${name} ` : null, keys,
+    strong: new Set([x.q, ...keys].flatMap(pairs)), weak: new Set(pairs(`${x.a} ${x.points?.join(' ') ?? ''}`)) };
+}));
+
+/** Câu khớp chắc chắn: đúng nguyên câu mẫu, đúng tên mục, hoặc trúng cụm từ khóa. */
+export function matchGuide(question: string): GuideHit | null {
   const q = fold(question);
-  let best: Faq | null = null;
+  const exact = INDEX.find((e) => e.full === q || e.name === q);
+  if (exact) return exact.hit;
+  let best: GuideHit | null = null;
   let score = 0;
-  for (const f of FAQ) {
-    const s = f.keys.filter((k) => q.includes(` ${k} `)).reduce((n, k) => n + k.split(' ').length, 0);
-    if (s > score) { best = f; score = s; }
+  for (const e of INDEX) {
+    const s = e.keys.filter((k) => q.includes(` ${k} `)).reduce((n, k) => n + k.split(' ').length, 0);
+    if (s > score) { best = e.hit; score = s; }
   }
   return best;
+}
+
+/** Các câu gần nghĩa nhất, dùng khi không khớp chắc chắn. Cụm hai từ trúng câu hỏi tính 2, trúng câu trả lời tính 1. */
+export function nearGuide(question: string): { hit: GuideHit; score: number }[] {
+  const terms = searchTerms(question).filter((t) => t.includes(' '));
+  return INDEX.map((e) => ({ hit: e.hit, score: terms.reduce((n, t) => n + (e.strong.has(t) ? 2 : e.weak.has(t) ? 1 : 0), 0) }))
+    .filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+}
+
+/** Ba câu kế tiếp cùng chủ đề, để người mới hỏi tiếp. */
+export function relatedAsks(hit: GuideHit): string[] {
+  const qa = TOPICS.find((t) => t.title === hit.topic)?.qa ?? [];
+  const at = qa.findIndex((x) => x.q === hit.q);
+  return [...qa.slice(at + 1), ...qa.slice(0, Math.max(at, 0))].slice(0, 3).map((x) => x.q);
 }
 
 const PROCEDURE_KEYS = [
@@ -75,7 +80,11 @@ export function detectIntent(question: string): Intent {
   // "hợp đồng", "tổng hợp"… bỏ dấu cũng thành "hop": loại ra trước khi tìm chữ "họp".
   const q = fold(question);
   const noHop = q.replace(/ hop (dong|le|ly|tac|phan) /g, ' ').replace(/ (tong|phu|ket|truong) hop /g, ' ');
-  if (matchFaq(question)) return 'faq';
+  // "Tuần này tôi có lịch dạy nào" là hỏi dữ liệu; "tạo lịch dạy tuần này thế nào" là hỏi cách dùng.
+  const when = has(q, ['hom nay', 'ngay mai', 'tuan nay', 'tuan sau', 'tuan toi', 'thang nay']);
+  const how = has(q, ['lam sao', 'the nao', 'cach', 'o dau', 'vi sao', 'tai sao', 'sao', 'duoc khong', 'khong duoc', 'la gi', 'muon', 'lam gi de', 'dung de']);
+  const hit = matchGuide(question);
+  if (hit && (!when || how || fold(hit.q) === q)) return 'guide';
   if (has(q, ['qua han', 'tre han', 'bi tre', 'cham han'])) return 'overdue';
   if (has(q, ['cho duyet', 'can duyet', 'toi duyet', 'cho toi', 'phe duyet cua toi', 'cho xac nhan'])) return 'approvals';
   if (has(q, PROCEDURE_KEYS)) return 'procedure';
