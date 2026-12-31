@@ -1,4 +1,5 @@
 import { DoneCheck, BranchForm, PlaceTaskForm, type Branch } from '@/components/FlowForms';
+import { DragTask, DropLane, FlowBoard } from '@/components/FlowDnd';
 import { ProgressBar, progressOf } from '@/components/TaskProgress';
 import { fmtDate, vnDay } from '@/lib/format';
 import type { Task } from '@/lib/types';
@@ -48,14 +49,14 @@ export function TaskFlow({ groupId, title, tasks, branches, items, canEdit, canC
             </span>
           </summary>
           {t.description && <p className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-line break-words text-xs">{t.description}</p>}
-          {canEdit && <div className="mt-2"><PlaceTaskForm taskId={t.id} branchId={place.get(t.id)?.branch_id ?? null} step={place.get(t.id)?.step ?? 0} branches={branches} /></div>}
+          {canEdit && <div className="mt-2"><PlaceTaskForm key={`${place.get(t.id)?.branch_id}:${place.get(t.id)?.step}`} taskId={t.id} branchId={place.get(t.id)?.branch_id ?? null} step={place.get(t.id)?.step ?? 0} branches={branches} /></div>}
         </details>
       </div>
     );
   };
 
   return (
-    <div>
+    <FlowBoard enabled={canEdit}>
       <div className="w-full rounded-2xl bg-brand-600 px-4 py-3 text-white sm:w-72 dark:bg-brand-800">
         <div className="font-display font-semibold leading-snug">{title}</div>
         <div className="mt-0.5 text-xs">Xong {all.done}/{all.total} việc{all.overdue ? ` · ${all.overdue} quá hạn` : ''}</div>
@@ -66,11 +67,15 @@ export function TaskFlow({ groupId, title, tasks, branches, items, canEdit, canC
           const open = list.filter((t) => t.status !== 'done');
           const done = list.filter((t) => t.status === 'done');
           const finished = list.length > 0 && !open.length;
+          const lane = branch?.id ?? null;
+          const laneName = branch?.name ?? 'Chưa xếp nhánh';
+          const order = list.map((t) => t.id);
+          const card = (t: Task, next = false) => <DragTask id={t.id} title={t.title} lane={lane} laneName={laneName} order={order}>{node(t, next)}</DragTask>;
           return (
             <li key={branch?.id ?? 'none'} className="relative pb-4 pl-6 before:absolute before:left-0 before:top-7 before:h-0.5 before:w-6 before:bg-slate-300 dark:before:bg-slate-700">
-              <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+              <DropLane lane={lane} name={laneName} order={order} className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-start">
                 <div className={`w-full rounded-xl border-2 sm:w-60 ${finished ? 'px-3 py-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40' : branch ? 'p-3 border-brand-600 bg-white dark:border-brand-300 dark:bg-slate-900' : 'p-3 border-dashed border-slate-400 bg-white dark:bg-slate-900'}`}>
-                  <h3 className="font-semibold leading-snug">{finished && '✓ '}{branch?.name ?? 'Chưa xếp nhánh'}</h3>
+                  <h3 className="font-semibold leading-snug">{finished && '✓ '}{laneName}</h3>
                   {!finished && <ProgressBar pct={p.pct} className="mt-2 h-1.5" />}
                   {!finished && <p className="mt-1 text-xs muted">
                     {list.length ? `Còn ${open.length} việc · xong ${p.done}/${p.total}` : 'Chưa có việc'}
@@ -93,19 +98,24 @@ export function TaskFlow({ groupId, title, tasks, branches, items, canEdit, canC
                 {open.slice(0, SHOW).map((t, i) => (
                   <div key={t.id} className="flex flex-col gap-2 sm:flex-row">
                     {branch && <Arrow />}
-                    {node(t, i === 0 && Boolean(branch))}
+                    {card(t, i === 0 && Boolean(branch))}
                   </div>
                 ))}
                 {open.length > SHOW && (
                   <details className="w-full">
                     <summary className="cursor-pointer text-sm link">Còn {open.length - SHOW} việc nữa trong nhánh</summary>
-                    <div className="mt-2 flex flex-wrap gap-2">{open.slice(SHOW).map((t) => <div key={t.id} className="w-full sm:w-auto">{node(t)}</div>)}</div>
+                    <div className="mt-2 flex flex-wrap gap-2">{open.slice(SHOW).map((t) => <div key={t.id} className="w-full sm:w-auto">{card(t)}</div>)}</div>
                   </details>
                 )}
-              </div>
+              </DropLane>
             </li>
           );
         })}
+        {lanes.every((l) => l.branch) && (
+          <li className="list-none pl-6">
+            <DropLane lane={null} name="Chưa xếp nhánh" order={[]} onlyWhileDragging className="mb-4 p-3 text-sm muted sm:w-72">Thả vào đây để bỏ khỏi nhánh</DropLane>
+          </li>
+        )}
       </ol>
       {canEdit && (
         <details className="mt-1 text-sm">
@@ -113,10 +123,10 @@ export function TaskFlow({ groupId, title, tasks, branches, items, canEdit, canC
           <div className="mt-2 max-w-xl space-y-2">
             {branches.map((b) => <BranchForm key={`${b.id}:${b.name}:${b.sort}`} groupId={groupId} branch={b} />)}
             <BranchForm key={`new:${branches.length}`} groupId={groupId} nextSort={(branches.at(-1)?.sort ?? 0) + 1} />
-            <p className="text-xs muted">Chuyển việc sang nhánh khác: bấm vào tên việc, chọn nhánh và bước. Bỏ nhánh không xóa việc.</p>
+            <p className="text-xs muted">Chuyển việc sang nhánh khác: kéo thẻ việc thả vào nhánh đó, hoặc bấm tên việc rồi chọn nhánh và bước. Bỏ nhánh không xóa việc.</p>
           </div>
         </details>
       )}
-    </div>
+    </FlowBoard>
   );
 }

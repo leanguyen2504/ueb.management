@@ -4,6 +4,7 @@
 import { useActionState, useRef, useState, useTransition } from 'react';
 import { removeAvatar, uploadAvatar } from './actions';
 import { FormMessage } from '@/components/FormMessage';
+import { AiThay } from '@/components/AiThay';
 
 // Cắt ảnh vuông ở giữa và thu nhỏ còn 400×400 trước khi gửi, để ảnh nhẹ (~50 KB).
 async function shrink(file: File): Promise<Blob> {
@@ -42,7 +43,7 @@ export function AvatarForm({ hasAvatar }: { hasAvatar: boolean }) {
 
   return (
     <section className="card space-y-3">
-      <h2 className="font-semibold">Ảnh cá nhân</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Ảnh cá nhân</h2><AiThay /></div>
       <div className="flex flex-wrap items-center gap-3">
         {preview && <img src={preview} alt="Ảnh vừa chọn" className="h-16 w-16 rounded-full object-cover" />}
         <label className="btn cursor-pointer">

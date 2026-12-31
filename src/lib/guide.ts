@@ -19,7 +19,7 @@ export const START: { title: string; text: string; href: string; open: string }[
   { title: 'Xem việc hôm nay', text: 'Trang Hôm nay gom việc đến hạn, lịch trong ngày và các cảnh báo cần xử lý.', href: '/', open: 'Mở Hôm nay' },
   { title: 'Tạo việc đầu tiên', text: 'Bấm Tạo mới ở góc trên, chọn Việc mới, ghi tên việc và hạn.', href: '/viec#tao-viec', open: 'Tạo việc' },
   { title: 'Vào nhóm của bạn', text: 'Mỗi nhóm, dự án có việc, lịch, tài liệu và thành viên riêng.', href: '/nhom', open: 'Mở Nhóm và Dự án' },
-  { title: 'Hoàn thiện hồ sơ', text: 'Thêm họ tên, ảnh và thông tin liên hệ để đồng nghiệp nhận ra bạn.', href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân' },
+  { title: 'Hoàn thiện hồ sơ', text: 'Thêm họ tên, ảnh và thông tin liên hệ để đồng nghiệp nhận ra bạn. Mỗi phần có ô chọn “Đồng nghiệp xem được” hoặc “Chỉ mình tôi thấy”.', href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân' },
 ];
 
 export const NEWCOMER: Topic = { title: 'Mới bắt đầu', qa: [
@@ -175,6 +175,8 @@ export const MAIN: Guide[] = [
       a: 'Là phần nhỏ bên trong nhóm dành cho một sự kiện hoặc một việc nhiều người, nhiều đơn vị cùng làm, có việc, lịch, tài liệu riêng. Chỉ người tham gia thấy việc bên trong. Mở nhóm, thẻ Không gian để tạo.' },
     { q: 'Tạo cả sơ đồ là gì?', keys: ['tao ca so do', 'so do', 'nhap nhieu viec', 'tao nhieu viec', 'nhieu viec cung luc'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Trong thẻ Việc của nhóm, nút Tạo cả sơ đồ cho nhập nhiều nhánh và nhiều việc một lượt, thay vì tạo từng việc.' },
+    { q: 'Chuyển việc sang nhánh khác trong sơ đồ thế nào?', keys: ['keo tha viec', 'chuyen nhanh', 'sang nhanh khac', 'doi nhanh', 'xep nhanh', 'thu tu viec'], href: '/nhom', open: 'Mở Nhóm và Dự án',
+      a: 'Mở nhóm, thẻ Việc, kéo thẻ việc trong sơ đồ rồi thả vào nhánh khác; thả cạnh một việc để xếp trước hoặc sau việc đó. Mọi thông tin của việc giữ nguyên. Không kéo được thì bấm tên việc, chọn nhánh và bước rồi bấm Lưu. Bạn cần quyền Sửa của nhóm, và chỉ chuyển được giữa các nhánh cùng một sơ đồ.' },
     { q: 'Lưu trữ hoặc xóa nhóm thế nào?', keys: ['luu tru nhom', 'xoa nhom', 'dong nhom', 'khoi phuc nhom', 'xoa khong gian', 'xoa du an'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Nên chọn Lưu trữ nhóm: nhóm ẩn đi, dữ liệu còn nguyên và khôi phục được. Xóa không gian là mất hẳn mọi việc, lịch, thành viên bên trong và cần Trưởng nhóm duyệt.' },
     { q: 'Xem thông tin liên hệ của một đồng nghiệp ở đâu?', keys: ['thong tin lien he', 'lien he voi', 'lien he ai', 'so dien thoai', 'email cua', 'tim nguoi', 'tim dong nghiep'], href: '/hanh-chinh?xem=danh-ba', open: 'Mở Danh bạ',
@@ -308,6 +310,10 @@ export const PERSONAL: Guide[] = [
       a: 'Bấm ảnh đại diện ở góc trên, chọn Hồ sơ cá nhân rồi sửa họ tên, đơn vị, chức vụ, điện thoại, phòng làm việc, giới thiệu và ảnh. Email đăng nhập không đổi được.' },
     { q: 'Thêm CV hoặc trang cá nhân vào hồ sơ thế nào?', keys: ['them cv', 'file cv', 'trang ca nhan', 'google scholar', 'linkedin', 'orcid'], href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân',
       a: 'Trong Hồ sơ cá nhân, thêm đường dẫn ở mục Trang cá nhân và thêm tệp hoặc link ở mục File hồ sơ (CV…).' },
+    { q: 'Ai xem được hồ sơ của tôi, ẩn số điện thoại thế nào?', keys: ['ai xem duoc ho so', 'an so dien thoai', 'an thong tin', 'chi minh toi thay', 'dong nghiep xem duoc'], href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân',
+      a: 'Trong Hồ sơ cá nhân, chọn “Đồng nghiệp xem được” hoặc “Chỉ mình tôi thấy” cho điện thoại, phòng làm việc, giới thiệu, trang cá nhân, file hồ sơ và hồ sơ nghề nghiệp. Chọn xong là lưu ngay. Họ tên, ảnh, email, chức vụ, đơn vị luôn hiện. Bấm Xem như người khác thấy để kiểm tra.' },
+    { q: 'Thêm kinh nghiệm, học vấn, chứng chỉ vào hồ sơ thế nào?', keys: ['ho so nghe nghiep', 'them kinh nghiem', 'them hoc van', 'them chung chi', 'ky nang'], href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân',
+      a: 'Trong Hồ sơ cá nhân, ở phần Hồ sơ nghề nghiệp, bấm Thêm kinh nghiệm, Thêm học vấn hoặc nút tương ứng, điền rồi bấm Lưu.' },
     { q: 'Common Workspace liên quan gì tới web này?', keys: ['common workspace'], href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân',
       a: 'Common Workspace là web khác, không bắt buộc. Nếu bạn dùng cả hai thì hồ sơ cơ bản tự khớp hai chiều; hồ sơ khoa học và nghề nghiệp lưu chính ở Common Workspace.' },
     { q: 'Ẩn bớt mục trong menu ảnh đại diện được không?', keys: ['an bot muc', 'an hien muc', 'an muc trong', 'an menu', 'menu bi thieu'], href: '/tai-khoan', open: 'Mở Hồ sơ cá nhân',

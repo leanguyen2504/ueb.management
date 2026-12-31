@@ -4,6 +4,7 @@ import type { ProfileGroup } from '@/components/ProfileCard';
 import { avatarUrls } from '@/lib/avatars';
 import type { ProfileLink } from '@/lib/profile-links';
 import type { Cv } from '@/lib/ho-so-cv';
+import type { HoSoRieng } from '@/lib/ai-thay';
 
 // Nhóm, dự án đang hoạt động của một người mà người đang xem cũng xem được (RLS tự lọc), kèm trang đặt lịch nếu đang mở.
 // "Đang hoạt động": chưa lưu trữ, không phải mục cá nhân, và có việc chưa xong, có lịch chưa kết thúc hoặc có từ 2 thành viên.
@@ -49,4 +50,10 @@ export async function loadProfileExtras(supabase: SupabaseClient, userId: string
 export async function loadCv(supabase: SupabaseClient, userId: string) {
   const { data } = await supabase.rpc('ho_so_cv', { p_user: userId });
   return (data as Cv | null) ?? null;
+}
+
+// Lựa chọn ai xem được và giá trị các ô đang để riêng. RLS chỉ trả dòng của chính người đăng nhập.
+export async function loadRieng(supabase: SupabaseClient, userId: string) {
+  const { data } = await supabase.from('profile_rieng').select('hien, gia_tri').eq('user_id', userId).maybeSingle<HoSoRieng>();
+  return data;
 }

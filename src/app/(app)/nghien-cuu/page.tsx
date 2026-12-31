@@ -5,6 +5,7 @@ import { errText, fmtDate, vnDay } from '@/lib/format';
 import { cwLink } from '@/lib/common-workspace';
 import { FORMATS, STATUS, WORK_COLUMNS, cw, formatOptions, myIds, stores, type Work } from '@/lib/research';
 import { PageHead } from '@/components/PageHead';
+import { AiThay } from '@/components/AiThay';
 import { FormMessage } from '@/components/FormMessage';
 import { NghienCuuTabs } from './tabs';
 import { NewWorkForm } from './forms';
@@ -42,7 +43,7 @@ export default async function ResearchPage() {
   const error = works.find((r) => r.error)?.error;
   return (
     <>
-      <PageHead title="Công cụ nghiên cứu" sub={atCw ? 'Bản gọn. Dữ liệu lưu ở Common Workspace, sửa ở đây là sửa thẳng bên đó.' : 'Công trình lưu trên web UEB. Chỉ bạn xem được, quản trị cũng không xem được.'}
+      <PageHead title="Công cụ nghiên cứu" sub={<span className="flex flex-wrap items-center gap-2"><AiThay rieng>{atCw ? 'Chỉ bạn và người bạn mời thấy' : undefined}</AiThay>{atCw ? 'Dữ liệu lưu ở Common Workspace, sửa ở đây là sửa thẳng bên đó.' : 'Đồng nghiệp và quản trị không xem được công trình của bạn.'}</span>}
         actions={atCw && <a href={cwLink('research')} target="_blank" rel="noopener noreferrer" className="btn-secondary">Bản đầy đủ ↗</a>} />
       <NghienCuuTabs current="cong-trinh" />
       {error && <FormMessage state={{ error: `Chưa tải được công trình: ${errText(error)}` }} />}

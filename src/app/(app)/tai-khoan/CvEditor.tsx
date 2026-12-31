@@ -5,6 +5,7 @@ import { CvLine } from '@/components/CvList';
 import { FormMessage, keepOnError, type FormState } from '@/components/FormMessage';
 import { SubmitButton } from '@/components/SubmitButton';
 import { CV_SECTIONS, cvItems, cvLines, cvSkills, str, type Cv, type CvField, type CvItem, type CvSection } from '@/lib/ho-so-cv';
+import { ChonAiThay } from './ChonAiThay';
 import { removeCvItem, saveCvItem, saveSkills } from './cv-actions';
 
 function Field({ f, item }: { f: CvField; item?: CvItem }) {
@@ -69,17 +70,17 @@ function Section({ section, items, canDelete }: { section: CvSection; items: CvI
   );
 }
 
-export function CvEditor({ data }: { data: Cv }) {
+export function CvEditor({ data, hien }: { data: Cv; hien: boolean }) {
   const [state, action] = useActionState(saveSkills, null);
   const cw = data.nguon === 'cw';
   const skills = cvSkills(data.cv).join('\n');
   return (
     <section className="card space-y-4">
       <div>
-        <h2 className="font-semibold">Hồ sơ nghề nghiệp</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Hồ sơ nghề nghiệp</h2><ChonAiThay muc="cv" ten="Hồ sơ nghề nghiệp" hien={hien} /></div>
         <p className="mt-1 text-sm muted">{cw
-          ? 'Dữ liệu chính ở Common Workspace, sửa ở đây là sửa thẳng bên đó. Chỉ bạn thấy phần này trên web UEB. Muốn xóa mục thì xóa bên Common Workspace.'
-          : 'Bạn tự thêm, sửa, xóa. Đồng nghiệp đã đăng nhập xem được phần này trên hồ sơ của bạn.'}</p>
+          ? 'Dữ liệu chính ở Common Workspace, sửa ở đây là sửa thẳng bên đó. Muốn xóa mục thì xóa bên Common Workspace.'
+          : 'Bạn tự thêm, sửa, xóa. Ô chọn bên trên áp dụng cho cả phần này.'}</p>
       </div>
       {CV_SECTIONS.map((s) => <Section key={s.key} section={s} items={cvItems(data.cv, s.key)} canDelete={!cw} />)}
       <form action={action} onReset={(e) => e.preventDefault()} className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
