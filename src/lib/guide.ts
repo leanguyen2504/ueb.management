@@ -134,6 +134,22 @@ export const MAIN: Guide[] = [
     { q: 'Vì sao tôi không tự tạo được buổi họp ở trang Họp?', keys: ['tao buoi hop', 'them buoi hop'], href: '/hop', open: 'Mở Họp',
       a: 'Các buổi họp ở trang Họp lấy từ lịch Google dùng chung, web chỉ đọc. Muốn tạo cuộc họp cho nhóm của bạn thì bấm Tạo mới, chọn Lịch nhóm.' },
   ] },
+  { href: '/tin-nhan', icon: 'chat', title: 'Tin nhắn', open: 'Mở Tin nhắn', points: [
+    'Bấm nút tròn ở góc phải dưới (có ở mọi trang) để nhắn cho bất kỳ ai có tài khoản, 1-1 hoặc theo nhóm chat.',
+    'Gửi tệp: kéo thả vào hội thoại hoặc bấm Gửi tệp (tối đa 50 MB mỗi tệp).',
+    'Lưu vào không gian: bấm nút dưới tệp nhận được, chọn không gian, tệp vào thẳng mục Tài liệu, không phải tải xuống.',
+    'Xin tài liệu: chọn sẵn không gian rồi gửi khung cho người kia; họ thả tệp vào là tệp tự lưu đúng chỗ và khung khóa lại.',
+    'Chỉ người trong hội thoại đọc được tin và tệp trên web, quản trị cũng không.',
+  ], qa: [
+    { q: 'Nhắn tin cho đồng nghiệp thế nào?', keys: ['nhan tin', 'tin nhan', 'chat voi', 'chat noi bo', 'nhom chat', 'nhan cho'], href: '/tin-nhan', open: 'Mở Tin nhắn',
+      a: 'Bấm nút tròn ở góc phải dưới, chọn Tin mới rồi gõ tên người cần nhắn. Muốn nhắn nhiều người thì tạo nhóm chat. Gửi nhầm thì bấm Thu hồi dưới tin.' },
+    { q: 'Gửi tệp cho một người thế nào?', keys: ['gui tep', 'gui file', 'gui tai lieu cho nguoi'], href: '/tin-nhan', open: 'Mở Tin nhắn',
+      a: 'Mở hội thoại với người đó, kéo thả tệp vào hoặc bấm Gửi tệp. Mỗi tệp tối đa 50 MB.' },
+    { q: 'Lưu tệp nhận trong tin nhắn vào không gian thế nào?', keys: ['luu vao khong gian', 'luu tep', 'luu file'], href: '/tin-nhan', open: 'Mở Tin nhắn',
+      a: 'Bấm Lưu vào không gian dưới tệp, chọn không gian. Tệp vào thẳng mục Tài liệu, không phải tải xuống rồi tải lên. Bạn cần quyền Tải tài liệu ở không gian đó.' },
+    { q: 'Xin tài liệu từ người khác thế nào?', keys: ['xin tai lieu', 'xin tep', 'xin file', 'khung nhan', 'nhan tai lieu tu'], href: '/tin-nhan', open: 'Mở Tin nhắn',
+      a: 'Trong hội thoại bấm Xin tài liệu, ghi bạn cần gì và chọn không gian lưu. Người kia thả tệp vào khung, tệp tự vào Tài liệu của không gian đó rồi khung khóa lại. Họ không cần là thành viên của không gian.' },
+  ] },
   { href: '/nhom', icon: 'explore', title: 'Nhóm và Dự án', open: 'Mở Nhóm và Dự án', points: [
     'Mỗi nhóm có các thẻ Việc, Lịch, Tài liệu, Không gian, Thành viên.',
     'Thẻ Việc có sơ đồ theo nhánh ở trên, chi tiết từng đầu việc ở dưới; bấm Tạo cả sơ đồ để nhập nhiều nhánh, nhiều việc cùng lúc.',

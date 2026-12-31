@@ -20,6 +20,11 @@ export const ICONS: Record<string, React.ReactNode> = {
   steps: <><rect x="4" y="3.5" width="16" height="17" rx="2.5" /><path d="M9 3.5v2h6v-2" /><path d="m8 11 1.5 1.5L12 10M8 16l1.5 1.5L12 15M14 11.5h2.5M14 16.5h2.5" /></>,
   // Nghiên cứu: bình thí nghiệm.
   research: <><path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a1.4 1.4 0 0 0 1.2 2h11.6a1.4 1.4 0 0 0 1.2-2L13.5 9.5v-6" /><path d="M7.7 15h8.6" /></>,
+  chat: <><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H11l-4.5 3.5V17h-1a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" /><path d="M8 9h8M8 12.5h5" /></>,
+  clip: <path d="m19.5 11.5-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.2-7.2" />,
+  // Khung nhận tài liệu: khay có mũi tên xuống.
+  inbox: <><path d="M12 3.5v9M8.5 9.5 12 13l3.5-3.5" /><path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5" /></>,
+  lock: <><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>,
   flag: <path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11" />,
   // Hướng dẫn sử dụng: dấu hỏi trong vòng tròn.
   help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9" /><path d="M12 16.8v.2" /></>,

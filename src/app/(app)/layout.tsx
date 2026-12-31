@@ -15,6 +15,7 @@ import { vnDay } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/types';
 import { AutoRefresh } from '@/components/AutoRefresh';
 import { UrgentNotice, type UrgentAlert } from '@/components/UrgentNotice';
+import { ChatDock } from '@/components/chat/ChatDock';
 import { signOut } from '@/app/dang-nhap/actions';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/lich', label: 'Lịch', icon: 'calendar', match: ['/dat-lich'] },
     { href: '/hop', label: 'Họp', icon: 'folder', match: ['/quan-tri/mang-cong-tac'] },
     { href: '/nhom', label: 'Nhóm và Dự án', icon: 'explore', match: ['/nguoi'] },
+    { href: '/tin-nhan', label: 'Tin nhắn', icon: 'chat', sideOnly: true },
     { href: '/soan-thao', label: 'Soạn thảo', icon: 'pen', sideOnly: true },
     { href: '/nghien-cuu', label: 'Công cụ nghiên cứu', icon: 'research', sideOnly: true, match: ['/nckh'] },
     { href: '/hanh-chinh', label: 'Hành chính', icon: 'steps', sideOnly: true },
@@ -123,6 +125,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </nav>
       {/* Việc khẩn mới: hiện khung báo ngay, kể cả khi đang mở sẵn trang (kiểm tra lại mỗi 5 phút). */}
       <UrgentNotice userId={profile.id} alerts={urgent.map(({ ref_key, title, body, link }) => ({ ref_key, title, body, link }))} />
+      <ChatDock me={profile.id} />
       <AutoRefresh seconds={300} />
     </div>
   );
