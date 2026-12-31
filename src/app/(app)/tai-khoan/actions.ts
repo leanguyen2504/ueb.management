@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { errText } from '@/lib/format';
+import { MUC_AI_THAY, type MucAiThay } from '@/lib/ai-thay';
 import type { FormState } from '@/components/FormMessage';
 
 const opt = (f: FormData, k: string) => String(f.get(k) || '').trim() || null;
@@ -18,14 +19,24 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
       full_name,
       unit: opt(form, 'unit'),
       position: opt(form, 'position'),
-      phone: opt(form, 'phone'),
-      office: opt(form, 'office'),
-      bio: opt(form, 'bio'),
     })
     .eq('id', claims?.claims?.sub ?? '');
   if (error) return { error: errText(error) };
+  // Ba ô này có thể đang để "Chỉ mình tôi thấy": hàm trong CSDL cất vào đúng chỗ.
+  const { error: e2 } = await supabase.rpc('luu_lien_he', { p_phone: opt(form, 'phone'), p_office: opt(form, 'office'), p_bio: opt(form, 'bio')?.replace(/\r\n/g, '\n') ?? null });
+  if (e2) return { error: errText(e2) };
   revalidatePath('/', 'layout');
   return { ok: 'Đã lưu hồ sơ.' };
+}
+
+// Chọn ai xem được một phần hồ sơ; CSDL tự chặn người khác đọc phần để riêng.
+export async function setAiThay(muc: MucAiThay, hien: boolean): Promise<FormState> {
+  if (!MUC_AI_THAY.includes(muc) || typeof hien !== 'boolean') return { error: 'Phần hồ sơ không hợp lệ.' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('dat_ai_thay', { p_muc: muc, p_hien: hien });
+  if (error) return { error: errText(error) };
+  revalidatePath('/', 'layout');
+  return { ok: 'Đã lưu.' };
 }
 
 // Ảnh cá nhân: trình duyệt đã thu nhỏ ảnh; máy chủ kiểm tra lại loại và dung lượng.
