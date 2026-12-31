@@ -13,8 +13,9 @@ import { OpenFromHash } from '@/components/OpenFromHash';
 import { KIND_LABEL, PERMS, groupTypeLabel, ROLE_LABEL, type Group, type GroupMember, type Profile } from '@/lib/types';
 import { fmtDateTime, fmtTime, vnDay } from '@/lib/format';
 import { TaskList } from '@/components/TaskList';
-import { TaskFlow, type BranchItem } from '@/components/TaskFlow';
+import { TaskFlow, type BranchItem, type FlowProcedures } from '@/components/TaskFlow';
 import { FlowBuilder } from '@/components/FlowBuilder';
+import { loadFlowTemplates } from '@/lib/flow-templates';
 import type { Branch } from '@/components/FlowForms';
 import { loadPeople } from '@/lib/people';
 import { loadJiraBriefs } from '@/lib/jira/brief';
@@ -257,11 +258,14 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   // Sơ đồ việc: nhánh của nhóm này và của mọi không gian con có việc.
   const flowIds = tab === 'viec' ? [group.id, ...subGroupIds] : [];
   const { data: branchRows, error: branchErr } = flowIds.length
-    ? await supabase.from('task_branches').select('id, group_id, name, sort').in('group_id', flowIds).order('sort').order('created_at').returns<Branch[]>()
+    ? await supabase.from('task_branches').select('id, group_id, name, sort, parent_id, procedure_key').in('group_id', flowIds).order('sort').order('created_at').returns<Branch[]>()
     : { data: [] as Branch[], error: null };
   const { data: branchItems } = branchRows?.length
     ? await supabase.from('task_branch_items').select('task_id, branch_id, step').in('branch_id', branchRows.map((b) => b.id)).returns<BranchItem[]>()
     : { data: [] as BranchItem[] };
+  // Quy trình ở trang Hành chính: loại công việc để tạo sơ đồ và các bước mà nhánh đi theo.
+  const templates = flowIds.length ? await loadFlowTemplates(supabase) : [];
+  const procs: FlowProcedures = Object.fromEntries(templates.map((p) => [p.key, { title: p.title, steps: p.steps }]));
   // Xóa: Trưởng nhóm (hoặc chủ không gian cá nhân) xóa ngay; người khác gửi đề nghị để Trưởng nhóm duyệt.
   const canDeleteHere = isPersonal ? group.owner_id === userId : isLead;
   // Sửa thông tin việc: người có quyền Sửa trong nhóm, chủ mục Cá nhân (trigger tasks_check kiểm tra lại).
@@ -494,16 +498,16 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           <section className="card"><p className="text-sm muted">Chưa bật sơ đồ việc: quản trị cần chạy SQL 20261230000001_so_do_viec.sql.</p></section>
         ) : (
           <>
-            {canAddTask && canEditTasks && (
+            {canAddTask && (
               <details id="tao-so-do" data-hash-open className="card scroll-mt-20">
-                <summary className="cursor-pointer font-semibold">+ Tạo cả sơ đồ <span className="text-sm font-normal muted">nhiều nhánh, nhiều việc cùng lúc</span></summary>
-                <div className="mt-4"><FlowBuilder groupId={group.id} people={memberOptions} self={isPersonal ? userId : undefined} branches={(branchRows ?? []).filter((b) => b.group_id === group.id).map((b) => b.name)} /></div>
+                <summary className="cursor-pointer font-semibold">+ Tạo cả sơ đồ <span className="text-sm font-normal muted">chọn loại có sẵn (dự trù, kiến tập, thanh toán đề cương…) hoặc tự nhập</span></summary>
+                <div className="mt-4"><FlowBuilder groupId={group.id} people={memberOptions} self={isPersonal ? userId : undefined} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} templates={templates} /></div>
               </details>
             )}
             <section className="card">
               <h2 className="mb-1 text-lg font-semibold">Sơ đồ</h2>
               <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.{canEditTasks && ' Kéo thẻ việc thả vào nhánh khác để chuyển, thả cạnh một việc để đổi thứ tự.'}</p>
-              <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
+              <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} procs={procs} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
             </section>
           </>
         )}
@@ -570,7 +574,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
             <details key={gid} className="card" open={open.length > 0}>
               <summary className="cursor-pointer font-semibold">{path} <span className="text-sm font-normal muted">còn {p.total - p.done} việc · xong {p.done}/{p.total}</span></summary>
               <Link href={`/nhom/${gid}?tab=viec`} className="link mt-1 inline-block text-sm">Mở trang không gian</Link>
-              {!branchErr && <div className="mt-4"><TaskFlow groupId={gid} title={path} tasks={all} branches={(branchRows ?? []).filter((b) => b.group_id === gid)} items={branchItems ?? []} canEdit={subEditable.has(gid)} canCheck={(t) => subEditable.has(gid) || t.assignee_id === userId} /></div>}
+              {!branchErr && <div className="mt-4"><TaskFlow groupId={gid} title={path} tasks={all} branches={(branchRows ?? []).filter((b) => b.group_id === gid)} items={branchItems ?? []} procs={procs} canEdit={subEditable.has(gid)} canCheck={(t) => subEditable.has(gid) || t.assignee_id === userId} /></div>}
               <h3 className="mb-1 mt-4 border-t border-slate-200 pt-4 font-semibold dark:border-slate-800">Đầu việc ({open.length} đang mở)</h3>
               <TaskList tasks={open} name={anyName} me={userId} jira={subJira} canEdit={canEditAny} people={peopleAny} empty="Chưa có việc đang mở." />
             </details>

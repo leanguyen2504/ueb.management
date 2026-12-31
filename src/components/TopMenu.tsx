@@ -3,6 +3,7 @@
 // Menu thả xuống trên thanh trên (Tạo mới, ảnh đại diện). Tự đóng khi bấm ra ngoài,
 // nhấn Esc hoặc chuyển trang.
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export function TopMenu({ button, label, children, buttonClass }: { button: React.ReactNode; label: string; children: React.ReactNode; buttonClass: string }) {
@@ -24,6 +25,12 @@ export function TopMenu({ button, label, children, buttonClass }: { button: Reac
       {open && <div className="menu" role="menu" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); }}>{children}</div>}
     </div>
   );
+}
+
+/** Đang ở trang của một không gian thì mở sẵn không gian đó. */
+export function CreateFlowLink() {
+  const id = usePathname().match(/^\/nhom\/([0-9a-f-]{36})/i)?.[1];
+  return <Link role="menuitem" href={id ? `/tao-so-do?nhom=${id}` : '/tao-so-do'} className="menu-item">Sơ đồ công việc</Link>;
 }
 
 export function ThemeMenuItem() {

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SEARCH_SCOPES } from '@/lib/search-scopes';
 import { requireSession } from '@/lib/session';
 import { Icon, NavLinks, type NavItem } from '@/components/NavLinks';
-import { ThemeMenuItem, TopMenu } from '@/components/TopMenu';
+import { ThemeMenuItem, TopMenu, CreateFlowLink } from '@/components/TopMenu';
 import { OnlineCount } from '@/components/OnlineCount';
 import { ReportLink } from '@/components/ReportLink';
 import { AccountLinks } from '@/components/AccountLinks';
@@ -93,6 +93,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </form>
           <TopMenu label="Tạo mới" buttonClass="btn" button={<><Icon name="plus" className="h-4 w-4" /><span className="hidden sm:inline">Tạo mới</span></>}>
             <Link role="menuitem" href="/viec#tao-viec" className="menu-item">Việc mới</Link>
+            <CreateFlowLink />
             <Link role="menuitem" href="/lich?them=1" className="menu-item">Lịch nhóm</Link>
             <Link role="menuitem" href="/hop" className="menu-item">Tài liệu cho cuộc họp</Link>
             {ctx.can_create_group && <Link role="menuitem" href="/nhom#tao-nhom" className="menu-item">Nhóm, dự án, sự kiện</Link>}
