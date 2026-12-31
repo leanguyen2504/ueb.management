@@ -159,6 +159,8 @@ export const MAIN: Guide[] = [
       a: 'Là phần nhỏ bên trong nhóm dành cho một sự kiện hoặc một việc nhiều người, nhiều đơn vị cùng làm, có việc, lịch, tài liệu riêng. Chỉ người tham gia thấy việc bên trong. Mở nhóm, thẻ Không gian để tạo.' },
     { q: 'Tạo cả sơ đồ là gì?', keys: ['tao ca so do', 'so do', 'nhap nhieu viec', 'tao nhieu viec', 'nhieu viec cung luc'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Trong thẻ Việc của nhóm, nút Tạo cả sơ đồ cho nhập nhiều nhánh và nhiều việc một lượt, thay vì tạo từng việc.' },
+    { q: 'Chuyển việc sang nhánh khác trong sơ đồ thế nào?', keys: ['keo tha viec', 'chuyen nhanh', 'sang nhanh khac', 'doi nhanh', 'xep nhanh', 'thu tu viec'], href: '/nhom', open: 'Mở Nhóm và Dự án',
+      a: 'Mở nhóm, thẻ Việc, kéo thẻ việc trong sơ đồ rồi thả vào nhánh khác; thả cạnh một việc để xếp trước hoặc sau việc đó. Mọi thông tin của việc giữ nguyên. Không kéo được thì bấm tên việc, chọn nhánh và bước rồi bấm Lưu. Bạn cần quyền Sửa của nhóm, và chỉ chuyển được giữa các nhánh cùng một sơ đồ.' },
     { q: 'Lưu trữ hoặc xóa nhóm thế nào?', keys: ['luu tru nhom', 'xoa nhom', 'dong nhom', 'khoi phuc nhom', 'xoa khong gian', 'xoa du an'], href: '/nhom', open: 'Mở Nhóm và Dự án',
       a: 'Nên chọn Lưu trữ nhóm: nhóm ẩn đi, dữ liệu còn nguyên và khôi phục được. Xóa không gian là mất hẳn mọi việc, lịch, thành viên bên trong và cần Trưởng nhóm duyệt.' },
     { q: 'Xem thông tin liên hệ của một đồng nghiệp ở đâu?', keys: ['thong tin lien he', 'lien he voi', 'lien he ai', 'so dien thoai', 'email cua', 'tim nguoi', 'tim dong nghiep'], href: '/hanh-chinh?xem=danh-ba', open: 'Mở Danh bạ',
