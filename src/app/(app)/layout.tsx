@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const urgent = alerts.filter((a) => a.level === 'qua_han' || a.level === 'gap');
   const urgentAlert = urgent.length > 0;
   const unread = (unreadNotes ?? 0) + alerts.length;
-  // Năm mục chính (và Soạn thảo, Hành chính, Hướng dẫn sử dụng trên thanh bên). Trang đặt lịch nằm trong Lịch; Bảng tổng hợp, Mảng và đầu mối nằm trong Họp.
+  // Năm mục chính (và Soạn thảo, Công cụ nghiên cứu, Hành chính, Hướng dẫn sử dụng trên thanh bên). Trang đặt lịch nằm trong Lịch; Bảng tổng hợp, Mảng và đầu mối nằm trong Họp.
   const items: NavItem[] = [
     { href: '/', label: 'Hôm nay', icon: 'today' },
     // Bấm Việc mở thẳng chế độ Gantt; các tab danh sách vẫn ở trong trang.
@@ -50,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/hop', label: 'Họp', icon: 'folder', match: ['/quan-tri/mang-cong-tac'] },
     { href: '/nhom', label: 'Nhóm và Dự án', icon: 'explore', match: ['/nguoi'] },
     { href: '/soan-thao', label: 'Soạn thảo', icon: 'pen', sideOnly: true },
+    { href: '/nghien-cuu', label: 'Công cụ nghiên cứu', icon: 'research', sideOnly: true, match: ['/nckh'] },
     { href: '/hanh-chinh', label: 'Hành chính', icon: 'steps', sideOnly: true },
     { href: '/huong-dan', label: 'Hướng dẫn sử dụng', icon: 'help', sideOnly: true },
   ];
@@ -114,7 +115,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <form action={signOut}><button role="menuitem" className="menu-item muted">Đăng xuất</button></form>
           </TopMenu>
         </header>
-        <main id="noi-dung" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:px-7 md:pb-10 md:pt-7">{children}</main>
+        {/* Trang có phần tử data-trang-rong (ví dụ Việc, có biểu đồ Gantt) được dùng bề rộng lớn hơn. */}
+        <main id="noi-dung" className="mx-auto w-full max-w-6xl flex-1 has-[[data-trang-rong]]:max-w-[1720px] px-4 pb-28 pt-5 md:px-7 md:pb-10 md:pt-7">{children}</main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-slate-800 dark:bg-slate-900" aria-label="Điều hướng nhanh">
         <NavLinks items={items} variant="bottom" />

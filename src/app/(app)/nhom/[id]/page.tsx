@@ -506,7 +506,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
             )}
             <section className="card">
               <h2 className="mb-1 text-lg font-semibold">Sơ đồ</h2>
-              <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.</p>
+              <p className="mb-4 text-sm muted">Mỗi nhánh là một việc lớn, đi từ trái sang phải. Đánh dấu vào ô vuông khi việc hoàn thành; bấm tên việc để xem chi tiết.{canEditTasks && ' Kéo thẻ việc thả vào nhánh khác để chuyển, thả cạnh một việc để đổi thứ tự.'}</p>
               <TaskFlow groupId={group.id} title={group.name} tasks={tasks ?? []} branches={(branchRows ?? []).filter((b) => b.group_id === group.id)} items={branchItems ?? []} procs={procs} canEdit={canEditTasks} canCheck={(t) => canEditTasks || t.assignee_id === userId} />
             </section>
           </>

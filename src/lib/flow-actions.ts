@@ -55,6 +55,58 @@ export async function placeTask(_prev: FormState, form: FormData): Promise<FormS
   return { ok: 'Đã xếp nhánh.' };
 }
 
+/** Quy trình mà nhánh đi theo, lấy của nhánh lớn nếu nhánh nhỏ không ghi riêng. */
+async function procedureOf(supabase: Awaited<ReturnType<typeof createClient>>, branchId: string): Promise<string | null> {
+  const { data: b } = await supabase.from('task_branches').select('parent_id, procedure_key').eq('id', branchId).maybeSingle();
+  if (!b || b.procedure_key || !b.parent_id) return b?.procedure_key ?? null;
+  const { data: up } = await supabase.from('task_branches').select('procedure_key').eq('id', b.parent_id).maybeSingle();
+  return up?.procedure_key ?? null;
+}
+
+/** Kéo thả: đưa việc vào nhánh (null là bỏ khỏi nhánh) theo thứ tự `order` đang hiện trên màn hình. */
+export async function moveTask(taskId: string, branchId: string | null, order: string[]): Promise<FormState> {
+  if (!uuid(String(taskId)) || (branchId !== null && !uuid(String(branchId))) || !Array.isArray(order)) return { error: 'Dữ liệu kéo thả không hợp lệ.' };
+  const supabase = await createClient();
+  let saved: { task_id: string }[] | null;
+  // Nhánh theo quy trình Hành chính: bước là số bước của quy trình nên không đánh lại, việc nhận bước của việc đứng cạnh.
+  const proc = branchId ? await procedureOf(supabase, branchId) : null;
+  if (branchId && proc) {
+    const { data: now, error: readErr } = await supabase.from('task_branch_items').select('task_id, step').eq('branch_id', branchId);
+    if (readErr) return { error: errText(readErr) };
+    const near = new Map((now ?? []).filter((i) => i.task_id !== taskId).map((i) => [i.task_id as string, i.step as number]));
+    const at = order.indexOf(taskId);
+    const beside = [...order.slice(0, Math.max(at, 0)).reverse(), ...order.slice(at + 1)].find((id) => near.has(id));
+    let step = beside ? near.get(beside)! : 1;
+    if (!beside) {
+      // Nhánh chưa có việc nào: giữ số bước cũ nếu việc đến từ nhánh cùng quy trình.
+      const { data: from } = await supabase.from('task_branch_items').select('branch_id, step').eq('task_id', taskId).maybeSingle();
+      if (from && (await procedureOf(supabase, from.branch_id)) === proc) step = from.step;
+    }
+    const { data, error } = await supabase.from('task_branch_items').upsert({ task_id: taskId, branch_id: branchId, step }).select('task_id');
+    if (error) return { error: errText(error) };
+    saved = data;
+  } else if (branchId === null) {
+    const { data, error } = await supabase.from('task_branch_items').delete().eq('task_id', taskId).select('task_id');
+    if (error) return { error: errText(error) };
+    saved = data;
+  } else {
+    // Chỉ đánh lại bước cho việc còn ở trong nhánh, vì người khác có thể vừa chuyển đi hoặc thêm vào.
+    const { data: now, error: readErr } = await supabase.from('task_branch_items').select('task_id').eq('branch_id', branchId).order('step');
+    if (readErr) return { error: errText(readErr) };
+    const inBranch = new Set((now ?? []).map((i) => i.task_id as string));
+    inBranch.add(taskId);
+    const ids = [...new Set([...order.filter((id) => inBranch.has(id)), ...inBranch])];
+    if (ids.length > 999) return { error: 'Nhánh đã có quá nhiều việc.' };
+    const { data, error } = await supabase.from('task_branch_items')
+      .upsert(ids.map((task_id, i) => ({ task_id, branch_id: branchId, step: i + 1 }))).select('task_id');
+    if (error) return { error: errText(error) };
+    saved = data;
+  }
+  if (!saved?.length) return { error: 'Chưa chuyển được: việc đã đổi chỗ hoặc bạn không có quyền sửa.' };
+  revalidatePath('/nhom/[id]', 'page');
+  return { ok: 'Đã chuyển việc.' };
+}
+
 type FlowInput = { name?: unknown; parent_id?: unknown; procedure_key?: unknown; tasks?: { step?: unknown; title?: unknown; assignee_id?: unknown; due_date?: unknown }[] }[];
 
 /** Tạo cả sơ đồ một lần: nhiều nhánh, mỗi nhánh nhiều việc theo thứ tự. Nhánh trùng tên nhánh đã có thì nối việc vào cuối nhánh đó. */
